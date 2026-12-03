@@ -11,8 +11,16 @@ the same seed can tell.
 So before anything is built, this says WHICH pairs miss and
 groups them by the mechanism that would have to be fixed. It
 reads artifacts a run already wrote - `fidelity.json` and
-`blueprint.json` - and recomputes nothing, so it cannot
-disagree with the gate.
+`blueprint.json` - and generates nothing.
+
+IT DOES RECOMPUTE THE HEADLINE, THOUGH, and this docstring
+claimed otherwise for as long as it existed. The buckets are
+derived from the per-pair rows, so the count CAN part from the
+gate's - it did, by three, on the real extract, because close
+was taken by subtracting the misses and three pairs the
+output cannot correlate at all fell into it. So the headline
+is crossed against the run's own `pairs_close` and the
+mechanism table is WITHHELD if they differ.
 
 THE GROUPS ARE THE CANDIDATE FIXES. A gap concentrated in
 cross-set-token pairs is a draw problem; one concentrated in
@@ -23,6 +31,7 @@ Telling them apart is the whole point, because the first two
 have been confused for each other before.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -912,18 +921,94 @@ def main(argv):
     strong = [r for r in rows
               if r.get("kind") == "numeric"
               and abs(float(r.get("source") or 0)) >= 0.1]
-    miss = [r for r in strong
-            if abs(float(r.get("delta") or 0)) > 0.2]
+
+    # THREE BUCKETS, EACH DECIDED BY ITS OWN TEST. A count
+    # taken by SUBTRACTION hands every row it cannot judge to
+    # whichever bucket it did not count - and this one handed
+    # them to CLOSE, the flattering side. A pair whose
+    # generated correlation is NOT FINITE is neither close nor
+    # a miss: the output never emitted that token, so there is
+    # nothing to correlate. On the real extract three pairs on
+    # one never-emitted indicator read as close and the
+    # headline said 130 where the gate said 127. Both NaN
+    # tests below are False, so such a row lands in neither.
+    def _mag(r):
+        try:
+            return abs(float(r.get("delta")))
+        except (TypeError, ValueError):
+            return float("nan")
+
+    inside = [r for r in strong if _mag(r) <= 0.2]
+    miss = [r for r in strong if _mag(r) > 0.2]
+    nomeas = [r for r in strong if not math.isfinite(_mag(r))]
+    if len(inside) + len(miss) + len(nomeas) != len(strong):
+        print("STOP: the three buckets do not add up to the "
+              "pairs related ({} + {} + {} against {}), so one "
+              "row is counted twice or not at all."
+              .format(len(inside), len(miss), len(nomeas),
+                      len(strong)))
+        return 1
     print("CLOSE GAP  {}".format(run.name))
     print("  pairs the source relates at 0.1 or more: {}"
           .format(sayn(len(strong))))
     print("  of those, within 0.2 (CLOSE): {}"
-          .format(sayn(len(strong) - len(miss))))
+          .format(sayn(len(inside))))
     print("  MISSING close: {}".format(sayn(len(miss))))
+    if nomeas:
+        # WHAT IS KNOWN IS THAT THE RUN COULD NOT READ IT, and
+        # the cause is NOT assumed. "A token the output never
+        # emitted" was the obvious explanation and it is REFUTED
+        # on run_vr_off: `procedures__has__Oxygen Therapy` is in
+        # 1,955 of 57,684 generated rows, and all three of its
+        # pairs correlate perfectly well when computed from the
+        # written file (-0.047, +0.732, -0.030). So the variation
+        # is in the DATA and absent from the FRAME THE RUN
+        # MEASURED ON - an instrument gap, not an engine one -
+        # and two of those three would have PASSED. Naming one
+        # cause here would send the next reader at the engine.
+        print("  NOT MEASURABLE: {} - the generated side had no "
+              "variation to correlate IN THE FRAME THIS RUN "
+              "MEASURED ON, so the pair is neither close nor a "
+              "miss."
+              .format(sayn(len(nomeas))))
+        print("    Two causes, and they take opposite fixes: a "
+              "published token the output never emitted (the "
+              "engine), or an indicator the measurement frame "
+              "failed to rebuild (the instrument). Compute the "
+              "pair from generated.csv to tell them apart - on "
+              "run_vr_off it was the instrument, and two of the "
+              "three would have passed.")
+        for r in nomeas[:6]:
+            print("    {} <- {}  src {}  gen none"
+                  .format(str(r.get("child"))[:28],
+                          str(r.get("parent"))[:28],
+                          say(float(r.get("source") or 0), 3)))
     if strong:
         print("  which is {}".format(
-            say(100.0 * (len(strong) - len(miss)) / len(strong),
-                1)))
+            say(100.0 * len(inside) / len(strong), 1)))
+
+    # AND IT IS CHECKED AGAINST THE NUMBER IT IS EXPLAINING.
+    # This file's docstring claimed it could not disagree with
+    # the gate; it disagreed by three. A mechanism table printed
+    # beside a count the release verdict does not share is a
+    # breakdown of a different pair set, so the table is
+    # WITHHELD rather than printed under a contradicting
+    # number - the same rule `curve_why` already follows. An
+    # ABSENT field is a weaker answer, not a mismatch.
+    gate_close = (fid.get("summary") or {}).get("pairs_close")
+    if gate_close is None:
+        print("  (this run records no pairs_close, so the "
+              "headline could not be crossed against the gate)")
+    elif int(gate_close) != len(inside):
+        print("")
+        print("STOP: this disagrees with the gate. The run's own "
+              "summary records {} close and this reads {}. One "
+              "of the two is counting a different pair set, so "
+              "the mechanism table is withheld rather than "
+              "printed beside a number the release verdict does "
+              "not share."
+              .format(sayn(int(gate_close)), sayn(len(inside))))
+        return 2
 
     # FADE AND OVERSHOOT ARE DIFFERENT FAULTS, and one count
     # hides that. A relationship the generator LOST is a draw
@@ -970,7 +1055,7 @@ def main(argv):
     # THE SAME QUESTION OF THE PAIRS THAT PASSED, which is the
     # control: if cyclic pairs overshoot generally, the ones
     # inside 0.2 should lean high too.
-    good = [r for r in strong if r not in miss]
+    good = inside
     gc = [r for r in good if cyclic(r)]
     if gc:
         lean = sum(1 for r in gc
@@ -990,8 +1075,14 @@ def main(argv):
     for g in sorted(groups, key=lambda k: -len(groups[k])):
         rs = groups[g]
         worst = max(abs(float(x.get("delta") or 0)) for x in rs)
-        print("    {:<46} {:>3}  worst drift {}".format(
-            g, len(rs), say(worst)))
+        # THE COUNT IS SPELLED, because it is the number that
+        # decides where a fix would pay and the digits channel
+        # off the data machine's screen drops a zero: this very
+        # table rendered the LARGEST group - ten cross-set token
+        # pairs - as "1", which reads as the smallest. The drift
+        # beside it was spelled all along; the count was not.
+        print("    {:<46} {}  worst drift {}".format(
+            g, sayn(len(rs)), say(worst)))
 
     print("")
     print("  THE TEN WORST, with their mechanism:")
@@ -1010,7 +1101,7 @@ def main(argv):
     # until you learn the criterion needs two.
     bar = 0.879
     need = 0
-    while strong and (len(strong) - len(miss) + need) \
+    while strong and (len(inside) + need) \
             < bar * len(strong):
         need += 1
     print("")

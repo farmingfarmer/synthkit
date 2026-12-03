@@ -23,6 +23,7 @@ paired with the marginal, the coverage and the relationship it could
 have damaged.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -823,6 +824,52 @@ def main():
           not any(r["column"] == "real_col" for r in old))
 
     print()
+    # ---- WHETHER A PATIENT-COURSE PAIR CAN BE GRADED AT ALL.
+    #      The denominator of the worst gate criterion is this
+    #      decision, and it was three separate tests at the call
+    #      site, each of which a NaN defeats.
+    from synthkit.pipeline import dyn_gradeable as _dg
+    from synthkit.dynamics import within_from as _wf
+    _nan = float("nan")
+    check("an ordinary pair is gradeable",
+          _dg(0.5, 0.4, 0.10) is True)
+    check("a source below the floor is NOT graded - the "
+          "criterion cannot read a course the source does not "
+          "have",
+          _dg(0.05, 0.04, 0.10) is False)
+    check("an ABSENT statistic is not graded",
+          _dg(None, 0.4, 0.10) is False
+          and _dg(0.5, None, 0.10) is False)
+    check("a NON-FINITE statistic is not graded - absent and "
+          "unmeasurable are both not-gradeable, and the floor "
+          "cannot refuse a NaN because `abs(nan) < x` is False",
+          _dg(_nan, 0.4, 0.10) is False
+          and _dg(0.5, _nan, 0.10) is False
+          and _dg(float("inf"), 0.4, 0.10) is False)
+
+    # AND THE SHAPE THAT PRODUCED IT, because a guard tested
+    # only on a planted NaN does not show the NaN can arise.
+    # `within_lag1` is derived from lag1 AND icc, and the old
+    # call site tested `lag1_total is not None` - one of the two.
+    _w = _wf(0.5, _nan)
+    check("a MEASURED lag1 beside a DECLINED icc really does "
+          "yield a non-finite within_lag1 - so the guard is "
+          "about a shape that exists, not a hypothetical",
+          not math.isfinite(_w))
+    check("...and that value would have been graded under the "
+          "old one-input test, which is the defect: it is not "
+          "None, so `sv is None` does not catch it",
+          _w is not None and _dg(_w, 0.4, 0.10) is False)
+    # THE DIRECTION LABEL IS WHY IT MATTERS. `abs(gv) < abs(sv)`
+    # is False for a NaN, so the row was called `overstated` -
+    # structure the engine invented - about a column nobody
+    # could measure.
+    check("the direction label a NaN would have received is "
+          "`overstated`, an invented-finding accusation, which "
+          "this project treats as worse than a missing one",
+          ("flattened" if abs(0.4) < abs(_w) else "overstated")
+          == "overstated")
+
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

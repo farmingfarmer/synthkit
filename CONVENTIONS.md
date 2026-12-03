@@ -3,6 +3,192 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **AND THE THREE PAIRS ARE AN INSTRUMENT GAP RATHER THAN A DATA
+  LIMIT, WHICH REFUTES MY OWN EXPLANATION OF THEM (2026-12-03).**
+  The fixed tool said the generated side had no variation to
+  correlate and named the obvious cause - a published token the
+  output never emitted, which this file records for
+  `procedures__has__Oxygen Therapy` at "1 distinct, source 2".
+  Measured on the written file rather than asserted:
+      tokens `procedures` publishes                195
+      is `Oxygen Therapy` among them               YES
+      rows in generated.csv                     57,684
+      rows whose `procedures` holds that token    1,955
+  **The token is PUBLISHED and it IS emitted, on 3.4% of rows.** So the explanation
+  was wrong, and a plausible cause stated as the cause is the
+  fault this file records for a boilerplate story about 498
+  ungrounded claims.
+- **COMPUTED FROM THE OUTPUT, ALL THREE ARE MEASURABLE AND TWO
+  WOULD PASS.** Rank correlation on the rows where both columns
+  are present, the indicator derived from the set column:
+      pair                               source     gate   output
+      temperature_oral <- has__Oxygen    -0.4562    NaN   -0.0465
+      has__Oxygen <- procedure_count     +0.5899    NaN   +0.7321
+      has__Oxygen <- heart_rate_monit    -0.1497    NaN   -0.0296
+  Overlaps of 9,492, 57,684 and 3,141 rows with the indicator
+  holding BOTH values every time. One is a fade worth a miss; the
+  other two sit inside 0.2 and are CLOSE.
+- **SO THE GATE'S close IS PESSIMISTIC BY TWO PAIRS, AND THE BAR
+  IS FOUR AWAY RATHER THAN SIX.** 127/151 = 84.1% as the run
+  records it; about 129/151 = 85.4% once the three are read. Still
+  short of 87.9% - the criterion does not pass either way, which
+  is the honest headline - but the distance is two pairs smaller
+  than the sprint evidence said.
+- **AND IT COSTS A SECOND CRITERION, BY THE SAME NaN.**
+  `sign_kept` is `source * generated > 0`, and `nan > 0` is
+  False, so all three count as direction-NOT-kept - while all
+  three PRESERVE their sign in the output (-0.456 to -0.047,
+  +0.590 to +0.732, -0.150 to -0.030). So:
+      criterion    recorded   honest   bar   away now / then
+      direction    134/151    137/151  142      8 -> 5
+      close        127/151    129/151  133      6 -> 4
+  **One instrument gap, two criteria, and both are nearer their
+  bars than the sprint evidence says.** Neither passes either
+  way, which stays the headline.
+- **AND THE BROKEN TOOL WAS NEARER THE TRUTH BY ACCIDENT, WHICH IS
+  NOT A DEFENCE OF IT.** Its 130 counted all three as close where
+  two genuinely are; on a run where the unmeasurable pairs were
+  genuine misses the same method would have been wrong in the
+  other direction by the same amount. A method that lands near the
+  answer on one draw has not been shown to work - this file's own
+  rule about a single seed, applied to an estimator.
+- **THREE CANDIDATE CAUSES DIED, EACH CHEAPLY, AND THE ORDER IS
+  WORTH KEEPING BECAUSE EVERY ONE WAS PLAUSIBLE.**
+      the output never emitted it   REFUTED - 1,955 rows
+      the blueprint never published REFUTED - in the 195, exact
+                                    string, the only Oxygen-like
+      the vocabulary drops a token
+        whose name holds a SPACE    REFUTED - `blueprint_vocab`
+                                    carries `Oxygen Therapy`
+                                    through, tested directly
+  And the generated `procedures` column IS expanded, which the
+  report itself proves: `conditions__has__ICD10 <-
+  procedures__has__ICD10` reads a finite -0.004 in the same run.
+  So it is not the column, it is this ONE indicator.
+- **THE RECORDED SEPARATOR FAULT REPRODUCES ITS NUMBERS EXACTLY
+  AND STILL DOES NOT EXPLAIN IT.** Measured on the written file:
+  2,854 of 11,209 filled cells hold a `;`, a share of **0.2546**
+  against `SEP_SHARE = 0.30` - the same figures this file records
+  for the `looks_like_set` fault. But that fault would cost the
+  WHOLE column, and one of its indicators measures fine, so the
+  declared-set fix is working and this is something narrower.
+- **WHAT IS NOT ESTABLISHED, NAMED RATHER THAN GUESSED: why the
+  frame loses this one indicator.** The candidate is the one this file
+  already records - `prepare()` rebuilding the generated side's
+  token vocabulary differently from the source's, the
+  `looks_like_set` / `SEP_SHARE` family, whose fix was to let the
+  CONTRACT declare the column. Whether that fix misses this token,
+  or something later drops it, is unmeasured. The figures above
+  are MY OWN rank correlation and not the gate's code, so they are
+  an independent reading rather than a corrected gate number, and
+  the decisive step is to make the gate's own frame rebuild those
+  three indicators and re-read it.
+- **AND I COMMITTED THE WRONG-KEY FAULT TWICE INSIDE ONE PROBE
+  WHILE ESTABLISHING THIS.** Reading the published vocabulary I
+  asked each token entry for `token`; a list marginal writes
+  **`value`** - the entry keys are `p|value` - so every lookup
+  returned None and the probe reported "OXYGEN-PUBLISHED NO" and
+  "zero Oxygen-like tokens". Both were withdrawn. The tell was
+  printing a SAMPLE of the raw entries, which read `[None]
+  [None]` - a count of zero is indistinguishable from a wrong
+  key, and this file prescribes exactly that fix and has
+  recorded the fault thirteen times. Print a sample beside any
+  count taken through a field name.
+- **AND THE SAME FAULT CLASS WAS ONE LAYER DEEPER, IN THE
+  CRITERION'S OWN DENOMINATOR - FOUND BY GENERALISING RATHER
+  THAN BY ANY CHECK (2026-12-03).** Having fixed close by
+  subtraction, every other site of that shape was read. Most are
+  genuine complements - `peek`'s curve count tests a BOOLEAN, so
+  there is no third case - but `dynamics` grades on three
+  separate tests at the call site and a NaN defeats all three:
+      guard                         on a NaN
+      sv is None or gv is None      False, so NOT skipped
+      abs(sv) < _DYN_FLOOR          False, so NOT skipped
+      abs(gv) < abs(sv)             False, so "OVERSTATED"
+  **So a column nobody could measure was graded, failed, and
+  reported as structure the ENGINE INVENTED** - which this file
+  calls worse than a missing finding, because it reads as a
+  result.
+- **AND THE SHAPE THAT PRODUCES IT IS A GUARD TESTING ONE OF TWO
+  INPUTS.** `within_lag1` is derived from lag1 AND icc, and the
+  branch tests `lag1_total is not None` - so a MEASURED lag1
+  beside a DECLINED icc gives `within_from(0.5, nan)` = **nan**,
+  which passes every gate above. Demonstrated on the real
+  functions rather than argued; the icc clamp
+  `min(max(icc, 0), 0.98)` does NOT stop a NaN, because both
+  comparisons are False.
+- **IT DOES NOT FIRE ON run_vr_off, AND THAT IS SAID RATHER THAN
+  LEFT IMPLIED.** Of 40 detail rows, ZERO are non-finite and ZERO
+  read overstated, and 40 ok + 52 misses = 92 reproduces the
+  recorded `dynamics tracked 40/92` exactly. So this is a
+  demonstrated latent defect, not a correction to any published
+  number - and the fix is asserted INERT, with the real-CLI
+  suites unchanged at 87, 29 and 41 checks.
+- **THE DECISION IS A PURE FUNCTION NOW, because the whole
+  content of a criterion's denominator was three conditions
+  inside a loop.** `dyn_gradeable` answers absent, unmeasurable
+  and below-floor in one place; dropping its finiteness term
+  turns two checks red, and the checks assert the SHAPE as well
+  as the planted value, so a guard tested only on a hand-made
+  NaN cannot stand in for showing the NaN can arise.
+- **AND MY FIX SPLIT `compare()` IN HALF, WHICH COMPILED AND
+  IMPORTED CLEANLY.** `_DYN_FLOOR` is declared INSIDE the
+  function, and the helper was anchored on that line and written
+  at column 0 - so the rest of `compare` was absorbed into the
+  helper's body, the function fell off its end, and every caller
+  got None. `py_compile` passed, `import` passed, and the tell
+  was an unrelated existing check reading
+  `TypeError: 'NoneType' object is not subscriptable`. The
+  index-and-anchor splice fault this file already records, with
+  a new lesson: **anchor a module-level insert on a module-level
+  line**, and run the thing rather than compiling it.
+- **THE CLOSE BREAKDOWN WAS COUNTING THREE UNMEASURABLE PAIRS AS
+  CLOSE, AND THE DOCSTRING SAID THAT COULD NOT HAPPEN
+  (2026-12-03, run_vr_off).** `close_gap.py` derived its headline
+  as `len(strong) - len(miss)`, so every row it could not JUDGE
+  went to whichever bucket it had not counted - and that was
+  CLOSE, the flattering side. Read off the real extract:
+      close_gap headline          130
+      the run's own pairs_close   127
+      non-finite deltas             3
+  All three are `procedures__has__Oxygen Therapy`, the
+  published-but-never-emitted token this file already records at
+  "1 distinct, source 2": the output carries one value, so the
+  correlation is UNDEFINED and the pair is neither close nor a
+  miss. `abs(nan) > 0.2` is False, so a subtraction hands it to
+  close silently.
+- **AND THE DOCSTRING ASSERTED THE OPPOSITE, WHICH IS WHY NOBODY
+  LOOKED.** It read "recomputes nothing, so it cannot disagree
+  with the gate" - and it recomputes the headline from the
+  per-pair rows, so it can and did. A comment that denies a
+  failure mode is worse than no comment, because it retires the
+  question: this is the read-but-not-used fault in its
+  DOCUMENTATION form, which this file already records for
+  `not_established`.
+- **THREE BUCKETS, EACH DECIDED BY ITS OWN TEST, AND THE TOTAL
+  ASSERTED.** `inside`, `miss` and `nomeas` are separate
+  predicates and their sum must equal the pairs related, so no
+  row can fall through - the same identity `measure_surfaces`
+  carries. NOT MEASURABLE is reported by name with its cause,
+  because an absent measurement is not a clean one.
+- **AND THE HEADLINE IS CROSSED AGAINST THE NUMBER IT EXPLAINS,
+  the rule `curve_why` already follows.** On a mismatch the
+  mechanism table is WITHHELD and the tool exits 2: a breakdown
+  printed beside a count the release verdict does not share is a
+  breakdown of a different pair set. An ABSENT `pairs_close` is
+  a weaker answer rather than a mismatch, so an older run still
+  reads.
+- **THE CONTROL ARM WAS CONTAMINATED BY THE SAME SUBTRACTION.**
+  `good = [r for r in strong if r not in miss]` is the
+  cyclic-overshoot control, and it absorbed the three
+  unmeasurable rows too - so the arm that exists to refute the
+  overshoot hypothesis was reading three pairs that cannot be
+  read. It is the `inside` bucket now.
+- **AND THE ACTIONABLE NUMBER MOVED BY A FACTOR OF TWO.** The
+  "how many pairs to clear the bar" figure is computed from the
+  same inflated close, so it read THREE where the honest answer
+  is SIX. That is the one number in the report anybody acts on,
+  and it was the most wrong thing in it.
 - **A RED-TEAM PASS OVER WORK THAT WAS ALREADY GREEN FOUND FIVE
   FAULTS, AND THE WORST OF THEM WOULD HAVE BLAMED THE GENERATOR
   FOR AN ARTIFACT (2026-12-03, `multivar`).** Thirty checks and
@@ -77,6 +263,16 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   breakdown is from **2026-11-09**, when close read 86.9% over
   about 130 pairs. The most recent reading is **127/151 - twenty-
   four misses** - and the breakdown has NOT been re-measured.
+  **RE-MEASURED 2026-12-03, and the twenty-four decomposes: 21
+  misses plus THREE pairs that cannot be measured at all** - see
+  the entry at the head of this section, which is also where the
+  tool that produced the old breakdown turned out to be counting
+  those three as close. The re-measured mechanism split is
+  cross-set token 10, ordinary numeric 5, token against a plain
+  column 4, other scaffolding 2 - so "most of the close gap is
+  scaffolding" SURVIVES re-measurement at 16 of 21, and the
+  structural argument it rested on is now carried by current
+  numbers rather than by a reading three weeks stale.
   Same for "44 of 50 surfaces have a token-indicator child": that
   is the 50-surface era and the current reading is 16/57. Close
   has been graded over 125, 130, 137, 148 and 151 pairs; surfaces

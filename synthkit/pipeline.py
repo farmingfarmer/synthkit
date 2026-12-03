@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 
@@ -2548,6 +2549,34 @@ def _stack_versions():
     return out
 
 
+def dyn_gradeable(sv, gv, floor=None):
+    """Whether a patient-course pair can be GRADED at all.
+
+    A PURE FUNCTION because this decision IS the denominator of
+    the worst criterion on the file, and it used to be three
+    separate tests at the call site, each of which a NaN defeats.
+    `within_lag1` is derived from lag1 AND icc; the caller tested
+    only `lag1_total is not None`, so a MEASURED lag1 beside a
+    DECLINED icc produced NaN - which is not None, is not refused
+    by the floor because `abs(nan) < x` is False, and was then
+    labelled `overstated` because `abs(gv) < abs(sv)` is False
+    too. A column nobody could measure was reported as structure
+    the engine INVENTED, and this project treats an invented
+    finding as worse than a missing one.
+
+    Absent and unmeasurable are both NOT GRADEABLE, and a source
+    below the floor is not gradeable either, because the
+    criterion cannot read a course the source does not have."""
+    if sv is None or gv is None:
+        return False
+    sv, gv = float(sv), float(gv)
+    if not (math.isfinite(sv) and math.isfinite(gv)):
+        return False
+    if floor is not None and abs(sv) < floor:
+        return False
+    return True
+
+
 def compare(df, g, bp, group_by, time_col, ordinals=None,
             gen_report=None):
     """Source against generated, column by column."""
@@ -2646,9 +2675,11 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
         elif "stickiness" in sd:
             sv = sd.get("stickiness")
             gv = gd.get("stickiness")
-        if sv is None or gv is None:
-            continue
-        if abs(sv) < _DYN_FLOOR:
+        # ONE DECISION SITE for whether this pair can be
+        # graded - absent, unmeasurable and below-floor are all
+        # NOT GRADEABLE, and deciding that in three separate
+        # tests here is how a NaN came to be graded and accused.
+        if not dyn_gradeable(sv, gv, _DYN_FLOOR):
             continue
         dyn_cmp += 1
         _measure = ("within_lag1" if "within_lag1" in sd

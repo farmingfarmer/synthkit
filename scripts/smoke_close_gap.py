@@ -397,6 +397,116 @@ def main():
               "reason rather than raising",
               rc3 == 1)
 
+    # ---- THE THIRD BUCKET, which a count by SUBTRACTION
+    #      cannot have. close was derived as
+    #      `len(strong) - len(miss)`, so a pair whose generated
+    #      correlation is NOT FINITE - the output never emitted
+    #      that token, so there is nothing to correlate - landed
+    #      in CLOSE, the flattering side. On the real extract
+    #      that read 130 against the gate's 127, on three pairs
+    #      of one never-emitted indicator.
+    def _plant(tmp, pairs_close):
+        run = tmp / "run"
+        run.mkdir()
+        (run / "blueprint.json").write_text(
+            json.dumps({"id_column": "pid",
+                        "relationships": [], "columns": {}}),
+            encoding="utf-8")
+        rows = []
+        for i in range(6):                     # inside 0.2
+            rows.append({"child": "c{}".format(i), "parent": "p",
+                         "kind": "numeric", "source": 0.5,
+                         "delta": 0.05})
+        for i in range(3):                     # genuine misses
+            rows.append({"child": "m{}".format(i), "parent": "p",
+                         "kind": "numeric", "source": 0.5,
+                         "delta": 0.45})
+        for i in range(2):                     # NOT MEASURABLE
+            rows.append({"child": "x__has__T{}".format(i),
+                         "parent": "p", "kind": "numeric",
+                         "source": 0.5,
+                         "generated": float("nan"),
+                         "delta": float("nan")})
+        (run / "fidelity.json").write_text(
+            json.dumps({"summary": {"pairs_close": pairs_close},
+                        "relationships": {"compared": len(rows),
+                                          "pairs": rows}}),
+            encoding="utf-8")
+        return run
+
+    def _cg(run):
+        r = subprocess.run(
+            [sys.executable,
+             str(ROOT / "scripts" / "close_gap.py"), str(run)],
+            capture_output=True, text=True, timeout=600)
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+    with tempfile.TemporaryDirectory() as td:
+        rc, out = _cg(_plant(Path(td), 6))
+        check("a pair whose delta is NOT FINITE is reported NOT "
+              "MEASURABLE - neither close nor a miss, because "
+              "the output has no variation to correlate",
+              "NOT MEASURABLE: 2 [two]" in out)
+        check("...so the CLOSE headline is the direct count, "
+              "not the subtraction - six of eleven, where "
+              "subtracting the three misses gives eight and "
+              "silently counts the unmeasurable pairs as close",
+              "(CLOSE): 6 [six]" in out
+              and "(CLOSE): 8 [eight]" not in out)
+        check("...and the three buckets are reported together, "
+              "so a reader can check they add up rather than "
+              "being handed one derived number",
+              "MISSING close: 3 [three]" in out)
+        check("...and the run is accepted when its own "
+              "pairs_close agrees",
+              rc == 0 and "BY MECHANISM" in out)
+        # THE MECHANISM COUNT DECIDES WHERE A FIX WOULD PAY, so
+        # it crosses in words. Unspelled, the real extract's
+        # largest group - ten cross-set token pairs - rendered
+        # as "1" on the data machine's screen and read as the
+        # smallest, which is the opposite instruction.
+        mech = [l for l in out.splitlines()
+                if "worst drift" in l]
+        check("every BY MECHANISM line spells its COUNT, not "
+              "only its drift - a dropped zero turned the "
+              "biggest group into the smallest on the one "
+              "channel this number is read over",
+              bool(mech) and all("[three]" in l or "[" in
+                                 l.split("worst drift")[0]
+                                 for l in mech))
+
+    # AND THE HEADLINE IS CROSSED AGAINST THE NUMBER IT IS
+    # EXPLAINING. The docstring claimed this tool could not
+    # disagree with the gate, which is how a three-pair
+    # disagreement went unnoticed; a mechanism table printed
+    # beside a count the release verdict does not share is a
+    # breakdown of a different pair set.
+    with tempfile.TemporaryDirectory() as td:
+        rc, out = _cg(_plant(Path(td), 8))
+        check("a run whose recorded pairs_close DISAGREES with "
+              "the recomputed headline is refused by name - the "
+              "self-check the false docstring stood in for",
+              rc == 2 and "disagrees with the gate" in out)
+        check("...and the mechanism table is WITHHELD rather "
+              "than printed under a contradicting number, the "
+              "rule `curve_why` already follows",
+              "BY MECHANISM" not in out)
+
+    # AN ABSENT FIELD IS A WEAKER ANSWER, NOT A MISMATCH - an
+    # older run cannot be judged on a field it predates.
+    with tempfile.TemporaryDirectory() as td:
+        run = _plant(Path(td), 6)
+        f = json.loads((run / "fidelity.json").read_text())
+        f.pop("summary")
+        (run / "fidelity.json").write_text(json.dumps(f),
+                                           encoding="utf-8")
+        rc, out = _cg(run)
+        check("a run that records no pairs_close is still read, "
+              "saying the headline could not be crossed - absent "
+              "is not the same fact as a mismatch",
+              rc == 0 and "could not be crossed" in out
+              and "BY MECHANISM" in out)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))
