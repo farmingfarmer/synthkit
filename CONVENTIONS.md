@@ -3,6 +3,88 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE LOST INDICATOR IS A SEPARATOR THAT NEVER FOLLOWED ITS OWN
+  DECLARATION, AND `str.split(None)` SPLITS ON WHITESPACE
+  (2026-12-03, run_vr_off).** Chasing why `procedures__has__Oxygen
+  Therapy` read NaN on the generated side while its source read
+  -0.4562. The chain, each link measured:
+      generated `procedures` separator share   0.2546
+      SEP_SHARE                                0.30
+      `_separator` therefore returns           None
+      consumers then call `str.split(None)`    WHITESPACE
+      `Oxygen Therapy` becomes       ['Oxygen', 'Therapy']
+  So the token can never match, its indicator is CONSTANT, and a
+  rank correlation on a constant column is UNDEFINED. The source
+  column sits at 0.4068, above the bar, finds `;` and measures
+  fine - **the asymmetry IS the fault**, and it is the condition
+  this file already records: a generated set column is emptier
+  than its source.
+- **AND IT INVENTS TOKENS AS WELL AS LOSING THEM, which is the
+  worse half.** `Oxygen` and `Therapy` are tokens the data never
+  held, and `A;B` is kept as ONE token because `;` is not split
+  on at all. This project's rule is that an invented finding is
+  worse than a missing one.
+- **THE TOKEN WAS NOT RARE, WHICH IS WHAT RULES OUT EVERY k
+  EXPLANATION.** Measured on the written file: 1,955 rows hold
+  it, **1,066 of them as the WHOLE CELL, across 282 patients** -
+  far above any floor. A token that is the entire cell and still
+  unmatched can only be a splitting fault.
+- **`declared` BYPASSED `looks_like_set` AND NOT THE SEPARATOR,
+  so the contract declared the column a set while the separator
+  was still inferred from the frame's own thinness** - which is
+  precisely what `declared` exists to overrule. The share asks
+  how many cells hold TWO things, which is a fact about the data
+  rather than about what joins them. A declared set now takes the
+  best candidate it can see even below the bar, and `split_cells`
+  is one decision site where six call sites each did
+  `str.split(sep)` and inherited the same fallback.
+- **THE TWO HALVES ARE COMPLEMENTARY, WHICH THE MUTATIONS
+  SHOWED.** Removing the declared separator breaks the
+  cells-that-hold-two-things check and NOT the spaced-token one,
+  because `split_cells` alone recovers a token that stands alone;
+  removing the None guard breaks the other. On the real column
+  `Oxygen Therapy` stands alone (so the guard saves it) and
+  `HCPCS!17003` never does (so it needs the separator).
+- **THE REACH IS ONE COLUMN OF FOUR, MEASURED RATHER THAN
+  ASSUMED.** Generated separator shares: procedures **0.2546 -
+  BELOW**, conditions 0.5977, active_drugs 0.7372, drug_routes
+  0.4998. So `drug_routes__has__HH Neb` measured fine all along,
+  and the fix is inert on three of the four - asserted, with ten
+  frames giving byte-identical answers where a candidate already
+  cleared the bar.
+- **AND THE PAIRED RE-MEASURE IS A CLEAN COMPARISON, WITH THE
+  DENOMINATOR UNMOVED.** `regate` on the same run and the same
+  source, one build apart:
+      criterion              before   after
+      pairs related             151     151
+      close                     127     128
+      direction kept            134     137
+      NON-FINITE deltas           3       0
+  **One close pair and three direction pairs, and the three
+  unmeasurable pairs are gone.** Neither criterion passes -
+  direction needs 142 and close 133 - but the distances are 5 and
+  5 where they were 8 and 6.
+- **THE PREDICTION SCORED ONE EXACT AND ONE PAIR OPTIMISTIC, and
+  the miss is worth keeping.** From my own rank correlation on
+  the written file I predicted direction **137** - exact - and
+  close **129**, where the gate reads **128**. My reading used the
+  rows where both columns are present with the indicator derived
+  from the set column; the gate measures on its own prepared
+  frame, so one of the two pairs I called close lands just
+  outside 0.2 there. An independent reconstruction landing within
+  a pair is a reconstruction that held; it is not the gate's
+  number, and the entry above that quoted 129 is superseded by
+  this measurement.
+- **AND THE TOKEN I TYPED FROM THE SCREEN WAS PROBABLY NOT THE
+  TOKEN.** One of the four missing names read `ICD1@-PCS!@25832Z`
+  on that channel and I typed my guess at the digits into a
+  probe, which then reported it absent from the output on ZERO
+  rows - contradicting an earlier check that found it present.
+  After the fix all 195 published tokens are found, so the string
+  I tested did not exist. This file's own rule is that digits off
+  that screen are not trustworthy; a token NAME carrying digits
+  is the same hazard, and a probe keyed on one is testing
+  whatever I guessed.
 - **AND THE THREE PAIRS ARE AN INSTRUMENT GAP RATHER THAN A DATA
   LIMIT, WHICH REFUTES MY OWN EXPLANATION OF THEM (2026-12-03).**
   The fixed tool said the generated side had no variation to

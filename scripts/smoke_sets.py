@@ -1880,6 +1880,87 @@ def main():
           "the caller's declaration, not a blanket reclassification",
           "x" + S.HAS not in "".join(_ind(_wiV)))
 
+    # ---- THE SEPARATOR MUST FOLLOW THE DECLARATION, OR THE
+    #      DECLARATION BUYS NOTHING. `declared` bypassed
+    #      `looks_like_set` and NOT `_separator`, so a generated
+    #      set column below SEP_SHARE got sep=None and every
+    #      consumer then called `str.split(None)` - which pandas
+    #      splits on WHITESPACE. On the real extract that lost
+    #      `Oxygen Therapy` from a column holding it in 1,955
+    #      rows, 1,066 of them as the whole cell across 282
+    #      patients, and its pair's generated correlation came
+    #      back NaN while the source's measured fine.
+    _below = pd.Series(["Oxygen Therapy"] * 20
+                       + ["ICD10-PCS!3EQU3BZ"] * 20
+                       + ["A;B"] * 15 + [""] * 45)
+    _g = list(range(100))
+    _share = float(_below[_below.str.len() > 0]
+                   .str.contains(";", regex=False).mean())
+    check("the fixture really is BELOW the separator bar, or it "
+          "cannot exercise the fault at all",
+          _share < S.SEP_SHARE)
+    _pc = S.patient_counts(_below, _g, declared=True)
+    _toks = set((_pc.get("patients") or {}).keys())
+    check("a DECLARED set below the bar still gets a separator - "
+          "the share asks how many cells hold TWO things, which "
+          "is a fact about the data rather than about what joins "
+          "them",
+          _pc.get("sep") == ";")
+    check("...so a token holding a SPACE survives, where "
+          "whitespace-splitting shredded it",
+          "Oxygen Therapy" in _toks)
+    check("...and nothing is INVENTED: `Oxygen` and `Therapy` "
+          "were tokens the data never held, and inventing one is "
+          "worse than losing one",
+          not ({"Oxygen", "Therapy"} & _toks))
+    check("...and the cells that DO hold two things are still "
+          "split, so the rarer separator is applied rather than "
+          "ignored",
+          "A" in _toks and "B" in _toks)
+    check("a column NOT declared is unchanged - still refused "
+          "below the bar, so nothing reclassifies a column the "
+          "contract never called a set",
+          S.patient_counts(_below, _g, declared=False) is None)
+
+    # AND WHERE A CANDIDATE CLEARS THE BAR, NOTHING MOVES.
+    _ok = pd.Series(["A;B"] * 60 + ["C"] * 40)
+    _p1 = S.patient_counts(_ok, _g, declared=False)
+    _p2 = S.patient_counts(_ok, _g, declared=True)
+    check("where a separator clears the bar the answer is the "
+          "same declared or not, and the same one as before",
+          _p1.get("sep") == ";" and _p2.get("sep") == ";"
+          and sorted((_p1.get("patients") or {}).keys())
+          == sorted((_p2.get("patients") or {}).keys()))
+
+    # ---- A NONE SEPARATOR IS ONE TOKEN PER CELL, NEVER WHITESPACE
+    _cells = pd.Series(["Oxygen Therapy", "A;B", "", "One"])
+    _parts = list(S.split_cells(_cells, None))
+    check("`split_cells` with no separator treats the whole cell "
+          "as ONE token - `str.split(None)` splits on whitespace, "
+          "which is how a multi-word token came to be lost AND "
+          "two tokens invented",
+          _parts[0] == ["Oxygen Therapy"] and _parts[1] == ["A;B"]
+          and _parts[3] == ["One"])
+    check("...and an empty cell carries no tokens rather than "
+          "one empty one",
+          _parts[2] == [])
+    check("...while a real separator still splits normally, so "
+          "the helper is one decision site and not a change of "
+          "behaviour",
+          list(S.split_cells(_cells, ";"))[1] == ["A", "B"])
+
+    # AND THE INDICATOR IS THE THING THAT WAS CONSTANT. A pair is
+    # graded on the indicator, and a constant column has an
+    # UNDEFINED correlation - which the gate stored as NaN and
+    # counted as neither close nor direction-kept.
+    _v = S.vocabulary(_below, _g, k=5, cap=0, declared=True)
+    _cols = S.expand(_below.rename("procedures"), _v)
+    _ind = _cols.get("procedures__has__Oxygen Therapy")
+    check("the spaced token's INDICATOR exists and VARIES, which "
+          "is what makes its pair measurable at all - constant "
+          "means an undefined correlation",
+          _ind is not None and _ind.dropna().nunique() == 2)
+
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

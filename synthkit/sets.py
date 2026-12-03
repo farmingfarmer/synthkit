@@ -158,11 +158,52 @@ def size_name(col: str) -> str:
     return "{}{}".format(col, SIZE)
 
 
-def _separator(txt: pd.Series) -> Optional[str]:
+def _separator(txt: pd.Series,
+               declared: bool = False) -> Optional[str]:
+    """Which character joins several values in one cell.
+
+    `declared` IS THE CONTRACT SAYING THIS COLUMN IS A SET, and the
+    separator has to follow that or the declaration buys nothing.
+    `SEP_SHARE` asks how many cells hold TWO things, which is a fact
+    about the data and not about what joins them - a generated set
+    column is emptier than its source, so on the real extract
+    `procedures` sits at 0.4068 in the source and 0.2546 in the
+    output, either side of the bar. Below it this returned None, and
+    every consumer then called `str.split(None)`, which pandas
+    splits on WHITESPACE: `Oxygen Therapy` became `Oxygen` and
+    `Therapy`, matched nothing, and its indicator came out constant
+    on a column holding it in 1,955 rows - 1,066 of them as the
+    whole cell, across 282 patients. The pair's generated
+    correlation was then NaN while the source's measured fine, and
+    the gate counted it as neither close nor direction-kept.
+
+    So a DECLARED set takes the best candidate it can see even
+    below the bar. Where any candidate clears the bar this returns
+    exactly what it always did, including which one wins."""
+    best, best_share = None, 0.0
     for cand in LIST_SEPARATORS:
-        if float(txt.str.contains(cand, regex=False).mean()) >= SEP_SHARE:
+        share = float(txt.str.contains(cand, regex=False).mean())
+        if share >= SEP_SHARE:
             return cand
-    return None
+        if share > best_share:
+            best, best_share = cand, share
+    return best if (declared and best_share > 0.0) else None
+
+
+def split_cells(txt: pd.Series, sep: Optional[str]):
+    """Each cell's tokens. ONE decision site, because six call sites
+    each did `str.split(sep)` and inherited the same fault.
+
+    A None separator means NOTHING JOINS THESE VALUES, so the cell
+    is ONE token. It must not fall through to `str.split(None)`:
+    that splits on whitespace, which both LOSES every token holding
+    a space and INVENTS tokens that were never in the data -
+    measured, `Oxygen Therapy` yielding `Oxygen` and `Therapy`.
+    Inventing a token is worse than losing one, which is this
+    project's rule about an invented finding."""
+    if sep is None:
+        return txt.map(lambda v: [v] if v else [])
+    return txt.str.split(sep)
 
 
 def looks_like_set(raw: pd.Series) -> bool:
@@ -185,7 +226,7 @@ def looks_like_set(raw: pd.Series) -> bool:
     sep = _separator(filled)
     if sep is None:
         return False
-    return float(filled.str.split(sep).map(len).mean()) \
+    return float(split_cells(filled, sep).map(len).mean()) \
         >= MIN_MEAN_SIZE
 
 
@@ -211,8 +252,9 @@ def patient_counts(raw: pd.Series, groups,
     if not declared and not looks_like_set(raw):
         return None
     present = raw.dropna().astype(str).str.strip()
-    sep = _separator(present[present.str.len() > 0])
-    parts = present.str.split(sep)
+    sep = _separator(present[present.str.len() > 0],
+                     declared=declared)
+    parts = split_cells(present, sep)
     # GROUPS IS POSITIONAL, SO IT MUST BE INDEXED
     # POSITIONALLY - and it was being indexed by LABEL, which
     # is the same thing only when the caller's index happens to
@@ -314,7 +356,7 @@ def vocabulary(raw: pd.Series, groups, k: int = 10,
     present = raw.dropna().astype(str).str.strip()
     sep = pc["sep"]
     txt = present
-    parts = txt.str.split(sep)
+    parts = split_cells(txt, sep)
     sizes = parts.map(
         lambda ts: sum(1 for x in ts if x.strip()))
 
@@ -544,7 +586,7 @@ def has_token(raw: pd.Series, sep: str, token: str) -> pd.Series:
     # unknown would bury the k rule's cost inside the missingness
     # model, which is the last place anyone would look for it.
     present = raw.notna()
-    hit = txt.str.split(sep).map(
+    hit = split_cells(txt, sep).map(
         lambda ts: token in set(x.strip() for x in ts)
         if isinstance(ts, list) else False)
     return pd.Series(np.where(present, hit.astype(float), np.nan),
@@ -568,7 +610,7 @@ def sizes_of(raw: pd.Series, sep: str) -> pd.Series:
     # unknown would bury the k rule's cost inside the missingness
     # model, which is the last place anyone would look for it.
     present = raw.notna()
-    n = txt.str.split(sep).map(
+    n = split_cells(txt, sep).map(
         lambda ts: float(len([x for x in ts if x.strip()]))
         if isinstance(ts, list) else np.nan)
     return pd.Series(np.where(present, n, np.nan), index=raw.index,
@@ -588,7 +630,7 @@ def publishable_sizes(raw: pd.Series, sep: str,
     something, and emitting an empty list asserts they had none."""
     keep = set(tokens)
     txt = raw.astype(str).str.strip()
-    parts = txt.str.split(sep)
+    parts = split_cells(txt, sep)
     held = parts.map(
         lambda ts: float(sum(1 for x in ts if x.strip()))
         if isinstance(ts, list) else np.nan)
