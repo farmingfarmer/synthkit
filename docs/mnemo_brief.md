@@ -91,6 +91,51 @@ Say it as being in HIS interest: a blind score is evidence he can
 show the next hospital; a score with the answer key in hand is not.
 
 ## AWS: what is done, what is owed, what we are asking for
+
+WHAT THE 3 DEC CALL SETTLED, and it supersedes the 25 Nov
+"nothing currently for SynthKit": she asked the model question
+directly - she had read "not required" beside something that
+read yes - and the answer was given. Her own summary of the
+scope, in her words, is **S3, ECS, and CloudWatch logs**. That
+is correct and matches what the code does.
+- NO Bedrock model. Verified: zero references in pipeline,
+  generate, blueprint, discover, cloud, sets, multivar and
+  dynamics. Bedrock lives only in the optional
+  describe-in-English compiler and the local bench.
+- NO Lambda. Zero references anywhere. The workload is one
+  Fargate task.
+- NO Neptune, and no database of any kind.
+- Exactly ONE AWS client is constructed in the whole codebase:
+  `boto3.client("s3")`.
+She is handing the account over to us.
+
+OWED BY US, ONE THING, and it is not a code change: open a
+ServiceNow ticket for an SSL certificate. In SNOW, not by
+email; there are templates for certificate requests; it is
+INTERNAL and not external, which she named as the box people
+get wrong. Then share the TICKET NUMBER with her - she creates
+the CSR herself because she needs the private key to import it
+into AWS. The SLA is 30 days, so it may be next week.
+
+AND THE HOSTNAME IS NOT KNOWN, which blocks the form. A
+certificate request needs a Common Name, and SynthKit SERVES
+NOTHING - the deployment entrypoint is `synthkit batch`, a task
+that reads one S3 object and writes one S3 prefix, with no
+endpoint and no load balancer. The only thing that serves HTTP
+is the local bench on localhost. So the certificate is for
+something in the HANDOFF - the site she says we cannot load
+until it lands - rather than for the tool, and the hostname has
+to come from her. Worth confirming it is not another leftover
+from the Grievance POC, which is where Neptune and
+VPC-attached Lambda came from.
+
+AND IT IS NOT THE TLS PROBLEM WE ALREADY HIT. Ours was
+AWS_CA_BUNDLE: the network intercepts TLS, so boto3 did not
+trust the chain, and the fix is a CA bundle PEM - client-side
+trust, no CSR and no private key. Hers is a SERVER certificate
+imported into AWS. If anyone says the certificate ticket
+resolves our TLS issue, it does not; that one is already
+solved and recorded in `cloud.py`.
 This was the subject of the 25 Nov meeting with Hari and
 Brittney. A written document with the full detail is on both
 machines:
