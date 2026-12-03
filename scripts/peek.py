@@ -18,6 +18,7 @@
     python scripts/peek.py RUNDIR sweep
     python scripts/peek.py RUNDIR copies
     python scripts/peek.py RUNDIR dynamics
+    python scripts/peek.py RUNDIR crosslag
     python scripts/peek.py RUNDIR curves
 
 WHY THIS EXISTS. Seven diagnoses in a row were fetched with pasted
@@ -1420,6 +1421,71 @@ def rerank_view(run):
           "pass is correct but has little to do.")
 
 
+def crosslag_view(run):
+    """How several columns move together across a patient's visits.
+
+    READABLE FROM THE RUN DIRECTORY, because a diagnostic that only
+    prints to a terminal on the machine holding the data is not
+    readable at all - which this project records for the curve trace
+    and pays for every time it is forgotten.
+    """
+    fid = _load(run, "fidelity.json")
+    bp = _load(run, "blueprint.json")
+    src = ((bp.get("patients") or {}).get("cross_lag")) or {}
+    cmp_ = ((fid.get("summary") or {}).get("cross_lag")) or {}
+
+    print("CROSS-LAG: how columns move together ACROSS visits")
+    print("  entry [i][j] is column i at the PREVIOUS visit acting on")
+    print("  column j at THIS one, holding the other columns' previous")
+    print("  values fixed, on within-patient deviations.")
+    print()
+    if not src.get("published"):
+        print("  NOT PUBLISHED: {}".format(
+            src.get("why") or "no matrix in this blueprint"))
+        return
+    cols = src["columns"]
+    print("  columns  : {}".format(", ".join(cols)))
+    print("  patients : {}   pairs: {} (of {} before complete-case)"
+          .format(src.get("patients"), src.get("pairs"),
+                  src.get("pairs_before_complete_case")))
+    print()
+    w = max(len(c) for c in cols) + 1
+    print("  " + " " * w + "".join("{:>9}".format(c[:8]) for c in cols))
+    for i, a in enumerate(cols):
+        row = "".join("{:>9.3f}".format(src["matrix"][i][j])
+                      for j in range(len(cols)))
+        print("  {:<{}}{}".format(a, w, row))
+
+    # WHAT WAS LEFT OUT, NAMED. A count of skipped columns is not
+    # something a reader can act on.
+    dec = src.get("declined") or []
+    if dec:
+        print()
+        print("  not in the matrix:")
+        for d in dec[:12]:
+            print("    {:<28} {}".format(d["column"][:28], d["why"]))
+
+    if cmp_.get("compared"):
+        print()
+        print("  AGAINST THE GENERATED FILE")
+        print("    off-diagonal (the cross-column structure) {}/{}"
+              .format(cmp_.get("off_tracked"), cmp_.get("off_compared")))
+        print("    diagonal (each column's own course)       {}/{}"
+              .format(cmp_.get("diag_tracked"), cmp_.get("diag_compared")))
+        if cmp_.get("not_readable"):
+            print("    NOT READABLE {} - their own sampling noise reaches"
+                  " the bar".format(cmp_["not_readable"]))
+        for m in (cmp_.get("misses") or [])[:10]:
+            print("    {:>10} -> {:<10} source {:+.3f}  generated "
+                  "{:+.3f}  {}".format(
+                      m["from"][:10], m["to"][:10], m["source"],
+                      m["generated"],
+                      "own course" if m["diagonal"] else "CROSS"))
+    elif cmp_.get("why"):
+        print()
+        print("  NOT COMPARED: {}".format(cmp_["why"]))
+
+
 def main():
     # `--help` IS A QUESTION, NOT A MISTAKE. This printed the
     # docstring and exited 2 for it, which is the code a shell
@@ -1476,6 +1542,8 @@ def main():
         copies_view(run)
     elif what == "dynamics":
         dynamics_view(run)
+    elif what == "crosslag":
+        crosslag_view(run)
     elif what == "marginals":
         if not arg:
             sys.exit("marginals needs the source CSV")

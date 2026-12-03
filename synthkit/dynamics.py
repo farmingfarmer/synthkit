@@ -229,23 +229,28 @@ def stickiness(values, prev_i, cur_i, level_p: List[float]) -> float:
     return float(min(max((obs - chance) / (1.0 - chance), 0.0), 0.98))
 
 
-def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
-            time_col: Optional[str] = None,
-            level_p: Optional[Dict[str, List[float]]] = None
-            ) -> Dict[str, Dict[str, Any]]:
-    """Per-column dynamics, on visits put in TIME order.
+def ordered_pairs(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
+                  time_col: Optional[str] = None):
+    """Rows put in TIME order within each patient, and the index
+    pairs of consecutive visits.
 
-    Order matters and is not the file's: a lag measured on unsorted
-    rows describes the order somebody happened to write them in."""
+    ONE DEFINITION OF "CONSECUTIVE", SHARED. `measure` grades each
+    column's own course and `multivar` grades how columns move
+    together; two halves each deciding what adjacency means is how
+    they come to disagree about the same patient's visits, which
+    this project records for token screening, the scaffolding
+    predicate and both categorical draw paths.
+
+    SORT A NUMERIC AXIS NUMERICALLY. Casting to string first put
+    visit 10 before visit 2, so "consecutive visits" were
+    1, 10, 2, 3 - and every statistic in this module was measured
+    across pairs that were not adjacent. The source's true
+    clustering of 0.551 read as 0.443. ISO dates are safe as
+    strings; nothing else is.
+    """
     frame = X
     groups = df[group_by].astype(str).to_numpy()
     if time_col and time_col in df.columns:
-        # SORT A NUMERIC AXIS NUMERICALLY. Casting to string first put
-        # visit 10 before visit 2, so "consecutive visits" were
-        # 1, 10, 2, 3 - and every statistic in this module was
-        # measured across pairs that were not adjacent. The source's
-        # true clustering of 0.551 read as 0.443. ISO dates are safe
-        # as strings; nothing else is.
         tc = df[time_col]
         key = (pd.to_numeric(tc, errors="coerce").to_numpy()
                if pd.api.types.is_numeric_dtype(tc)
@@ -255,6 +260,18 @@ def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
         groups = groups[order]
     tmp = pd.DataFrame({group_by: groups}).reset_index(drop=True)
     prev_i, cur_i = _consecutive(tmp, group_by)
+    return frame, groups, prev_i, cur_i
+
+
+def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
+            time_col: Optional[str] = None,
+            level_p: Optional[Dict[str, List[float]]] = None
+            ) -> Dict[str, Dict[str, Any]]:
+    """Per-column dynamics, on visits put in TIME order.
+
+    Order matters and is not the file's: a lag measured on unsorted
+    rows describes the order somebody happened to write them in."""
+    frame, groups, prev_i, cur_i = ordered_pairs(df, X, group_by, time_col)
 
     out: Dict[str, Dict[str, Any]] = {}
     for c in frame.columns:

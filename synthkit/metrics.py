@@ -337,6 +337,16 @@ def series(fid: Optional[Dict[str, Any]],
                 None if _v is None else len(_v))
         out["marginals_worst"] = _n(
             verdict, "marginals", "worst_source_vs_output")
+        # HOW SEVERAL COLUMNS MOVE TOGETHER, charted over runs.
+        # The OFF-DIAGONAL is the one to watch: the diagonal
+        # restates each column's own course, which
+        # `dynamics_tracked` already charts, so pooling them
+        # would let a generator that keeps persistence and loses
+        # every coupling draw a flat healthy line.
+        for _k in ("compared", "tracked", "off_compared",
+                   "off_tracked", "diag_compared", "diag_tracked",
+                   "not_readable"):
+            out["cross_lag_" + _k] = _n(verdict, "cross_lag", _k)
         out["bar_direction"] = _n(verdict, "bars", "direction")
         out["bar_close"] = _n(verdict, "bars", "close")
         out["bars_custom"] = _n(verdict, "bars", "custom")
@@ -397,6 +407,28 @@ def catalog() -> List[Dict[str, str]]:
         {"name": "marginals_worst",
          "means": "the worst column's distance from its own "
                   "source distribution"},
+        {"name": "cross_lag_compared",
+         "means": "cross-lag entries graded - how columns move "
+                  "together ACROSS visits, which no other "
+                  "criterion asks"},
+        {"name": "cross_lag_tracked",
+         "means": "of those, how many land in band"},
+        {"name": "cross_lag_off_compared",
+         "means": "the OFF-DIAGONAL entries - one column's "
+                  "previous visit acting on ANOTHER column"},
+        {"name": "cross_lag_off_tracked",
+         "means": "of those, how many survived - the number to "
+                  "watch, since the diagonal restates each "
+                  "column's own course"},
+        {"name": "cross_lag_diag_compared",
+         "means": "diagonal entries - each column's own course, "
+                  "conditioned on the others"},
+        {"name": "cross_lag_diag_tracked",
+         "means": "of those, how many land in band"},
+        {"name": "cross_lag_not_readable",
+         "means": "entries whose own sampling noise reaches the "
+                  "bar, which is a statement about the cohort "
+                  "rather than the synthetic data"},
         {"name": "bar_direction",
          "means": "the direction bar this run was judged "
                   "against - policy, so a MET must name it"},

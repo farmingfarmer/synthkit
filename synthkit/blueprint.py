@@ -1648,6 +1648,26 @@ def build(df: pd.DataFrame,
             "dials": {"count": None, "visits_scale": None},
         })
 
+        # HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS VISITS.
+        #
+        # `dynamics` grades each column's own course one at a time,
+        # and `generate`'s own report says a lagged cross-column
+        # effect is carried only where a lag feature happened to be
+        # present at discovery. So "a rise here is followed by a rise
+        # there next visit" was neither measured nor recorded. The
+        # pair criteria cannot see it either - they are correlations
+        # WITHIN a visit, and on a planted fixture the same-visit
+        # reading of a strong cross-lagged pair is 0.096 against a
+        # cross-lag coefficient of 0.52.
+        #
+        # Published as aggregate coefficients over patients who
+        # contributed a consecutive pair, screened at the same
+        # patient floor as every other published statistic.
+        from . import multivar as _mv
+        _cl = _mv.measure(df, X, group_by, time_col, k=k)
+        if _cl is not None:
+            patients["cross_lag"] = _cl
+
     # ARITHMETIC IDENTITIES, PUBLISHED SO GENERATION CAN ENFORCE
     # THEM.
     #

@@ -91,8 +91,9 @@ Say it as being in HIS interest: a blind score is evidence he can
 show the next hospital; a score with the answer key in hand is not.
 
 ## AWS: what is done, what is owed, what we are asking for
-This is the subject of the meeting with Hari and Brittany. A
-written document with the full detail is on both machines:
+This was the subject of the 25 Nov meeting with Hari and
+Brittney. A written document with the full detail is on both
+machines:
 `SYNTHKIT_AWS_ASKS_2026-11-24.html`.
 
 The shape of it: compute goes to the data. The tool reads ONE
@@ -128,7 +129,7 @@ code from us:
 WHAT THE 2026-11-25 REVIEW ACTUALLY SETTLED, and it was not
 much for us: the asks below were NOT raised — the standing
 answer given was "nothing currently for SynthKit" — and the
-outstanding resource request to Brittany was deferred to a
+outstanding resource request to Brittney was deferred to a
 later call. So treat all of this as still outstanding.
 Three things did land:
 - The cost-allocation tag value for this project is `synthkit`,

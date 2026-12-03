@@ -350,10 +350,28 @@ def assess(fid: Dict[str, Any],
     for _c in crit:
         _c["plain"] = plain_name(_c.get("name", ""))
         _c["why"] = plain_why(_c.get("name", ""))
+    # HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS VISITS, carried
+    # under the same rule as the two blocks above: REPORTED, not
+    # gated. `dynamics tracked` grades each column's own course
+    # and the pair criteria are correlations WITHIN a visit, so a
+    # relationship that acts only ACROSS visits is invisible to
+    # every criterion here - shuffling one column within each
+    # patient leaves its marginal byte-identical and takes a
+    # measured 0.538 coupling to 0.003. Adding a bar would change
+    # what a MET means on a threshold nobody has measured a basis
+    # for, which this project does not do in the same commit as
+    # the measurement.
+    _cl = s.get("cross_lag") or {}
     return {"criteria": crit,
             "met": all(c["ok"] for c in crit),
             "pairs": pairs,
             "declared_edges": _de,
+            "cross_lag": dict(
+                (k, _cl.get(k)) for k in (
+                    "compared", "tracked", "not_readable",
+                    "off_compared", "off_tracked",
+                    "diag_compared", "diag_tracked",
+                    "columns", "misses", "why")),
             "tvd": {"accuracy": _tv.get("accuracy"),
                     "univariate": (_tv.get("univariate")
                                    or {}).get("mean_tvd"),

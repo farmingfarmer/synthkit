@@ -163,6 +163,37 @@ def build_signoff(run_dir):
     # most of its rows on one value - which is what
     # `procedure_quantity` did for months - and this is the page
     # somebody signs.
+    # HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS VISITS, which no
+    # criterion above asks either. `dynamics tracked` grades each
+    # column's own course and the pair criteria are correlations
+    # WITHIN a visit, so a relationship that acts only ACROSS
+    # visits is invisible to both - and a file with the coupling
+    # destroyed passes every criterion on this page. Reported here
+    # because this is the page somebody signs.
+    _cl = verdict.get("cross_lag") or {}
+    if _cl.get("off_compared"):
+        _ot, _oc = _cl["off_tracked"], _cl["off_compared"]
+        _nr = _cl.get("not_readable") or 0
+        body.append(
+            '<p class="note"><b>Cross-column course (not a '
+            'criterion):</b> {} of {} cross-column lagged '
+            'effect(s) survived &mdash; one column at the '
+            'previous visit acting on ANOTHER at this one, '
+            'holding the rest fixed. No criterion above asks '
+            'this: shuffling a column within each patient leaves '
+            'its marginal byte-identical and passes them all.{}'
+            '</p>'.format(
+                _ot, _oc,
+                (' {} entry/entries were NOT READABLE &mdash; '
+                 'their own sampling noise reaches the bar, which '
+                 'is a statement about the cohort rather than the '
+                 'synthetic data.').format(_nr) if _nr else ''))
+    elif _cl.get("why"):
+        body.append(
+            '<p class="note"><b>Cross-column course (not a '
+            'criterion):</b> not measured on this run &mdash; '
+            '{}.</p>'.format(_cl["why"]))
+
     _mv = verdict.get("marginals") or {}
     if not _mv.get("columns_measured") and _mv.get("no_power"):
         body.append(

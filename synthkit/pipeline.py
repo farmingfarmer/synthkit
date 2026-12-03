@@ -2577,6 +2577,32 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
     ds = measure(df, Xs, group_by, time_col)
     dg = measure(g, Xg, group_by, gt)
 
+    # HOW SEVERAL COLUMNS MOVE TOGETHER, which nothing else here
+    # grades. The per-column dynamics above read each column's own
+    # course; the pair criteria read correlations WITHIN a visit. A
+    # relationship that acts only ACROSS visits is invisible to
+    # both - on a planted fixture a cross-lag coefficient of 0.52
+    # reads 0.096 same-visit - so a generator can destroy it while
+    # every published number stays healthy. Demonstrated rather
+    # than argued: shuffling one column WITHIN each patient leaves
+    # its marginal byte-identical and takes that coefficient from
+    # 0.538 to 0.003.
+    from synthkit import multivar as _MV
+    _cl_src = (bp.get("patients") or {}).get("cross_lag")
+    if _cl_src is None:
+        # An older blueprint has no matrix to compare against.
+        # ABSENT IS NOT ZERO: re-measuring the source here would
+        # grade the run against a contract it was not built from.
+        _cl_src = {"published": False,
+                   "why": "this run's blueprint predates the "
+                          "cross-lag measurement"}
+    # READ k FROM THE CONTRACT, never a default: screening the
+    # generated matrix at a different floor from the source's would
+    # compare two measurements taken under different rules.
+    _cl_k = int(((bp.get("privacy") or {}).get("k")) or 10)
+    _cl_gen = _MV.measure(g, Xg, group_by, gt, k=_cl_k)
+    cross_lag = _MV.compare(_cl_src, _cl_gen)
+
     # DYNAMICS FIDELITY, source against generated. ds/dg already
     # hold each column's within-patient structure; nothing had
     # ever COMPARED them, so "a patient's course over time" was
@@ -3013,6 +3039,7 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
             # absence.
             "dynamics_compared": dyn_cmp,
             "dynamics_ok": dyn_ok,
+            "cross_lag": cross_lag,
             # WORST FIRST, and scaffolding flagged - four fifths of
             # the graded surface on this extract is search
             # machinery dropped before the file is written, and a

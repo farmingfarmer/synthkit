@@ -3,6 +3,107 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **NOTHING MEASURED HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS
+  VISITS, AND A FILE WITH THE COUPLING DESTROYED PASSED EVERY
+  CRITERION (2026-12-02, `synthkit/multivar.py`).** `dynamics`
+  grades each column's own course one at a time; the pair criteria
+  are rank correlations WITHIN a visit. A relationship that acts
+  only ACROSS visits is invisible to both, and `generate`'s own
+  report said so in as many words: "a lagged cross-column effect
+  is carried only if a lag feature was present at discovery".
+- **THE CONTROL ARM IS THE WHOLE ARGUMENT, and it is a shuffle
+  that changes no marginal.** Shuffling one column WITHIN each
+  patient leaves its multiset byte-identical - asserted, not
+  argued - and destroys only the coupling. Both arms through the
+  real `compare` and `gate.assess`:
+      arm                   cross-lag off   dynamics  close   MET
+      faithful draw             8/8           True    True    True
+      coupling destroyed        7/8           True    True    True
+      the one miss: a->b   source +0.524  generated +0.012
+  **The destroyed file passes every existing criterion and the
+  gate reads MET.** That is the gap, measured rather than argued.
+- **IT IS A JOINT k-COLUMN SOLVE, NOT k^2 PAIR READINGS, WHICH IS
+  THE WHOLE POINT OF THE WORD MULTIVARIATE HERE.** A VAR(1) on
+  within-patient DEVIATIONS: `A[i][j]` is column i at the previous
+  visit acting on column j at this one, HOLDING EVERY OTHER
+  COLUMN'S PREVIOUS VALUE FIXED. With correlated columns a
+  marginal lag correlation between two of them is largely the
+  shared level moving, and reports structure that is not there.
+- **SUBTRACTING THE PATIENT'S OWN MEAN IS THE LOAD-BEARING CHOICE.**
+  The level is already published as `icc`; a VAR on raw values
+  rediscovers it in every entry at once, so two columns that merely
+  sit high together in the same patients read as driving each other
+  across time. The mutation that removes the centring turns two
+  checks red, including the recovery.
+- **THE DIAGONAL IS NOT `within_lag1`, AND MY FIRST DOCSTRING
+  ASSERTED THAT THEY AGREE.** The within transform biases a
+  column's own lag coefficient downward by about `(1+rho)/(T-1)`.
+  Measured rather than cited - 400 patients, four seeds, true rho
+  0.5, planted cross effect 0.533 standardized:
+      T     diag(a)   rho-(1+rho)/(T-1)   off-diagonal a->b
+       4     -0.148         0.000               0.422
+       8      0.247         0.286               0.530
+      20      0.416         0.421               0.551
+      40      0.467         0.462               0.555
+  So the law tracks from T=8 up, and **the OFF-DIAGONAL - the
+  thing this exists for - is essentially unbiased there while the
+  diagonal is not.** The claim came out of the file rather than
+  being left as a reassurance nobody had checked. Source-against-
+  generated stays sound for every entry, including the diagonal,
+  because the bias depends on visits per patient and both tables
+  share that.
+- **NO RIDGE, AND THE FLOOR IS WHY.** Collinear predictors
+  destabilise a VAR, which is the usual argument for one - and this
+  file already records a ridge added, justified with a fixture, and
+  refuted by it. Here the split-half floor finds the instability
+  itself. On a fixture with `d = 2c + noise` beside two clean
+  columns, every entry at or above the 0.15 bar is in the c or d
+  row - six of sixteen - and those are reported NOT READABLE while
+  the clean rows grade normally. A ridge would have returned a
+  confident small number for exactly the entries nobody can
+  estimate.
+- **THE AXIS AND A COUNTER ARE EXCLUDED, THE COUNTER BY
+  MEASUREMENT.** A within-patient index has an arithmetic lag -
+  next visit is always this visit plus one - so it enters with a
+  perfect own-lag and drags every other coefficient through the
+  shared trend. Detected by a constant step within each patient,
+  so a column called `seq` is caught as readily as `visit_number`;
+  the fixture names it `seq` for that reason.
+- **REPORTED, NOT GATED.** A bar would change what a MET means on
+  a threshold nobody has measured a basis for, which this project
+  does not do in the same commit as the measurement. It rides in
+  `fidelity.summary.cross_lag`, in the gate's returned block, in
+  `synthkit metrics` as seven charted scalars, and in
+  `peek RUNDIR crosslag` - because a diagnostic that only prints
+  to a terminal on the machine holding the data is not readable at
+  all.
+- **AND THE WRONG-KEY FAULT HAPPENED AGAIN, CAUGHT BY ITS OWN
+  CHECK.** The gate read `fid.get("cross_lag")` where every other
+  criterion reads the SUMMARY, so the block rendered `None/None`
+  on a run that had the numbers. The end-to-end check printed it
+  beside `dynamics` and `close` and the None was visible at once;
+  a check that asserted only "the key exists" would have passed.
+- **AND THE CASE FOR MORE THAN TWO AT ONCE IS A MEASUREMENT, NOT
+  AN ARGUMENT.** One driver, two followers: `a` at the previous
+  visit drives BOTH `b` and `c`, and b and c have no relationship
+  to each other. Read PAIRWISE, b->c shows **+0.187** - a coupling
+  that is not there, because both sides carry a's influence. The
+  JOINT solve, holding every other column's previous value fixed,
+  reads **+0.022**. The mutation that computes the matrix pairwise
+  instead of jointly turns exactly that check red.
+- **AND THE CONFOUND FIXTURE HAD TO BE STRENGTHENED TO REACH IT.**
+  The spurious path runs through `corr(a_(t-2), a_(t-1))`, so at a
+  driver persistence of 0.4 the pairwise reading is only 0.078 and
+  the fixture could not exercise the thing the check is about - it
+  went red against correct code. At 0.8 it is 0.187. A fixture must
+  contain the thing the check is about, and "one driver, two
+  followers" was not specific enough.
+- **SIX MUTATIONS, EACH RED ON ITS OWN TARGET**, every restore
+  verified by comparing CONTENT against a copy of the working
+  state rather than by an exit code: no centring (2 red), the
+  counter exclusion (1), the k-patient screen (1), the time-axis
+  exclusion (1), and the matrix transposed (4).
+
 - **THE MEETING CHAT WAS THE IAM POLICY, AND IT WAS SITTING IN
   THE REPO DIRECTORY ON THE DATA MACHINE (2026-11-25).** 419
   lines, 22,472 bytes, read off the bridge in chunks: it is the

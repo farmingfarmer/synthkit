@@ -777,6 +777,26 @@ exactly what they were.
   and so unreachable by any rearrangement of the output; going
   after them through their set column was measured HARMFUL
   (close 46/57 -> 32/57) and is off by default.
+- **HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS VISITS IS MEASURED,
+  RECORDED AND TRACKED** (2026-12-02, `synthkit/multivar.py`).
+  Every criterion here graded either one column's own course or
+  two columns WITHIN a visit, so a relationship that acts only
+  ACROSS visits was invisible to all of them - and `generate`'s
+  own report said so. A joint VAR(1) over up to eight columns on
+  within-patient deviations now publishes `patients.cross_lag`,
+  `compare` grades it entry by entry against the generated file,
+  and `peek RUNDIR crosslag` reads it from the run directory.
+  THE CONTROL ARM IS THE ARGUMENT: shuffling one column within
+  each patient leaves its marginal BYTE-IDENTICAL and takes a
+  measured coupling from +0.524 to +0.012, while that file passes
+  `dynamics tracked`, passes `close`, and the gate reads MET.
+  REPORTED, NOT GATED - a bar would change what a MET means on a
+  threshold nobody has measured a basis for. Off-diagonal and
+  diagonal are counted apart, because the diagonal restates the
+  course `dynamics tracked` already grades. Entries whose own
+  split-half floor reaches the bar are NOT READABLE and counted in
+  neither bucket, which is what keeps collinear columns from
+  reporting noise as structure without a ridge.
 - **`dynamics tracked` is NO LONGER STRUCTURAL** (2026-11-07,
   DYN-1). It read 17/87 with "the engine is row-level and models
   no patient trajectory" beside it. An AR(1) on the latent
