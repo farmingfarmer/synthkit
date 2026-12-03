@@ -3,6 +3,102 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A RED-TEAM PASS OVER WORK THAT WAS ALREADY GREEN FOUND FIVE
+  FAULTS, AND THE WORST OF THEM WOULD HAVE BLAMED THE GENERATOR
+  FOR AN ARTIFACT (2026-12-03, `multivar`).** Thirty checks and
+  seven mutations had passed the night before. Attacking the
+  module rather than admiring it found this:
+- **A VAR COEFFICIENT IS CONDITIONAL ON THE OTHER COLUMNS, SO TWO
+  MATRICES OVER DIFFERENT COLUMN SETS ARE NOT THE SAME QUANTITY.**
+  `compare` took the INTERSECTION and graded entry by entry.
+  Demonstrated on a frame where `c` drives both `a` and `b`:
+      a->b with c in the model      0.2379
+      a->b with c omitted           0.3221
+  0.084 of pure omitted-variable bias, under the 0.15 bar here and
+  over it with a stronger confound - at which point the gate
+  reports a MISS the engine did not cause. The first attempt to
+  provoke it FAILED because `c` was independent of `a`, where
+  omission changes nothing; the confound only bites when the
+  omitted column is correlated with both. Fixed by PINNING the
+  generated matrix to the source's columns, which is the same rule
+  and the same reason as `compare` passing `blueprint_vocab` - and
+  a surviving mismatch is FLAGGED rather than graded across.
+- **AND THE WORST ONE: THE RATIO WAS FLATTERED BY THE EMPTY
+  MAJORITY, SO A GENERATOR THAT LOST THE ONLY REAL COUPLING READ
+  97%.** Most of a matrix is near zero on BOTH sides, and "both
+  near zero" grades as tracked. Measured at the extract's own
+  shape - one real coupling among thirty off-diagonal entries:
+      arm                        all off-diagonal   CARRIED
+      faithful                     30/30   100%       2/2
+      the coupling DESTROYED       29/30    97%       1/2
+  On the real extract it is THREE of fifty-six, so the headline
+  would have sat near 95% whatever happened to the three that
+  matter - and that number was one commit from a team update.
+  The fix is the pair criteria's own relate floor: grade the
+  entries the SOURCE actually carries, report that FIRST on every
+  page, and keep the full counts beside it rather than instead of
+  it. `peek`, the sign-off page and `synthkit metrics` all lead
+  with the carried number now.
+- **AND MY FIRST CHECK FOR IT PASSED THE MUTATION.** It asserted
+  only that some carried entry missed - and with the gate removed
+  the subset becomes EVERY entry, where "tracked less than
+  compared" is still true. The property is that the two ratios
+  SEPARATE (0.5 against 0.97) and that the subset is several times
+  smaller; asserted that way, the same mutation turns two red.
+- **THE NOISE FLOOR WAS ONE-SIDED.** A generated file whose own
+  floor was 4.4x the source's (0.0827 against 0.0187) read 4/4
+  TRACKED, because the readability test consulted the SOURCE's
+  noise alone - a clean number from a side that cannot support a
+  reading. The effective bar is the noisier of the two now.
+- **AND A CAPPED LIST WITH NO TOTAL, ONE COMMIT AFTER THIS FILE
+  RECORDS FIXING EXACTLY THAT.** `misses[:20]` with nothing saying
+  twenty. The dynamics criterion had the identical fault - "52
+  properties missed and 40 were listed, with nothing naming the
+  gap" - and it was reintroduced by somebody who had read the
+  entry. Knowing a fault class is not the same as not committing
+  it; what catches it is attacking your own work afterwards.
+- **AND FOUR FIELDS WERE WIRED TO NOTHING.** The gate copies a
+  FIXED key list out of the comparison, so `off_arithmetic`,
+  `misses_total`, `misses_shown` and `column_sets_differ` never
+  reached the page a reader sees. A check now asserts every field
+  `compare` produces is carried, so the two cannot drift.
+- **AND MY OWN REPLACEMENT CHECK WAS VACUOUS, WHICH IS THE FAULT
+  THE AUDIT WAS LOOKING FOR.** The first two-sided-floor check
+  compared MEAN floors and passed on evidence reading "(9,0) vs
+  (9,0)" - identical - because readability is decided PER ENTRY
+  and a mean under the bar changes no verdict. The fixture size
+  then had to be SEARCHED: 25 patients reads a max floor of 0.148
+  on one seed and 0.153 on the next, either side of the bar, which
+  is the seed-dependent-fixture fault; 20 reaches it on both.
+- **AND THE AUDIT CAUGHT MY OWN SPRINT ADVICE QUOTING A MOVED
+  DENOMINATOR, WHICH IS THE FAULT THIS FILE RECORDS THREE TIMES.**
+  I argued against chasing the close bar on the grounds that "13
+  of 17 close misses sit on set-token scaffolding". That
+  breakdown is from **2026-11-09**, when close read 86.9% over
+  about 130 pairs. The most recent reading is **127/151 - twenty-
+  four misses** - and the breakdown has NOT been re-measured.
+  Same for "44 of 50 surfaces have a token-indicator child": that
+  is the 50-surface era and the current reading is 16/57. Close
+  has been graded over 125, 130, 137, 148 and 151 pairs; surfaces
+  over 5, 6, 7, 50, 53 and 57.
+  **The structural arguments stand** - scaffolding is dropped
+  before the file is written, and a token indicator cannot carry
+  a surface - but the counts describe older runs and must not be
+  quoted as current. Re-measuring is one `close_gap.py` run
+  against a run directory on the data machine, which is minutes,
+  and it belongs in the sprint before anyone acts on the
+  recommendation.
+- **WHAT SURVIVED THE AUDIT, measured rather than assumed.** The
+  shared-sd standardisation - previous-visit sd used for both
+  sides - is correct to within 0.4% (prev 0.9455/1.0903 against
+  cur 0.9463/1.0951), so it is left alone: a change with no
+  measured benefit is a change nobody should make. And the
+  notebook's "byte-identical multiset" claim is LITERALLY true,
+  not merely close - `array_equal` and a `tobytes()` comparison
+  both hold, because a within-group shuffle is a permutation of
+  the same doubles. The CHECK was asserting `allclose`, weaker
+  than the claim it backed, and now asserts exact equality.
+
 - **NOTHING MEASURED HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS
   VISITS, AND A FILE WITH THE COUPLING DESTROYED PASSED EVERY
   CRITERION (2026-12-02, `synthkit/multivar.py`).** `dynamics`

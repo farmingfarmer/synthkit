@@ -177,7 +177,8 @@ def build_signoff(run_dir):
         body.append(
             '<p class="note"><b>Cross-column course (not a '
             'criterion):</b> {} of {} cross-column lagged '
-            'effect(s) survived &mdash; one column at the '
+            'effect(s) THE SOURCE ACTUALLY CARRIES survived '
+            '&mdash; one column at the '
             'previous visit acting on ANOTHER at this one, '
             'holding the rest fixed. No criterion above asks '
             'this: shuffling a column within each patient leaves '

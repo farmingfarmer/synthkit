@@ -328,7 +328,8 @@ def arithmetic_pairs(identities) -> set:
 def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
             time_col: Optional[str] = None, k: int = 10,
             cap: int = MAX_VARS,
-            identities: Optional[List[Dict[str, Any]]] = None
+            identities: Optional[List[Dict[str, Any]]] = None,
+            columns: Optional[List[str]] = None
             ) -> Optional[Dict[str, Any]]:
     """The cross-lag matrix for this cohort, or None with a reason.
 
@@ -344,6 +345,26 @@ def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
     frame = frame.reset_index(drop=True)
     cols, declined = candidates(frame, groups, prev_i, cur_i, cap,
                                 time_col=time_col)
+    # MEASURE ON THE COLUMN SET THE SOURCE WAS MEASURED ON.
+    #
+    # A VAR coefficient is CONDITIONAL on the other columns in the
+    # model, so two matrices fitted on different column sets are
+    # not the same quantity and must not be compared entry by
+    # entry. Demonstrated rather than reasoned about: on a frame
+    # where `c` drives both `a` and `b`, `a->b` reads 0.2379 with
+    # `c` in the model and 0.3221 with it omitted - a gap of 0.084
+    # that is pure omitted-variable bias and would be read as the
+    # generator losing structure. A stronger confound clears the
+    # bar outright and reports a FALSE MISS.
+    #
+    # Same rule, and the same reason, as `compare` passing
+    # `blueprint_vocab` so the pair surface is the one the run was
+    # measured on.
+    missing: List[str] = []
+    if columns is not None:
+        want = list(columns)
+        missing = [c for c in want if c not in cols]
+        cols = [c for c in want if c in cols]
     if len(cols) < 2:
         return {"published": False,
                 "why": "fewer than two columns vary within a patient",
@@ -390,6 +411,7 @@ def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
         "pairs": int(len(pi)),
         "pairs_before_complete_case": int(len(prev_i)),
         "declined": declined,
+        "requested_missing": missing,
         "arithmetic": [list(t) for t in arith],
         "note": "entry [i][j] is the effect of columns[i] at the "
                 "previous visit on columns[j] at this visit, holding "
@@ -427,6 +449,7 @@ def compare(src: Optional[Dict[str, Any]],
                            "off_compared": 0, "off_tracked": 0,
                            "diag_compared": 0, "diag_tracked": 0,
                            "off_arithmetic": 0,
+                           "carried_compared": 0, "carried_tracked": 0,
                            "misses": [], "why": None}
     if not src or not src.get("published"):
         out["why"] = (src or {}).get("why") or "no source matrix"
@@ -440,6 +463,18 @@ def compare(src: Optional[Dict[str, Any]],
     if len(shared) < 2:
         out["why"] = "the two tables share fewer than two columns"
         return out
+    # A DIFFERENT COLUMN SET IS A DIFFERENT ESTIMAND, SAID OUT LOUD.
+    # The pipeline pins the generated matrix to the source's columns
+    # so this should not arise; if it does, every entry below is
+    # conditioned on a different set on each side and the reader
+    # needs to know before acting on a miss.
+    if sc != gc:
+        out["column_sets_differ"] = {
+            "source_only": [c for c in sc if c not in gc],
+            "generated_only": [c for c in gc if c not in sc],
+            "why": "a VAR coefficient is conditional on the other "
+                   "columns in the model, so entries graded across "
+                   "different column sets are not the same quantity"}
     si = {c: i for i, c in enumerate(sc)}
     gi = {c: i for i, c in enumerate(gc)}
     arith = {tuple(t) for t in (src.get("arithmetic") or [])}
@@ -447,12 +482,23 @@ def compare(src: Optional[Dict[str, Any]],
     G = np.array(gen["matrix"], dtype=float)
     F = (np.array(src["floor"], dtype=float)
          if src.get("floor") is not None else None)
+    # THE FLOOR IS TWO-SIDED. Grading against the SOURCE's noise
+    # alone reported 4/4 tracked on a generated file whose own
+    # floor was 4.4x higher (0.0827 against 0.0187) - a clean
+    # number from a side that could not support a reading, which
+    # is the worst kind of pass. The readability test takes
+    # whichever side is noisier.
+    FG = (np.array(gen["floor"], dtype=float)
+          if gen.get("floor") is not None else None)
+    gidx = {c: i for i, c in enumerate(gc)}
 
     for a in shared:
         for b in shared:
             s_v = float(S[si[a]][si[b]])
             g_v = float(G[gi[a]][gi[b]])
             fl = float(F[si[a]][si[b]]) if F is not None else 0.0
+            if FG is not None:
+                fl = max(fl, float(FG[gidx[a]][gidx[b]]))
             diag = (a == b)
             if fl >= bar:
                 out["not_readable"] += 1
@@ -461,6 +507,24 @@ def compare(src: Optional[Dict[str, Any]],
             ok = abs(s_v - g_v) <= eff
             out["compared"] += 1
             out["tracked"] += int(ok)
+            # ONLY THE ENTRIES THE SOURCE ACTUALLY CARRIES.
+            #
+            # Most of a matrix is near zero on both sides, and
+            # "both near zero" counts as tracked - so the ratio is
+            # flattered by the empty majority. Measured at the real
+            # extract's shape, where 1 of 30 off-diagonal entries
+            # holds structure: a generator that DESTROYED that one
+            # coupling still read 29/30 = 97%. On the extract
+            # itself it is 3 of 56, so the headline would sit near
+            # 95% whatever happened to the three that matter.
+            #
+            # Same rule and the same reason as the pair criteria's
+            # own relate floor: grade what the SOURCE relates.
+            # REPORTED BESIDE the full counts, never instead of
+            # them - dropping the rest would move the denominator.
+            if abs(s_v) >= eff:
+                out["carried_compared"] += 1
+                out["carried_tracked"] += int(ok)
             if diag:
                 out["diag_compared"] += 1
                 out["diag_tracked"] += int(ok)
@@ -481,6 +545,13 @@ def compare(src: Optional[Dict[str, Any]],
                     "arithmetic": bool((a, b) in arith),
                     "bar": round(eff, 4)})
     out["misses"].sort(key=lambda m: -abs(m["delta"]))
+    # AND A CAPPED LIST SAYS SO. This project already fixed this
+    # exact fault on the dynamics criterion - 52 properties missed
+    # and 40 listed, with nothing naming the gap, so a reader
+    # counting the list concluded there were forty - and it was
+    # reintroduced here one commit later.
+    out["misses_total"] = len(out["misses"])
     out["misses"] = out["misses"][:20]
+    out["misses_shown"] = len(out["misses"])
     out["columns"] = shared
     return out

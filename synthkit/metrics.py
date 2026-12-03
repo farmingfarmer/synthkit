@@ -345,6 +345,7 @@ def series(fid: Optional[Dict[str, Any]],
         # every coupling draw a flat healthy line.
         for _k in ("compared", "tracked", "off_compared",
                    "off_tracked", "diag_compared", "diag_tracked",
+                   "carried_compared", "carried_tracked",
                    "not_readable"):
             out["cross_lag_" + _k] = _n(verdict, "cross_lag", _k)
         out["bar_direction"] = _n(verdict, "bars", "direction")
@@ -420,6 +421,15 @@ def catalog() -> List[Dict[str, str]]:
          "means": "of those, how many survived - the number to "
                   "watch, since the diagonal restates each "
                   "column's own course"},
+        {"name": "cross_lag_carried_compared",
+         "means": "cross-column entries the SOURCE actually "
+                  "carries - most of a matrix is near zero on "
+                  "both sides and grades as tracked, so this is "
+                  "the denominator that moves"},
+        {"name": "cross_lag_carried_tracked",
+         "means": "of those, how many survived - a generator that "
+                  "lost the only real coupling still read 97% on "
+                  "the full ratio and 1 of 2 on this one"},
         {"name": "cross_lag_diag_compared",
          "means": "diagonal entries - each column's own course, "
                   "conditioned on the others"},

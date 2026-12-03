@@ -1471,19 +1471,40 @@ def crosslag_view(run):
     if dec:
         print()
         print("  not in the matrix:")
+        if len(dec) > 12:
+            print("    ({} of {} shown)".format(12, len(dec)))
         for d in dec[:12]:
             print("    {:<28} {}".format(d["column"][:28], d["why"]))
 
     if cmp_.get("compared"):
         print()
         print("  AGAINST THE GENERATED FILE")
-        print("    off-diagonal (the cross-column structure) {}/{}"
+        # THE CARRIED NUMBER FIRST. Most of a matrix is near zero
+        # on both sides and grades as tracked, so the full ratio
+        # is flattered by the empty majority - a generator that
+        # destroyed the only real coupling measured 29/30.
+        print("    CARRIED entries (the source holds structure "
+              "here) {}/{}".format(cmp_.get("carried_tracked"),
+                                   cmp_.get("carried_compared")))
+        print("    all off-diagonal, incl. near-zero both sides {}/{}"
               .format(cmp_.get("off_tracked"), cmp_.get("off_compared")))
         print("    diagonal (each column's own course)       {}/{}"
               .format(cmp_.get("diag_tracked"), cmp_.get("diag_compared")))
         if cmp_.get("not_readable"):
             print("    NOT READABLE {} - their own sampling noise reaches"
                   " the bar".format(cmp_["not_readable"]))
+        _mt = cmp_.get("misses_total")
+        _ms = cmp_.get("misses_shown")
+        if _mt and _ms is not None and _mt > _ms:
+            print("    {} of {} misses listed, largest first"
+                  .format(_ms, _mt))
+        _cd = cmp_.get("column_sets_differ")
+        if _cd:
+            print("    WARNING: the two matrices span DIFFERENT "
+                  "columns, so these entries are not the same")
+            print("    quantity - source only {} / generated only {}"
+                  .format(_cd.get("source_only"),
+                          _cd.get("generated_only")))
         for m in (cmp_.get("misses") or [])[:10]:
             print("    {:>10} -> {:<10} source {:+.3f}  generated "
                   "{:+.3f}  {}".format(

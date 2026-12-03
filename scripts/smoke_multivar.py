@@ -103,8 +103,11 @@ bad = src.copy()
 bad["b"] = bad.groupby("pid")["b"].transform(
     lambda s: s.sample(frac=1, random_state=5).to_numpy())
 check("the destroyed arm's marginal is IDENTICAL - so every "
-      "per-column measure reads it as perfect",
-      np.allclose(sorted(src["b"]), sorted(bad["b"])))
+      "per-column measure reads it as perfect. ASSERTED EXACTLY, "
+      "because the claim in the notebook is byte-identical and a "
+      "check weaker than its claim is not backing it",
+      np.array_equal(np.sort(src["b"].to_numpy()),
+                     np.sort(bad["b"].to_numpy())))
 
 g_ok = MV.compare(r, mat(good))
 g_bad = MV.compare(r, mat(bad))
@@ -292,6 +295,179 @@ check("the comparison reports how many SURVIVING cross-column "
 check("...and a run with no identities reports zero rather than "
       "the key being absent",
       MV.compare(r, mat(good))["off_arithmetic"] == 0)
+
+# ---------------------------------------------------------------- 9
+# RED TEAM. Three faults found by attacking this module after it
+# was written and green, each reproduced before being fixed.
+#
+# (1) A VAR COEFFICIENT IS CONDITIONAL ON THE OTHER COLUMNS, so two
+# matrices fitted on different column sets are not the same
+# quantity. With a shared driver omitted, one entry read 0.2379
+# against 0.3221 - omitted-variable bias that would be read as the
+# generator losing structure.
+def confound2(n_pat=400, n_vis=10, seed=1):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for p in range(n_pat):
+        la, lb, lc, ld = rng.normal(0, 1, 4)
+        a = b = c = d = 0.0
+        for v in range(n_vis):
+            ea, eb, ec, ed = rng.normal(0, 1, 4)
+            a_n = 0.5 * a + ea
+            c_n = 0.8 * a + 0.2 * c + ec      # c driven by a
+            b_n = 0.3 * a + 0.7 * c + 0.1 * b + eb
+            d_n = 0.5 * d + ed
+            a, b, c, d = a_n, b_n, c_n, d_n
+            rows.append((f"P{p:04d}", v, la + a, lb + b, lc + c, ld + d))
+    return pd.DataFrame(rows, columns=["pid", "visit", "a", "b", "c", "d"])
+
+
+cf2 = confound2()
+_with = MV.measure(cf2, cf2[["a", "b", "c"]], "pid", "visit", k=10)
+_without = MV.measure(cf2, cf2[["a", "b", "d"]], "pid", "visit", k=10)
+_wi = {x: i for i, x in enumerate(_with["columns"])}
+_wo = {x: i for i, x in enumerate(_without["columns"])}
+_ab_with = _with["matrix"][_wi["a"]][_wi["b"]]
+_ab_without = _without["matrix"][_wo["a"]][_wo["b"]]
+check("omitting a shared driver MOVES a coefficient ({:.3f} vs "
+      "{:.3f}) - so column sets must match or the comparison is "
+      "of two different quantities".format(_ab_with, _ab_without),
+      abs(_ab_with - _ab_without) > 0.05)
+
+_pinned = MV.measure(cf2, cf2[["a", "b", "c", "d"]], "pid", "visit",
+                     k=10, columns=_with["columns"])
+_pi = {x: i for i, x in enumerate(_pinned["columns"])}
+check("...and pinning the column set makes them the SAME estimand "
+      "again ({:.4f})".format(_pinned["matrix"][_pi["a"]][_pi["b"]]),
+      _pinned["columns"] == _with["columns"]
+      and abs(_pinned["matrix"][_pi["a"]][_pi["b"]] - _ab_with) < 1e-9)
+
+_short = MV.measure(cf2, cf2[["a", "b"]], "pid", "visit", k=10,
+                    columns=_with["columns"])
+check("a pinned column that cannot be supplied is NAMED, not "
+      "silently dropped", _short.get("requested_missing") == ["c"])
+check("...and compare FLAGS a surviving mismatch rather than "
+      "grading across it",
+      bool(MV.compare(_with, _short).get("column_sets_differ")))
+
+# (2) THE FLOOR WAS ONE-SIDED. A generated file 4.4x noisier than
+# the source graded 4/4 tracked against the SOURCE's floor alone.
+_big = panel(n_pat=600, seed=1)
+_tiny = panel(n_pat=25, seed=2)
+_B = mat(_big)
+_T = mat(_tiny)
+_cmp_f = MV.compare(_B, _T)
+# THE FIXTURE SIZE IS SEARCHED, NOT CHOSEN. Readability is decided
+# PER ENTRY, so a generated mean floor under the bar changes no
+# verdict and the check passes without exercising anything - the
+# first version did exactly that and reported (9,0) against (9,0).
+# Swept over generated cohorts: 25 patients reads a max floor of
+# 0.148 on one seed and 0.153 on the next, either side of the bar,
+# which is the seed-dependent-fixture fault this project records.
+# 20 patients reaches it on both.
+_T20 = panel(n_pat=20, seed=2)
+_T20m = mat(_T20)
+_blind = dict(_T20m)
+_blind["floor"] = None
+_with_gf = MV.compare(_B, _T20m)
+_without_gf = MV.compare(_B, _blind)
+check("the generated side's own floor is CONSULTED - its max floor "
+      "is {:.3f} against the source's {:.3f}, and ignoring it would "
+      "grade {} entries that nobody can judge".format(
+          float(np.max(_T20m["floor"])), float(np.max(_B["floor"])),
+          _with_gf["not_readable"] - _without_gf["not_readable"]),
+      _with_gf["not_readable"] > _without_gf["not_readable"])
+
+# (3) A CAPPED LIST MUST SAY SO. This project fixed exactly this
+# on the dynamics criterion and it was reintroduced here.
+check("the miss list records its TRUE total beside what it shows",
+      "misses_total" in _cmp_f and "misses_shown" in _cmp_f
+      and _cmp_f["misses_shown"] <= _cmp_f["misses_total"])
+
+# ---------------------------------------------------------------- 10
+# THE GATE MUST NOT SILENTLY DROP A FIELD. It copies a FIXED key
+# list out of the comparison, so a field added to `compare` and
+# not to that list never reaches the page a reader sees - which is
+# the value-wired-to-nothing fault, and the red-team pass found
+# four fields in exactly that state.
+import re as _re                                       # noqa: E402
+_gsrc = (ROOT / "synthkit" / "gate.py").read_text(encoding="utf-8")
+_m = _re.search(r'"cross_lag": dict' + r'\(\s*' + r'\(k, _cl\.get'
+                + r'\(k\)\) for k in ' + r'\(([^)]*)\)',
+                _gsrc, _re.S)
+_carried = set(_re.findall(r'"([a-z_]+)"', _m.group(1))) if _m else set()
+_produced = {k for k in MV.compare(r, mat(good)).keys()}
+check("every field the comparison produces is carried through the "
+      "gate - missing: {}".format(sorted(_produced - _carried) or "none"),
+      _m is not None and not (_produced - _carried))
+
+# ---------------------------------------------------------------- 11
+# THE RATIO IS FLATTERED BY THE EMPTY MAJORITY.
+#
+# Most of a matrix is near zero on BOTH sides, and "both near
+# zero" counts as tracked. Measured at the real extract's shape -
+# one real coupling among thirty off-diagonal entries - a
+# generator that DESTROYED that coupling still read 29/30 = 97%.
+# On the extract itself it is three of fifty-six, so the headline
+# would sit near 95% whatever happened to the three that matter.
+def sparse_panel(n_pat=400, n_vis=10, seed=1, keep=True):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for p in range(n_pat):
+        lv = rng.normal(0, 1, 6)
+        x = [0.0] * 6
+        for v in range(n_vis):
+            e = rng.normal(0, 1, 6)
+            nx = [0.0] * 6
+            nx[0] = 0.4 * x[0] + e[0]
+            nx[1] = (0.7 * x[0] if keep else 0.0) + 0.1 * x[1] + e[1]
+            for j in range(2, 6):
+                nx[j] = 0.3 * x[j] + e[j]
+            x = nx
+            rows.append(tuple([f"P{p:04d}", v]
+                              + [lv[j] + x[j] for j in range(6)]))
+    return pd.DataFrame(
+        rows, columns=["pid", "visit"] + [f"c{j}" for j in range(6)])
+
+
+_sc = [f"c{j}" for j in range(6)]
+_ssrc = sparse_panel(seed=1, keep=True)
+_S6 = MV.measure(_ssrc, _ssrc[_sc], "pid", "visit", k=10)
+_gone = sparse_panel(seed=1, keep=False)
+_G6 = MV.measure(_gone, _gone[_sc], "pid", "visit", k=10,
+                 columns=_S6["columns"])
+_r6 = MV.compare(_S6, _G6)
+check("a generator that destroyed the ONLY real coupling still "
+      "reads {}/{} on the full off-diagonal - the empty majority "
+      "flatters it".format(_r6["off_tracked"], _r6["off_compared"]),
+      _r6["off_tracked"] / max(_r6["off_compared"], 1) > 0.90)
+# ASSERTED ON THE DISCRIMINATION, not merely on "some entry
+# missed". With the gate removed the subset becomes every entry
+# and `tracked < compared` is STILL true, so that weaker form
+# passed the mutation - the property is that the two ratios
+# SEPARATE, and that the subset is small.
+_full_pct = _r6["off_tracked"] / max(_r6["off_compared"], 1)
+_car_pct = _r6["carried_tracked"] / max(_r6["carried_compared"], 1)
+check("...and the CARRIED subset catches it: {}/{} = {:.0%} "
+      "against the full {:.0%}, on a subset {}x smaller".format(
+          _r6["carried_tracked"], _r6["carried_compared"], _car_pct,
+          _full_pct, round(_r6["off_compared"]
+                           / max(_r6["carried_compared"], 1))),
+      _r6["carried_compared"] > 0
+      and _car_pct <= 0.6 and _full_pct > 0.9
+      and _r6["carried_compared"] * 3 < _r6["off_compared"])
+_keptg = sparse_panel(seed=99, keep=True)
+_GK = MV.measure(_keptg, _keptg[_sc], "pid", "visit", k=10,
+                 columns=_S6["columns"])
+_rk = MV.compare(_S6, _GK)
+check("...while a faithful draw is FULL MARKS on the carried "
+      "subset ({}/{}), so the subset is not simply strict".format(
+          _rk["carried_tracked"], _rk["carried_compared"]),
+      _rk["carried_compared"] > 0
+      and _rk["carried_tracked"] == _rk["carried_compared"])
+check("the full counts are still reported beside it - dropping "
+      "them would move the denominator",
+      _r6["off_compared"] > _r6["carried_compared"])
 
 print()
 if FAIL:

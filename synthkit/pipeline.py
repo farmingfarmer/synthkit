@@ -2600,7 +2600,16 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
     # generated matrix at a different floor from the source's would
     # compare two measurements taken under different rules.
     _cl_k = int(((bp.get("privacy") or {}).get("k")) or 10)
-    _cl_gen = _MV.measure(g, Xg, group_by, gt, k=_cl_k)
+    # PIN THE GENERATED MATRIX TO THE SOURCE'S COLUMNS. A VAR
+    # coefficient is conditional on the other columns in the model,
+    # so letting each side pick its own set compares two different
+    # quantities - measured at 0.2379 against 0.3221 for one entry
+    # on a frame with a shared driver, which is omitted-variable
+    # bias and would read as the generator losing structure.
+    _cl_cols = (_cl_src.get("columns")
+                if _cl_src.get("published") else None)
+    _cl_gen = _MV.measure(g, Xg, group_by, gt, k=_cl_k,
+                          columns=_cl_cols)
     cross_lag = _MV.compare(_cl_src, _cl_gen)
 
     # DYNAMICS FIDELITY, source against generated. ds/dg already
