@@ -98,7 +98,46 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   went red against correct code. At 0.8 it is 0.187. A fixture must
   contain the thing the check is about, and "one driver, two
   followers" was not specific enough.
-- **SIX MUTATIONS, EACH RED ON ITS OWN TARGET**, every restore
+- **THE FIRST REAL READING SAYS THE EXTRACT'S CROSS-COLUMN COURSE
+  IS SPARSE, AND THAT ITS LARGEST COUPLING IS ARITHMETIC.** Run on
+  `phase2_800_fix4` - 55,428 rows and 44 columns, confirmed by the
+  row count matching the record - grouped on `person_id` with
+  `visit_start_date` as the axis. 768 patients contributed a
+  complete consecutive pair, 41,019 pairs, 8 columns kept of the
+  cap. Every figure below was read back SPELLED by the machine:
+      visit_end_date -> age_at_visit      +0.330  floor 0.027
+      visit_end_date -> condition_count   +0.254  floor 0.028
+      span_days      -> active_drug_count +0.196  floor 0.059
+      OFF-DIAGONAL OVER THE BAR           three of fifty-six
+  **Three of fifty-six.** The floors are an order of magnitude
+  under the readings, so these are measurements rather than noise -
+  and the sparsity is the finding, in the same spirit as the
+  three-way result.
+- **AND THE LARGEST OF THE THREE IS A SUBTRACTION, WHICH IS WHY THE
+  FLAG WAS BUILT.** This file already records the blueprint
+  publishing `age_at_visit == f(year_of_birth, visit_end_date)` on
+  this same extract. So `visit_end_date -> age_at_visit` at +0.330
+  is an identity reappearing across visits, not a clinical finding,
+  and a reader who chases it is chasing arithmetic. The record now
+  carries `arithmetic` - the column pairs bound by a published
+  identity - and `compare` counts how many SURVIVING cross-column
+  entries are of that kind. **Counted, never removed**: the
+  coupling is genuinely in the data, and dropping it would turn a
+  reading into a better one by changing what is counted, which is
+  the moved-denominator fault this file records three times.
+- **`span_days -> active_drug_count` AT +0.196 IS THE ONE THAT IS
+  NOT ARITHMETIC**, and it is the kind of thing the measure was
+  built to find: a longer stay at the previous visit predicts more
+  active drugs at this one, holding every other column's previous
+  value fixed. Reported as one reading on one extract - no claim
+  that it is causal and none that it replicates.
+- **AND THE PROBE COST SECONDS WHERE A PAIRED ARM COSTS HALF AN
+  HOUR.** Measuring the SOURCE matrix answers whether there is
+  anything to carry before any fit is run - the `peek rerank`
+  precedent, where one blueprint query replaced a forty-five minute
+  arm. Here it says three couplings exist and one of them is worth
+  a generation question.
+- **SEVEN MUTATIONS, EACH RED ON ITS OWN TARGET**, every restore
   verified by comparing CONTENT against a copy of the working
   state rather than by an exit code: no centring (2 red), the
   counter exclusion (1), the k-patient screen (1), the time-axis

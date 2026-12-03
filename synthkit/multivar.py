@@ -302,9 +302,34 @@ def split_floor(dev: np.ndarray, groups: np.ndarray,
     return acc / n
 
 
+def arithmetic_pairs(identities) -> set:
+    """Column pairs bound by a published arithmetic identity.
+
+    WHY A CROSS-LAG MEASURE CARES. The first real reading's largest
+    coupling was `visit_end_date -> age_at_visit` at +0.330, and the
+    age IS the visit date minus the year of birth. The coupling is
+    genuinely in the data; what it is NOT is a clinical finding, and
+    a reader who chases it is chasing a subtraction.
+
+    Flagged rather than removed. Dropping these would turn a reading
+    into a better one by changing what is counted, which is the
+    moved-denominator fault this project records three times.
+    """
+    out = set()
+    for rec in (identities or []):
+        ch = rec.get("child")
+        for pa in (rec.get("parents") or []):
+            if ch and pa:
+                out.add((ch, pa))
+                out.add((pa, ch))
+    return out
+
+
 def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
             time_col: Optional[str] = None, k: int = 10,
-            cap: int = MAX_VARS) -> Optional[Dict[str, Any]]:
+            cap: int = MAX_VARS,
+            identities: Optional[List[Dict[str, Any]]] = None
+            ) -> Optional[Dict[str, Any]]:
     """The cross-lag matrix for this cohort, or None with a reason.
 
     Returns aggregate coefficients and column names only.
@@ -351,6 +376,10 @@ def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
                 "columns": cols, "declined": declined}
     floor = split_floor(dev, groups, pi, ci)
 
+    ap = arithmetic_pairs(identities)
+    arith = sorted({(a, b) for a in cols for b in cols
+                    if a != b and (a, b) in ap})
+
     return {
         "published": True,
         "columns": cols,
@@ -361,6 +390,7 @@ def measure(df: pd.DataFrame, X: pd.DataFrame, group_by: str,
         "pairs": int(len(pi)),
         "pairs_before_complete_case": int(len(prev_i)),
         "declined": declined,
+        "arithmetic": [list(t) for t in arith],
         "note": "entry [i][j] is the effect of columns[i] at the "
                 "previous visit on columns[j] at this visit, holding "
                 "the other columns' previous values fixed, on "
@@ -396,6 +426,7 @@ def compare(src: Optional[Dict[str, Any]],
                            "not_readable": 0,
                            "off_compared": 0, "off_tracked": 0,
                            "diag_compared": 0, "diag_tracked": 0,
+                           "off_arithmetic": 0,
                            "misses": [], "why": None}
     if not src or not src.get("published"):
         out["why"] = (src or {}).get("why") or "no source matrix"
@@ -411,6 +442,7 @@ def compare(src: Optional[Dict[str, Any]],
         return out
     si = {c: i for i, c in enumerate(sc)}
     gi = {c: i for i, c in enumerate(gc)}
+    arith = {tuple(t) for t in (src.get("arithmetic") or [])}
     S = np.array(src["matrix"], dtype=float)
     G = np.array(gen["matrix"], dtype=float)
     F = (np.array(src["floor"], dtype=float)
@@ -435,11 +467,18 @@ def compare(src: Optional[Dict[str, Any]],
             else:
                 out["off_compared"] += 1
                 out["off_tracked"] += int(ok)
+                # COUNTED, NOT REMOVED. An arithmetic coupling is
+                # really in the data; it is just not a clinical
+                # finding, and a reader deserves to know which of
+                # the surviving entries are subtraction.
+                if (a, b) in arith:
+                    out["off_arithmetic"] += 1
             if not ok:
                 out["misses"].append({
                     "from": a, "to": b, "diagonal": diag,
                     "source": round(s_v, 4), "generated": round(g_v, 4),
                     "delta": round(g_v - s_v, 4),
+                    "arithmetic": bool((a, b) in arith),
                     "bar": round(eff, 4)})
     out["misses"].sort(key=lambda m: -abs(m["delta"]))
     out["misses"] = out["misses"][:20]

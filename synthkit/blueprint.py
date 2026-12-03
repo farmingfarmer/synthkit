@@ -1648,25 +1648,6 @@ def build(df: pd.DataFrame,
             "dials": {"count": None, "visits_scale": None},
         })
 
-        # HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS VISITS.
-        #
-        # `dynamics` grades each column's own course one at a time,
-        # and `generate`'s own report says a lagged cross-column
-        # effect is carried only where a lag feature happened to be
-        # present at discovery. So "a rise here is followed by a rise
-        # there next visit" was neither measured nor recorded. The
-        # pair criteria cannot see it either - they are correlations
-        # WITHIN a visit, and on a planted fixture the same-visit
-        # reading of a strong cross-lagged pair is 0.096 against a
-        # cross-lag coefficient of 0.52.
-        #
-        # Published as aggregate coefficients over patients who
-        # contributed a consecutive pair, screened at the same
-        # patient floor as every other published statistic.
-        from . import multivar as _mv
-        _cl = _mv.measure(df, X, group_by, time_col, k=k)
-        if _cl is not None:
-            patients["cross_lag"] = _cl
 
     # ARITHMETIC IDENTITIES, PUBLISHED SO GENERATION CAN ENFORCE
     # THEM.
@@ -1716,6 +1697,32 @@ def build(df: pd.DataFrame,
     _ident = [r for r in _ident
               if not (columns.get(r["child"]) or {}).get(
                   "derived_from")]
+
+    # HOW SEVERAL COLUMNS MOVE TOGETHER ACROSS VISITS.
+    #
+    # `dynamics` grades each column's own course one at a time, and
+    # `generate`'s own report says a lagged cross-column effect is
+    # carried only where a lag feature happened to be present at
+    # discovery. So "a rise here is followed by a rise there next
+    # visit" was neither measured nor recorded. The pair criteria
+    # cannot see it either - they are correlations WITHIN a visit,
+    # and on a planted fixture the same-visit reading of a strong
+    # cross-lagged pair is 0.096 against a coefficient of 0.52.
+    #
+    # MEASURED AFTER THE IDENTITIES ON PURPOSE. The first real
+    # reading's largest coupling was `visit_end_date -> age_at_visit`
+    # at +0.330, and the age IS the visit date minus the year of
+    # birth - an identity this contract already publishes. That is
+    # arithmetic reappearing across visits, not a clinical finding,
+    # and a reader who chases it is chasing a subtraction. Flagged
+    # rather than dropped: the coupling is really in the data, and
+    # removing it would be a moved denominator.
+    if group_by and group_by in df.columns:
+        from . import multivar as _mv
+        _cl = _mv.measure(df, X, group_by, time_col, k=k,
+                          identities=_ident)
+        if _cl is not None:
+            patients["cross_lag"] = _cl
 
     # WHICH TOKENS TRAVEL TOGETHER.
     #

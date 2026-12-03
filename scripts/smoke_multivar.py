@@ -263,6 +263,36 @@ check("...so the matrix spans more than two columns at once - this "
           len(rc2["columns"]), MV.MAX_VARS),
       len(rc2["columns"]) >= 3 and MV.MAX_VARS > 2)
 
+# ---------------------------------------------------------------- 8
+# AN ARITHMETIC COUPLING IS FLAGGED, NOT DROPPED.
+#
+# The first reading on the real extract put
+# `visit_end_date -> age_at_visit` at +0.330 on top of the list -
+# and the age IS the visit date minus the year of birth, an identity
+# the contract already publishes. The coupling is really there; it
+# is a subtraction rather than a clinical finding, and a reader who
+# chases it is chasing arithmetic.
+_ids = [{"child": "b", "parents": ["a", "c"]}]
+r_ar = MV.measure(src, src[["a", "b", "c"]], "pid", "visit", k=10,
+                  identities=_ids)
+_pairs = {tuple(t) for t in (r_ar.get("arithmetic") or [])}
+check("a pair bound by a published arithmetic identity is FLAGGED "
+      "in the record", ("a", "b") in _pairs and ("b", "a") in _pairs)
+check("...and an unrelated pair is NOT flagged",
+      ("a", "c") not in _pairs)
+check("...and the matrix is UNCHANGED by the flag - counted, not "
+      "removed, because dropping it would move the denominator",
+      r_ar["matrix"] == r["matrix"])
+_cmp_ar = MV.compare(r_ar, mat(good))
+check("the comparison reports how many SURVIVING cross-column "
+      "entries are arithmetic ({} of {})".format(
+          _cmp_ar["off_arithmetic"], _cmp_ar["off_compared"]),
+      _cmp_ar["off_arithmetic"] >= 1
+      and _cmp_ar["off_arithmetic"] <= _cmp_ar["off_compared"])
+check("...and a run with no identities reports zero rather than "
+      "the key being absent",
+      MV.compare(r, mat(good))["off_arithmetic"] == 0)
+
 print()
 if FAIL:
     print("{} of {} checks failed.".format(FAIL, PASS + FAIL))

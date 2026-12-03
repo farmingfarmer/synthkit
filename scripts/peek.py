@@ -1458,6 +1458,15 @@ def crosslag_view(run):
 
     # WHAT WAS LEFT OUT, NAMED. A count of skipped columns is not
     # something a reader can act on.
+    ar = src.get("arithmetic") or []
+    if ar:
+        print()
+        print("  ARITHMETIC pairs - a coupling here is a published")
+        print("  identity reappearing across visits, not a clinical")
+        print("  finding. Counted, not removed:")
+        for a, b in ar[:10]:
+            print("    {} <-> {}".format(a[:26], b[:26]))
+
     dec = src.get("declined") or []
     if dec:
         print()
