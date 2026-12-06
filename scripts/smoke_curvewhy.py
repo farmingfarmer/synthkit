@@ -293,6 +293,42 @@ def main():
                    str(rd)], capture_output=True, text=True,
                   cwd=str(ROOT)).returncode == 2)
 
+    # ---- A CURVE NOBODY COULD MEASURE IS UNCLEAR ----------------
+    # It already is, by FALLTHROUGH: every comparison on NaN is
+    # False, so an unmeasurable ratio misses COLLINEAR,
+    # ATTENUATED, AMPLIFIED and DISPLACED and lands on UNCLEAR -
+    # which is the honest answer and the branch this module has
+    # for exactly that.
+    #
+    # PINNED BECAUSE IT IS AN ACCIDENT. Reorder those branches,
+    # or wrap one in `not (...)`, and the NaN silently acquires a
+    # mechanism instead. That inversion is precisely what made
+    # `contradictions` manufacture a finding from an unmeasurable
+    # tightness, and a verdict guessed is worse than one withheld.
+    # imported here, defensively: a renamed or removed predicate
+    # must be a RED CHECK, not a traceback that emits no FAIL line
+    try:
+        from curve_why import classify as _classify
+    except ImportError:
+        _classify = None
+    check("curve_why still exposes `classify` as a function a "
+          "check can pin", _classify is not None)
+    if _classify is None:
+        _classify = lambda *a, **k: "UNAVAILABLE"      # noqa: E731
+    _nan = float("nan")
+    check("an unmeasurable curve is UNCLEAR, not assigned a "
+          "mechanism - and this is pinned because it holds by "
+          "fallthrough, which a reordered branch would undo",
+          _classify(_nan, _nan, 0.0, 0.0, None) == "UNCLEAR")
+    check("...and with an unmeasurable level gap too",
+          _classify(1.0, 1.0, _nan, 0.0, None) == "UNCLEAR")
+    check("CONTROL - a genuinely attenuated curve is still "
+          "ATTENUATED, so the check above is not the module "
+          "simply refusing to classify anything",
+          _classify(1.0, 0.2, 0.0, 0.0, None) == "ATTENUATED")
+    check("CONTROL - and a genuinely amplified one is AMPLIFIED",
+          _classify(0.2, 1.0, 0.0, 0.0, None) == "AMPLIFIED")
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))
