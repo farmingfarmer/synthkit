@@ -270,6 +270,71 @@ def main():
           "an older artifact must still load",
           "visit_rhythm" not in rep_o)
 
+    # ---- THE PASS HAS NO CONTROL AUTHORITY, PINNED ------------
+    # Measured 2026-12-06 with a paired arm on one input: the
+    # achieved same-day share is FLAT IN THE ASK and tracks the
+    # pool's own adjacency q. Three targets spanning a factor of
+    # five give one answer. That single relationship explains
+    # both recorded numbers - the extract (q 0.92) came out 0.59
+    # against an asked 0.13, the fixture (q 0.50) came out 0.32
+    # against an asked 0.655 - so the two "opposite symptoms" are
+    # one mechanism and neither is a response to the target.
+    #
+    # PINNED SO THAT FIXING IT GOES RED. If a future change gives
+    # the pass real authority, this check fails and whoever made
+    # it must come back and rewrite the record - which is the
+    # point. A limitation nobody pinned is one that gets quietly
+    # re-litigated.
+    from synthkit.generate import _visit_rhythm_pass as _vrp
+
+    def _trial(rows_per_date, want, gap_mean=3.0,
+               npat=300, nvis=6, seed=5):
+        n = npat * nvis
+        nd = max(2, n // rows_per_date)
+        r = np.random.default_rng(seed)
+        pool = np.repeat(np.arange(nd, dtype=float),
+                         rows_per_date)[:n]
+        r.shuffle(pool)
+        d = pd.DataFrame({"pid": np.repeat(np.arange(npat), nvis),
+                          "d": pool})
+        rep = {}
+        _vrp(d, "pid", ["d"], "d",
+             {"same_day_share": want, "gap_mean": gap_mean},
+             seed, report=rep)
+        return rep.get("visit_rhythm") or {}
+
+    dense = [_trial(12, w) for w in (0.13, 0.30, 0.655)]
+    sparse = [_trial(2, w) for w in (0.13, 0.30, 0.655)]
+    dg = [r.get("same_day_got") for r in dense]
+    sg = [r.get("same_day_got") for r in sparse]
+
+    check("the fixture reaches the mechanism at all - a dense "
+          "pool and a sparse one give DIFFERENT answers, so this "
+          "is not measuring one shape twice ({:.3f} against "
+          "{:.3f})".format(dg[0], sg[0]),
+          abs(dg[0] - sg[0]) > 0.2)
+    check("ASKED A FACTOR OF FIVE APART, THE DENSE POOL ANSWERS "
+          "THE SAME: {} - the pass does not respond to its own "
+          "target".format([round(x, 3) for x in dg]),
+          max(dg) - min(dg) < 0.05)
+    check("...and so does the sparse pool: {}".format(
+              [round(x, 3) for x in sg]),
+          max(sg) - min(sg) < 0.05)
+    check("the achieved share tracks the pool's adjacency q "
+          "rather than the ask - dense q {:.2f} got {:.2f}, "
+          "sparse q {:.2f} got {:.2f}".format(
+              dense[0]["same_day_ceiling"], dg[0],
+              sparse[0]["same_day_ceiling"], sg[0]),
+          all(0.5 < g / r["same_day_ceiling"] < 1.0
+              for g, r in zip(dg + sg, dense + sparse)))
+    check("the run REPORTS the ceiling, so a missed target is "
+          "not read as a sampler fault tuning could fix",
+          all("same_day_ceiling" in r for r in dense + sparse))
+    check("...and flags an ask that is ABOVE the ceiling as "
+          "impossible rather than merely missed",
+          sparse[2]["ask_outside_band"] is True
+          and dense[0]["ask_outside_band"] is False)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))

@@ -61,8 +61,46 @@ def esc(x):
     return html.escape(str(x))
 
 
-def build_signoff(run_dir):
-    """Return (html, meta) from the run's own artifacts."""
+def _read_json(path):
+    """A supplied artifact, or None. Never raises: a sign-off
+    page that dies on a missing optional file is worse than one
+    that says the file is missing."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except Exception:                               # noqa: BLE001
+        return None
+
+
+def _atk_result(d):
+    """The headline an attack battery writes, in its own words."""
+    for k in ("worst_auc_max", "worst_auc", "excess", "share_of_control"):
+        if isinstance(d, dict) and d.get(k) is not None:
+            return "{} {}".format(k.replace("_", " "), d[k])
+    return "no headline field this page recognises"
+
+
+def _atk_control(d):
+    """The control, and ABSENT is its own answer - a battery that
+    recorded no control did not prove its attack can fail."""
+    if not isinstance(d, dict):
+        return "not recorded"
+    for k in ("positive_control", "control_caught", "control"):
+        if d.get(k) is not None:
+            return "{} {}".format(k.replace("_", " "), d[k])
+    return "NOT RECORDED - so this result is not evidence"
+
+
+def build_signoff(run_dir, membership=None, attribute=None,
+                  linkage=None):
+    """Return (html, meta) from the run's own artifacts.
+
+    THE ATTACK RESULTS ARE PASSED IN, not discovered. They are
+    produced by separate batteries against separate adversaries
+    and the determination package takes them the same way, so
+    this page takes them the same way too rather than inventing
+    a second convention. Absent, the page SAYS the numbers are
+    not here - see below for why that matters.
+    """
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from synthkit import gate as _gate
     run = Path(run_dir)
@@ -424,6 +462,49 @@ def build_signoff(run_dir):
                 "and dynamics have not been audited to the same "
                 "standard as the published marginals.</p>")
 
+    # THE ATTACK NUMBERS, OR A PLAIN STATEMENT THAT THEY ARE NOT
+    # HERE. The paragraph above describes the attack posture in
+    # prose, and for a long time that was ALL this page carried -
+    # so somebody signing it could reasonably believe the
+    # measured results were accounted for. They were not: this
+    # page reads blueprint.json, fidelity.json and
+    # provenance.json and nothing else. An omission that reads
+    # as reassurance is the fault this project refuses
+    # everywhere, and it was sitting on the one page a person
+    # puts their name to.
+    _atk = [("membership inference", membership),
+            ("attribute disclosure", attribute),
+            ("linkage", linkage)]
+    _have = [(nm, _read_json(p)) for nm, p in _atk if p]
+    _have = [(nm, d) for nm, d in _have if d]
+    if _have:
+        body.append("<h3>Attack results, as supplied</h3>")
+        rows = ["<table><tr><th>attack</th><th>result</th>"
+                "<th>positive control</th></tr>"]
+        for nm, d in _have:
+            rows.append(
+                "<tr><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+                    esc(nm), esc(_atk_result(d)),
+                    esc(_atk_control(d))))
+        rows.append("</table>")
+        body.append("".join(rows))
+        body.append('<p class="note">A result without its control '
+                    'is not evidence - a clean number from an '
+                    'attack that cannot fail is the worst kind of '
+                    'clean, so both columns are shown or the row '
+                    'says the control is missing.</p>')
+    else:
+        body.append(
+            '<p class="note"><b>THIS PAGE CARRIES NO MEASURED '
+            'ATTACK NUMBERS.</b> None were supplied to it. The '
+            'paragraph above describes the posture, not a result '
+            'on this run - so do not read it as one. The '
+            'measurements exist and are produced by the attack '
+            'batteries; pass them to <code>synthkit signoff</code> '
+            'or read them in the determination package '
+            '(<code>synthkit determination</code>), which takes '
+            'the same three files.</p>')
+
     # fidelity summary
     body.append("<h2>Fidelity, summarized</h2>")
 
@@ -519,6 +600,19 @@ def main():
         description="One sign-off page from a finished run.")
     ap.add_argument("rundir")
     ap.add_argument("-o", "--out", required=True)
+    # THE ATTACK RESULTS, OPTIONAL AND NAMED. The determination
+    # package takes the same three files the same way; a second
+    # convention here is how two halves come to disagree about
+    # what evidence a run has.
+    ap.add_argument("--membership", default=None, help=(
+        "membership-inference result json, as the attack battery "
+        "writes it. Absent, the page SAYS it carries no measured "
+        "attack numbers rather than leaving a reader to assume "
+        "the prose covers them."))
+    ap.add_argument("--attribute", default=None,
+                    help="attribute-disclosure result json")
+    ap.add_argument("--linkage", default=None,
+                    help="linkage result json")
     a = ap.parse_args()
     run = Path(a.rundir)
     for name in ("fidelity.json", "blueprint.json"):
@@ -526,7 +620,9 @@ def main():
             sys.exit("STOPPED: no {} in {} - run `synthkit fit` "
                      "with --generate first".format(name, run))
     try:
-        doc, meta = build_signoff(run)
+        doc, meta = build_signoff(
+            run, membership=a.membership, attribute=a.attribute,
+            linkage=a.linkage)
     except ValueError as e:
         sys.exit("STOPPED: {}".format(e))
     Path(a.out).write_text(doc, encoding="utf-8")

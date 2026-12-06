@@ -36,6 +36,11 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+# AFTER the path insert, never before it: a script's
+# sys.path[0] is its own directory, so a synthkit import
+# above this line resolves only where the package is
+# installed - which the data machine's zipball flow is not.
+from synthkit.measured import measured  # noqa: E402
 
 warnings.filterwarnings("ignore", message=".*Could not infer format.*")
 
@@ -143,12 +148,16 @@ def pair_map(fid):
     """
     out = {}
     for x in ((fid.get("relationships") or {}).get("pairs") or []):
-        if x.get("source") is None or x.get("generated") is None:
+        # ABSENT AND UNMEASURABLE ARE BOTH "not a related pair".
+        # `is None` catches the first and NOT the second: NaN is
+        # not None and `abs(nan) < 0.1` is False, so a pair whose
+        # source could not be measured was NOT skipped and joined
+        # the shared set - inflating the very denominator this
+        # tool exists to hold still.
+        if not (measured(x.get("source"))
+                and measured(x.get("generated"))):
             continue
-        try:
-            if abs(float(x["source"])) < 0.1:
-                continue
-        except (TypeError, ValueError):
+        if abs(float(x["source"])) < 0.1:
             continue
         out[(x.get("child"), x.get("parent"))] = x
     return out

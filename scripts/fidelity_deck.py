@@ -42,6 +42,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+
+# AFTER the path inserts above, not before them: this file has
+# no install to rely on and a script's sys.path[0] is its own
+# directory. Placed above them, `smoke_packaging`'s AST guard
+# correctly refused it.
+from synthkit.measured import measured  # noqa: E402
 try:
     from _console import console_safe
     console_safe()
@@ -613,9 +619,21 @@ def gate_issues_html(fid, verdict, bp=None):
                      '&mdash; {}</h3>'.format(
                          esc(name), esc(c.get("detail") or "")))
         if name == "close":
+            # A PAIR NOBODY COULD MEASURE IS NEITHER DRIFTED
+            # NOR FINE, and this table is titled "Every drifted
+            # pair" - a claim of completeness. `abs(nan) > 0.2`
+            # is False, so such a pair was dropped SILENTLY and
+            # a reader saw fewer issues than the run had. The
+            # same shape put 33 false INVERTED verdicts into the
+            # receipts and made the close headline wrong by a
+            # factor of two; here it is on the page a
+            # stakeholder reads.
             bad = sorted([r for r in rows
-                          if abs(r["delta"]) > 0.2],
+                          if measured(r.get("delta"))
+                          and abs(r["delta"]) > 0.2],
                          key=lambda r: -abs(r["delta"]))
+            nomeas = [r for r in rows
+                      if not measured(r.get("delta"))]
             parts.append(
                 '<p class="note">Every drifted pair, largest '
                 'first. These are exactly the cells that blink '
@@ -628,6 +646,20 @@ def gate_issues_html(fid, verdict, bp=None):
                                 else ("faded" if abs(r["generated"])
                                       < abs(r["source"])
                                       else "overshot"))))
+            if nomeas:
+                parts.append(
+                    '<p class="note"><b>And {} pair(s) could not '
+                    'be measured at all</b> &mdash; the generated '
+                    'side has no variation to correlate, so the '
+                    'pair is neither close nor a miss. They are '
+                    'named here rather than dropped, because a '
+                    'table called &ldquo;every drifted pair&rdquo; '
+                    'that quietly omits them reads as those pairs '
+                    'being fine: {}</p>'.format(
+                        len(nomeas),
+                        esc(", ".join("{} \u2190 {}".format(
+                            r.get("child"), r.get("parent"))
+                            for r in nomeas[:12]))))
         elif name == "direction kept":
             bad = sorted([r for r in rows
                           if r["source"] * r["generated"] <= 0],

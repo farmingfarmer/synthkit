@@ -886,17 +886,24 @@ dashboard, and what-now guidance carries exact commands.)*
   has `build_signoff`, is wired as `synthkit signoff RUNDIR`, and
   rolls up THREE of the four - the gate, contradictions and
   disobedience, all read from `fidelity.json`.
-<!-- claim: signoff-carries-no-attack-numbers -->
-- What it does NOT carry is the MEASURED ATTACK NUMBERS. The page
-  describes the attack posture in prose and reads no attack
-  artifact at all: `signoff.py` opens `blueprint.json`,
-  `fidelity.json` and `provenance.json` and nothing else, so the
-  membership, attribute and linkage results - which exist, on the
-  real cohort, each with a positive control - reach the
-  determination package and not the page somebody signs. That is
-  the honest remaining gap, and it is narrower than "the rollup
-  does not exist". Pinned by `smoke_scorecard`, so closing it
-  turns a check red rather than leaving this paragraph to rot.
+<!-- claim: signoff-states-when-it-has-no-attack-numbers -->
+- ~~What it does NOT carry is the MEASURED ATTACK NUMBERS.~~
+  CLOSED 2026-12-06. The page took `blueprint.json`,
+  `fidelity.json` and `provenance.json` and nothing else, while
+  describing the attack posture in prose - so somebody signing it
+  could reasonably believe the results were accounted for. It now
+  accepts `--membership`, `--attribute` and `--linkage`, the same
+  three files the determination package takes, renders each
+  result BESIDE ITS POSITIVE CONTROL, and names a result whose
+  battery recorded no control as not-evidence rather than
+  rendering it as a pass. Supplied nothing, it says **THIS PAGE
+  CARRIES NO MEASURED ATTACK NUMBERS** and points at what
+  produces them - because an omission that reads as reassurance
+  is the fault this project refuses everywhere, and it was
+  sitting on the one artifact that carries a signature.
+  `scripts/smoke_signoff.py` is new: the page a person signs had
+  no suite at all, which is the gap this file already records for
+  `peek.py` and `close_gap.py`.
 
 **Time**: est. 3–5 days.
 

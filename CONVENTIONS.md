@@ -3,6 +3,166 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE VISIT-RHYTHM PASS HAS NO CONTROL AUTHORITY OVER THE THING
+  IT EXISTS TO SET, AND A CONTROL ARM KILLED MY OWN FIX FOR IT
+  (2026-12-06).** The recorded honest fix was to draw the run
+  length from the pool's own repeat density and then solve by
+  draw-measure-adjust. Built, prototyped, and then measured
+  against the shipped code on one input:
+      rows/date 12 (q 0.92)   asked  .130  .300  .655
+        shipped                got   .692  .685  .697
+        q-aware solve          got   .715  .703  .712
+      rows/date  2 (q 0.50)   asked  .130  .300  .655
+        shipped                got   .355  .346  .326
+        q-aware solve          got   .356  .355  .357
+  **Three targets spanning a factor of five, one answer, on BOTH
+  arms.** The pass does not respond to its own target at all, and
+  never did - so the fix had nothing to improve. It also moved the
+  share the WRONG WAY at low asks (0.692 -> 0.715 where 0.130 was
+  wanted) and cost span where it helped (58.4 -> 26.6 days).
+  REVERTED: a change with no measured benefit is a change to
+  delete, which this file says about a set-size coupling and a
+  ceiling-mass field.
+- **AND ONE RELATIONSHIP EXPLAINS BOTH RECORDED NUMBERS, which is
+  what makes this a finding rather than a failed attempt.** The
+  achieved share tracks q - how often two ADJACENT sorted pool
+  entries already share a date - at about 0.65 to 0.75 of it,
+  whatever is asked:
+      extract   q 0.92   recorded 0.59 against an asked 0.13
+      fixture   q 0.50   recorded 0.32 against an asked 0.655
+  The "one bug, two opposite symptoms" this file records is one
+  mechanism seen at two pool densities, and NEITHER reading was a
+  response to the target. A fixture that undershoots and an
+  extract that overshoots are the same number.
+- **THE CAUSE IS FULL OCCUPANCY, AND IT IS STRUCTURAL.** The pool
+  is consumed EXACTLY - every drawn date goes to somebody - so
+  there is no slack. Whatever the plan asks for, the linear probe
+  hands a patient consecutive positions once its preferred ones
+  are taken, and consecutive positions in a sorted pool share a
+  date with probability q. Measured: widening the window from a
+  gap_mean of 1 to 300 moves the share from 0.720 to 0.660 while
+  the span goes 5.8 to 71.2 days - the window buys span and not
+  rhythm.
+- **SO THE REACHABLE BAND IS REPORTED AND THE PASS STAYS OFF.**
+  `same_day_ceiling` (= q) and `ask_outside_band` ride in the
+  run's own record, because an ask above q is IMPOSSIBLE rather
+  than missed, and a missed target with no band is a number
+  nobody can act on - the rule the pattern dials already follow.
+  The diagnostic is asserted BYTE-IDENTICAL on the written frame,
+  so it adds a reading and changes no output.
+- **WHAT WOULD ACTUALLY WORK IS NAMED RATHER THAN HALF-BUILT:**
+  choose WHICH DATES travel together rather than which POSITIONS,
+  so the pass has a degree of freedom that full occupancy does
+  not take away. Not built; a design with a reason is not a
+  measurement.
+- **AND MY PROTOTYPE WAS RIGHT ABOUT A MECHANISM THAT IS NOT THE
+  BINDING ONE.** Simulated without the window logic, the q-aware
+  solve lands five of six targets exactly. The real pass has a
+  window, full occupancy and a linear probe, and none of that was
+  in the simulation. A prototype of a mechanism is not a
+  measurement of the engine, and the control arm is the only
+  thing that said so.
+
+- **THE DECK DROPPED UNMEASURABLE PAIRS FROM A TABLE TITLED
+  "EVERY DRIFTED PAIR" (2026-12-06).** `abs(nan) > 0.2` is False,
+  so a pair nobody could measure was silently absent from the
+  gate-issues section - on the one surface that leaves the
+  building. The title is a claim of completeness, and a reader
+  saw fewer issues than the run had. Same shape as the 33 false
+  INVERTED verdicts in the receipts and the close headline that
+  was wrong by a factor of two; this instance is on the
+  stakeholder page. They are NAMED now, with the reason, and the
+  fix is asserted end to end on a frame built to produce the
+  fault rather than on the HTML's text.
+
+- **THE PAGE SOMEBODY SIGNS CARRIED NO MEASURED ATTACK NUMBERS AT
+  ALL, AND HAD NO SUITE (2026-12-06).** `signoff.py` reads
+  `blueprint.json`, `fidelity.json` and `provenance.json` and
+  nothing else, while its privacy paragraph says "membership and
+  attribute-disclosure attacks are run with positive controls" -
+  so a reader could reasonably believe the results were
+  accounted for on this run. They were not on the page at all.
+  It now takes the same three artifacts the determination package
+  takes, renders each result BESIDE ITS CONTROL, names a result
+  whose battery recorded no control as not-evidence, and - given
+  nothing - says **THIS PAGE CARRIES NO MEASURED ATTACK NUMBERS**
+  and points at what produces them.
+- **AND THE SUITE FOR IT CRASHED RATHER THAN FAILED ON ITS FIRST
+  FAIL-FIRST, which is the trap this file records most.** Calling
+  the new keyword form against the old signature is a TypeError,
+  so the suite died after four passing checks and emitted no
+  `FAIL:` line. Guarded: the old code now gives EIGHT red checks
+  and a completed suite.
+
+- **THE NaN SCAN ONLY EVER COVERED THE PACKAGE, AND scripts/ HOLDS
+  TWENTY-SIX MORE (2026-12-06).** The first pass walked
+  `synthkit/` alone. Re-run over `scripts/`: 26 comparisons on
+  measured floats sit in functions with no finiteness check, led
+  by three in `fidelity_deck.py` - the deck - of which one is
+  fixed above. The rest are read and not yet triaged, and that is
+  said rather than implied.
+
+- **THE DATA MACHINE'S NET IS ALL GREEN AND THE DELTA DECOMPOSES
+  EXACTLY (2026-12-06).** 143 suites, 4,824 checks there against
+  4,836 here:
+      smoke_buildid    26 -> 17   -9   needs git for the archive
+      smoke_gui       286 -> 283  -3   node absent 1, Chrome 2
+      smoke_packaging  38 -> 38    0   was -7; the path fix means
+                                       its no-install checks now
+                                       RUN there
+      total                      -12   no residue
+  The recorded delta was nineteen; it is twelve, and the seven
+  that came back are the no-install checks finally exercising on
+  the machine the no-install flow is FOR.
+
+- **TASK C'S WORST RESEARCHER-FACING MISS IS AN OVERSHOOT, NOT A
+  FADE (2026-12-06, run_deliverable_rescored).** Of 18 close
+  misses, four are ordinary numeric pairs; the worst of them is
+  `777_3 <- 6690_2`, source **+0.444** against a generated
+  **+0.721**. Fifteen of the eighteen are fades and three are
+  overshoots, and **none of the three overshoots sits in a
+  cycle** - with the control beside it, eight of the 26 cyclic
+  pairs that PASSED also lean high, so cycles do not separate
+  them. An invented correlation is the half this project treats
+  as worse than a lost one, and the lead item is one.
+
+- **AND THE AST GUARD CAUGHT ME FOUR TIMES IN ONE HOUR, WHICH IS
+  WHY IT EXISTS (2026-12-06).** Adding the shared predicate to
+  four scripts, I anchored each import on `import sys` - which
+  sits ABOVE the module-level `sys.path.insert` in every one of
+  them. So each file acquired a synthkit import that resolves
+  only where the package happens to be INSTALLED, which the data
+  machine's zipball flow is not, and the guard written yesterday
+  refused all four BY NAME. `fidelity_deck.py` also already had
+  its path inserts; my import went in above them.
+  **Knowing the rule and having the habit are different things,**
+  and the guard is what closes the gap: it took four red checks
+  and no round trip.
+- **AND MOVING THE IMPORT INTO A FUNCTION BROKE THE FIX
+  SILENTLY.** My second attempt put `measured` inside
+  `build_deck`, where the file already imports synthkit lazily -
+  but the consumer, `gate_issues_html`, is MODULE-LEVEL and
+  cannot see it. The deck stopped naming unmeasurable pairs and
+  the suite said so immediately; a text check on the source
+  would have stayed green, because the import line was present
+  and merely out of scope.
+
+- **AND THREE MORE SITES OF THE SAME CLASS IN scripts/, EACH IN A
+  DIFFERENT DIRECTION (2026-12-06).**
+      regate.pair_map        a NaN source is NOT skipped - `is
+                             None` misses it and `abs(nan) < 0.1`
+                             is False - so an unmeasurable pair
+                             JOINED the shared set this tool
+                             exists to hold still
+      repair_inversions      a NaN delta fell through BOTH guards
+      (two sites)            and the solver was handed a target it
+                             cannot read: a rearrangement to fix a
+                             correlation that does not exist
+      peek.tokens_view       a NaN delta was dropped, so "N of M
+                             tokens miss" read LOW
+  The repair one is the worst of the three: the others misreport,
+  that one ACTS.
+
 - **TASK A LANDED AND THE STORED REPORT WAS UNDERSTATING THE DATA
   BY A WIDE MARGIN - BUT THE ABSOLUTE STOP STILL READS ONE
   (2026-12-05, run_deliverable_rescored).** `regate --refresh-into`

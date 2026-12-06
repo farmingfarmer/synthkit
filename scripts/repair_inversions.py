@@ -41,6 +41,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# AFTER the path insert, never before it: a script's
+# sys.path[0] is its own directory, so a synthkit import
+# above this line resolves only where the package is
+# installed - which the data machine's zipball flow is not.
+from synthkit.measured import measured  # noqa: E402
 
 # Only partners the SOURCE relates at least this strongly are
 # solved for. The gate counts a pair as related at 0.1, so a
@@ -96,10 +101,20 @@ def _token_misses(fid, gen_cols, limit=0):
     for r in (rel.get("pairs") or []):
         if r.get("kind") != "numeric":
             continue
-        srcv = float(r.get("source") or 0.0)
+        # A PAIR NOBODY COULD MEASURE IS NOT A MISS TO REPAIR.
+        # `nan or 0.0` is nan, because NaN is truthy, and every
+        # comparison below it is False - so such a pair fell
+        # through BOTH guards and the solver was handed a target
+        # it cannot read. Rearranging a column to fix a
+        # correlation that does not exist is worse than leaving
+        # it alone.
+        if not (measured(r.get("source"))
+                and measured(r.get("delta"))):
+            continue
+        srcv = float(r["source"])
         if abs(srcv) < 0.1:
             continue
-        if abs(float(r.get("delta") or 0.0)) <= 0.2:
+        if abs(float(r["delta"])) <= 0.2:
             continue
         c, p = str(r.get("child")), str(r.get("parent"))
         tok_c, tok_p = _S.HAS in c, _S.HAS in p
@@ -147,10 +162,20 @@ def _drifted_pairs(fid, gen_cols, limit=0):
     for r in (rel.get("pairs") or []):
         if r.get("kind") != "numeric":
             continue
-        srcv = float(r.get("source") or 0.0)
+        # A PAIR NOBODY COULD MEASURE IS NOT A MISS TO REPAIR.
+        # `nan or 0.0` is nan, because NaN is truthy, and every
+        # comparison below it is False - so such a pair fell
+        # through BOTH guards and the solver was handed a target
+        # it cannot read. Rearranging a column to fix a
+        # correlation that does not exist is worse than leaving
+        # it alone.
+        if not (measured(r.get("source"))
+                and measured(r.get("delta"))):
+            continue
+        srcv = float(r["source"])
         if abs(srcv) < 0.1:
             continue
-        if abs(float(r.get("delta") or 0.0)) <= 0.2:
+        if abs(float(r["delta"])) <= 0.2:
             continue
         c, p = str(r.get("child")), str(r.get("parent"))
         if c not in gen_cols or p not in gen_cols:

@@ -211,11 +211,11 @@ def main():
         return '"{}"'.format(name) in src or "'{}'".format(name) in src
 
     CLAIMS = [
-        ("signoff-carries-no-attack-numbers", "Goal 6",
-         "the sign-off page carries no MEASURED attack numbers",
-         not any(_reads(sign_src, f) for f in
-                 ("attack.json", "membership.json",
-                  "attribute.json", "linkage.json"))),
+        ("signoff-states-when-it-has-no-attack-numbers", "Goal 6",
+         "the page says so when it carries no attack numbers, "
+         "and shows each result beside its control when it does",
+         "CARRIES NO MEASURED" in sign_src
+         and "positive_control" in sign_src),
         ("signoff-rolls-up-gate-and-disobedience", "Goal 6",
          "it DOES roll up the gate and disobedience",
          _reads(sign_src, "fidelity.json")

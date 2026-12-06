@@ -204,6 +204,43 @@ def main():
           "against that total",
           _s.get("pairs") == 1)
 
+    # ---- the DECK, which is the page a stakeholder reads ---------
+    # Its gate-issues section is titled "Every drifted pair" -
+    # a claim of completeness - and `abs(nan) > 0.2` is False,
+    # so a pair nobody could measure was dropped SILENTLY and a
+    # reader saw fewer issues than the run had. Same shape as
+    # the receipts verdict and the close headline, on the one
+    # surface that leaves the building.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import json as _json, tempfile as _tmp, os as _os
+    try:
+        from fidelity_deck import build_deck as _bd
+    except Exception:
+        _bd = None
+    check("the deck module imports", _bd is not None)
+    if _bd is not None:
+        _d = _tmp.mkdtemp()
+        _sp = _os.path.join(_d, "src.csv")
+        _src.to_csv(_sp, index=False)
+        _gen.to_csv(_os.path.join(_d, "generated.csv"), index=False)
+        for _nm, _o in (("blueprint.json", _bp),
+                        ("fidelity.json", _fid),
+                        ("catalogue.json", _cat)):
+            _json.dump(_o, open(_os.path.join(_d, _nm), "w"),
+                       default=str)
+        _json.dump({"source": {"name": "src.csv", "rows_read": 600}},
+                   open(_os.path.join(_d, "provenance.json"), "w"))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            _html, _ = _bd(_sp, _d, group_by="person_id")
+        check("the deck NAMES the unmeasurable pair rather than "
+              "dropping it from a table that claims to list every "
+              "drifted pair",
+              "could not be measured at all" in _html)
+        check("...and names the pair itself, so a reader can go "
+              "and look at it",
+              "b &larr; a" in _html)
+
     # ---- the misleading name cannot come back ---------------------
     src = (ROOT / "synthkit" / "contradictions.py").read_text(
         encoding="utf-8")

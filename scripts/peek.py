@@ -42,6 +42,11 @@ from pathlib import Path
 # the data machine. A path fix buried in one function fixes one
 # caller and leaves the others looking like a different bug.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# AFTER the path insert, never before it: a script's
+# sys.path[0] is its own directory, so a synthkit import
+# above this line resolves only where the package is
+# installed - which the data machine's zipball flow is not.
+from synthkit.measured import measured  # noqa: E402
 
 
 def _load(run, name):
@@ -79,10 +84,18 @@ def sets_view(run):
 
 def tokens_view(run):
     fid = _load(run, "fidelity.json")
-    rows = [t for t in (fid.get("set_tokens") or [])
-            if abs(t.get("delta") or 0) > 0.05]
+    _all = fid.get("set_tokens") or []
+    rows = [t for t in _all
+            if measured(t.get("delta")) and abs(t["delta"]) > 0.05]
+    # NOT MEASURABLE IS ITS OWN ANSWER, counted apart. `abs(nan)
+    # > 0.05` is False, so such a token was dropped and the
+    # headline read LOW - fewer misses than the run had.
+    _nm = [t for t in _all if not measured(t.get("delta"))]
     print("{} of {} tokens miss by more than 0.05".format(
-        len(rows), len(fid.get("set_tokens") or [])))
+        len(rows), len(_all)))
+    if _nm:
+        print("   {} token(s) could NOT be measured - neither a "
+              "miss nor a match".format(len(_nm)))
     over = sum(1 for t in rows if t["delta"] > 0)
     print("   {} generated HIGH, {} generated LOW".format(
         over, len(rows) - over))

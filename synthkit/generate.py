@@ -664,6 +664,44 @@ def _visit_rhythm_pass(df, gid, dcols, time_col, rhythm, seed,
     gids = df[gid].astype(str).to_numpy()
     pool = _np.sort(vals.dropna().to_numpy(dtype=float))
     n = len(pool)
+    # q - HOW OFTEN TWO ADJACENT POOL ENTRIES ALREADY SHARE A
+    # DATE, and the number that turned out to govern this pass.
+    # MEASURED 2026-12-06, old arm against new on one input: the
+    # achieved same-day share is FLAT IN THE ASK and tracks q.
+    #     rows/date 12 (q 0.92)  asked .13/.30/.655
+    #                            got   .692/.685/.697
+    #     rows/date  2 (q 0.50)  asked .13/.30/.655
+    #                            got   .355/.346/.326
+    # Three targets spanning a factor of five, one answer. The
+    # pass has NO CONTROL AUTHORITY over the thing it exists to
+    # set, and that single relationship explains both recorded
+    # numbers: the extract (q 0.92) came out 0.59 against an
+    # asked 0.13, and the fixture (q 0.50) came out 0.32 against
+    # an asked 0.655 - one mechanism, two opposite symptoms, and
+    # neither of them a response to the target.
+    #
+    # WHY: the pool is consumed EXACTLY - every drawn date goes
+    # to somebody, so occupancy is 100% and there is no slack.
+    # Whatever the plan asks for, the linear probe hands patients
+    # consecutive positions once their preferred ones are taken,
+    # and consecutive positions in a sorted pool share a date
+    # with probability q.
+    #
+    # A q-AWARE RUN LENGTH WITH DRAW-MEASURE-ADJUST WAS BUILT FOR
+    # THIS AND REVERTED. It is the fix this file's own record
+    # called for, and a paired arm on one input says it moves the
+    # share the WRONG WAY at low asks (0.692 -> 0.715 where 0.13
+    # was wanted) and costs span where it helps (58.4 -> 26.6
+    # days at the high ask). A change with no measured benefit is
+    # a change to delete, which this file says about a set-size
+    # coupling and a ceiling-mass field.
+    #
+    # WHAT WOULD ACTUALLY WORK is named rather than half-built:
+    # choosing WHICH dates travel together rather than which
+    # POSITIONS, so the pass has a degree of freedom that full
+    # occupancy does not take away.
+    q_adj = (float((_np.diff(pool) == 0).mean())
+             if len(pool) > 1 else 0.0)
     # A RUN OF LENGTH L CONTRIBUTES L-1 SAME-DAY PAIRS OF L GAPS,
     # so the mean run length that lands a share p is 1/(1-p).
     mean_run = 1.0 / max(1e-6, (1.0 - min(0.95, want_same)))
@@ -835,6 +873,14 @@ def _visit_rhythm_pass(df, gid, dcols, time_col, rhythm, seed,
             "same_day_asked": round(want_same, 4),
             "same_day_got": (round(float((ga == 0).mean()), 4)
                              if len(ga) else None),
+            # THE CEILING, so a missed target is not read as a
+            # sampler fault that tuning could fix. A same-day gap
+            # can only come from two ADJACENT pool entries
+            # sharing a date, so no arrangement reaches a share
+            # above q - and measurement says the pass lands near
+            # a fixed fraction of q whatever it is asked for.
+            "same_day_ceiling": round(float(q_adj), 4),
+            "ask_outside_band": bool(want_same > q_adj + 1e-9),
             "gap_median": (round(float(_np.median(ga)), 2)
                            if len(ga) else None),
             "patient_span_mean": (round(float(_np.mean(spans)), 1)
