@@ -42,6 +42,7 @@ import sys
 import time
 
 from . import contradictions as _contra
+from .measured import measured
 from . import invariants as _invar
 from . import provenance as _prov
 from pathlib import Path
@@ -1348,6 +1349,15 @@ def main(argv=None, args=None):
     say("RELATIONSHIPS: {}/{} keep their direction, {}/{} land within "
         "0.2".format(s["pairs_sign_ok"], s["pairs"],
                      s["pairs_close"], s["pairs"]))
+    _nm = s.get("pairs_not_measurable") or 0
+    if _nm:
+        say("  of those {} pairs, {} could NOT BE MEASURED at all - "
+            "the generated side has no variation to correlate, so "
+            "the pair is neither close nor a miss. Both counts "
+            "above are pessimistic by that many, because every "
+            "comparison on an unmeasurable value is False while "
+            "the denominator still counts it."
+            .format(s["pairs"], _nm))
     if s.get("constraints_checked"):
         # SCAFFOLDING IS COUNTED APART FROM THE OPERATOR'S COLUMNS.
         #
@@ -2297,6 +2307,10 @@ def _pair_fidelity(Xs, Xg, bp):
                 if r["tightness_generated"] >= r["tightness_source"] - 0.2]
     _own = [r for r in strong
             if not _is_scaffold_pair(r)]
+    # THE THREE BUCKETS, computed once so the gate and the
+    # close-gap diagnostic cannot disagree about which pairs could
+    # be judged at all.
+    _close, _miss, _nomeas = pair_buckets(strong)
     # THE IDENTITY, ASSERTED RATHER THAN DESCRIBED. If these
     # ever disagree there is a fifth silent exit, and the whole
     # point of this block is that such an exit cannot hide.
@@ -2332,7 +2346,16 @@ def _pair_fidelity(Xs, Xg, bp):
         "compared": len(strong),
         "sign_kept": sum(1 for r in strong
                          if r["source"] * r["generated"] > 0),
-        "close": sum(1 for r in strong if abs(r["delta"]) <= 0.2),
+        "close": len(_close),
+        # REPORTED, NOT SUBTRACTED FROM THE DENOMINATOR. A pair
+        # nobody could measure is neither close nor a miss, and
+        # both numerators already excluded it silently. Naming it
+        # is what lets a reader see that `close` and `sign_kept`
+        # are pessimistic by this many.
+        "not_measurable": len(_nomeas),
+        "not_measurable_pairs": [
+            "{} <- {}".format(r.get("child"), r.get("parent"))
+            for r in _nomeas],
         # SCAFFOLDING IS NOT THE OPERATOR'S DATA, and one mixed
         # percentage hides which half moved. The `__has__` token
         # indicators exist only inside the search and are DROPPED
@@ -2547,6 +2570,46 @@ def _stack_versions():
         except Exception:
             out[name] = None
     return out
+
+
+def pair_buckets(strong):
+    """The three ways a related pair can end up, as a PURE FUNCTION.
+
+    A pair whose generated side could not be measured is NEITHER
+    close NOR a miss, and the distinction was invisible because
+    every comparison on NaN is False: `abs(nan) <= 0.2` put it
+    outside `close`, `nan * src > 0` put it outside `sign_kept`,
+    and the DENOMINATOR counted it anyway. So both criteria were
+    pessimistic by exactly the number of unmeasurable pairs - on
+    run_vr_off, direction read 134/151 where the honest reading is
+    137, and close 127 where two of the three are genuinely close.
+
+    The buckets must SUM to the pairs related. `close_gap` derived
+    its headline by SUBTRACTION instead and handed every pair it
+    could not judge to whichever side it had not counted - the
+    flattering one - which made the one number anybody acts on
+    wrong by a factor of two. Returning three lists that add up is
+    what makes that impossible rather than merely unlikely.
+
+    THE DENOMINATOR IS NOT MOVED. The bars were set against the
+    total, so dropping these from it would turn a reading into a
+    better one by changing what is counted - a product decision
+    and not a bug fix, which is how the own-column split was
+    handled too.
+    """
+    close, miss, nomeas = [], [], []
+    for r in strong:
+        if not measured(r.get("generated")) or not measured(r.get("delta")):
+            nomeas.append(r)
+        elif abs(r["delta"]) <= 0.2:
+            close.append(r)
+        else:
+            miss.append(r)
+    if len(close) + len(miss) + len(nomeas) != len(strong):
+        raise AssertionError(
+            "pair buckets do not add up: {} + {} + {} != {}".format(
+                len(close), len(miss), len(nomeas), len(strong)))
+    return close, miss, nomeas
 
 
 def dyn_gradeable(sv, gv, floor=None):
@@ -3136,6 +3199,12 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
             "pairs": pairs["compared"],
             "pairs_sign_ok": pairs["sign_kept"],
             "pairs_close": pairs["close"],
+            # A PAIR NOBODY COULD MEASURE IS NEITHER CLOSE NOR A
+            # MISS. It is still in `pairs`, because the bars were
+            # set against that total - so both criteria above are
+            # pessimistic by exactly this many, and a reader who
+            # is not told cannot know it.
+            "pairs_not_measurable": pairs.get("not_measurable", 0),
             "pairs_inverted": len(pairs["inverted"]),
             # THE SAME THREE, over the operator's OWN columns
             # only. The `__has__` token indicators are search

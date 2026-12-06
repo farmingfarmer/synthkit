@@ -39,6 +39,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from .measured import measured
+
 # `icc1` clamps here, `resolve` clamps every persistence dial here, and
 # `persistent_uniform` treats it as the top of its range.
 CEIL = 0.98
@@ -52,8 +54,6 @@ def _rows(fid):
     return [c for c in (fid.get("columns") or []) if isinstance(c, dict)]
 
 
-def _num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
 def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -68,7 +68,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
         for side in ("source", "generated"):
             icc = c.get("icc_{}".format(side))
             lag = c.get("lag1_{}".format(side))
-            if not (_num(icc) and _num(lag)):
+            if not (measured(icc) and measured(lag)):
                 continue
 
             # WHY THERE IS NO lag1-BELOW-icc RULE, though one was
@@ -106,7 +106,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
             # version fired on the reason alone, which made honesty
             # itself the trigger and would have cried wolf forever.
             why = c.get("lag1_reason_{}".format(side))
-            if why and _num(lag) and _num(icc) and icc > 0.1:
+            if why and measured(lag) and measured(icc) and icc > 0.1:
                 hit("a declined statistic published as a measurement",
                     "{} ({})".format(name, side),
                     "lag1 is 0.0 because `{}`, not because it was "
@@ -115,7 +115,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
                     "little data to say anything about its "
                     "dynamics.".format(why, icc))
             why = c.get("icc_reason_{}".format(side))
-            if why and _num(icc) and _num(lag) and abs(lag) > 0.1:
+            if why and measured(icc) and measured(lag) and abs(lag) > 0.1:
                 hit("a declined statistic published as a measurement",
                     "{} ({})".format(name, side),
                     "icc is 0.0 because `{}`, not because it was "
@@ -127,11 +127,11 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
         # means the pair and the spread were measured on different
         # things.
         sd = c.get("sd_generated")
-        if _num(sd) and sd == 0.0:
+        if measured(sd) and sd == 0.0:
             for p in ((fid.get("relationships") or {}).get("pairs")
                       or []):
                 if name in (p.get("child"), p.get("parent")) and \
-                        _num(p.get("generated")) and \
+                        measured(p.get("generated")) and \
                         abs(p["generated"]) > 0.1:
                     hit("constant column carries a relationship",
                         "{} <- {}".format(p.get("child"),
@@ -144,7 +144,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
 
         # A COLUMN THAT IS NEVER PRESENT HAS NO DYNAMICS TO REPORT.
         cov = c.get("coverage_generated")
-        if _num(cov) and cov == 0.0 and _num(c.get("lag1_generated")):
+        if measured(cov) and cov == 0.0 and measured(c.get("lag1_generated")):
             hit("dynamics on an empty column", name,
                 "coverage_generated is 0 but lag1_generated is "
                 "{:.4g}. There are no consecutive values to "
@@ -160,7 +160,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
         # short by 0.03 is still falling short. The first version
         # used a tolerance here and fired on two columns that were
         # short by less than it.
-        if c.get("steadiness_capped") and _num(ls) and _num(lg) \
+        if c.get("steadiness_capped") and measured(ls) and measured(lg) \
                 and lg > ls + TOL:
             hit("capped steadiness that was not short", name,
                 "marked capped, but lag1_generated {:.4g} is not "
@@ -182,7 +182,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
             ("pairs_sign_ok", "pairs", "pairs keeping their sign"),
             ("pairs_close", "pairs", "pairs within 0.2")):
         a, b = s.get(got), s.get(tot)
-        if _num(a) and _num(b) and a > b:
+        if measured(a) and measured(b) and a > b:
             hit("more passed than were tested", lbl,
                 "{} is {} of {}".format(lbl, a, b))
 
@@ -190,7 +190,7 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
     # are counted separately they must agree.
     inv, comp, sign = (rel.get("inverted"), s.get("pairs"),
                        s.get("pairs_sign_ok"))
-    if isinstance(inv, list) and _num(comp) and _num(sign):
+    if isinstance(inv, list) and measured(comp) and measured(sign):
         if len(inv) + sign > comp:
             hit("inverted and sign-kept overlap",
                 "relationships",
@@ -200,12 +200,12 @@ def find(fid: Dict[str, Any]) -> List[Dict[str, Any]]:
     for p in (rel.get("pairs") or []):
         for side in ("source", "generated"):
             v = p.get(side)
-            if _num(v) and abs(v) > 1.0 + 1e-9:
+            if measured(v) and abs(v) > 1.0 + 1e-9:
                 hit("correlation outside [-1, 1]",
                     "{} <- {}".format(p.get("child"), p.get("parent")),
                     "{} is {:.4g}".format(side, v))
         t = p.get("tightness_generated")
-        if _num(t) and not (-1e-9 <= t <= 1.0 + 1e-9):
+        if measured(t) and not (-1e-9 <= t <= 1.0 + 1e-9):
             hit("identity tightness outside [0, 1]",
                 "{} <- {}".format(p.get("child"), p.get("parent")),
                 "tightness_generated is {:.4g}".format(t))
@@ -276,12 +276,12 @@ def find_blueprint(bp: Dict[str, Any]) -> List[Dict[str, Any]]:
         into "19%". A rule that fires on everything is as useless as
         one that cannot fire, and worse, because it teaches the
         reader to skip the section."""
-        if not _num(mean):
+        if not measured(mean):
             return
         im = implied_mean(q, v)
         if im is None or has_tail:
             return
-        if _num(sd) and sd > 0:
+        if measured(sd) and sd > 0:
             gap = abs(im - mean) / float(sd)
             if gap <= 0.10:
                 return
@@ -316,13 +316,13 @@ def find_blueprint(bp: Dict[str, Any]) -> List[Dict[str, Any]]:
         # the shortfall worse, from -27% to -50%.
         im = implied_mean(vis.get("q"), vis.get("v"))
         mean = vis.get("mean")
-        if _num(mean) and mean > 0 and im is not None:
+        if measured(mean) and mean > 0 and im is not None:
             gap = abs(im - mean) / abs(mean)
             if gap > 0.05:
                 n_ent = pats.get("count")
                 rows = pats.get("rows")
                 extra = ""
-                if _num(n_ent) and _num(rows) and rows:
+                if measured(n_ent) and measured(rows) and rows:
                     exp = im * float(n_ent)
                     extra = (" - about {:,.0f} rows against {:,.0f} "
                              "in the source ({:+.0%})".format(
@@ -343,7 +343,7 @@ def find_blueprint(bp: Dict[str, Any]) -> List[Dict[str, Any]]:
         if m.get("type") != "quantiles":
             continue
         check_grid(name, m.get("mean"), m.get("q"), m.get("v"),
-                   _num(m.get("tail_mean_high")), sd=m.get("sd"))
+                   measured(m.get("tail_mean_high")), sd=m.get("sd"))
     return out
 
 

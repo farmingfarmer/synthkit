@@ -33,6 +33,7 @@ import os
 from typing import Any, Dict, List, Optional
 
 from . import sets as _sets
+from .measured import measured
 
 # A claim whose out-of-sample skill is under this is reported as
 # WEAK in its own limits. Not a filter - a weak claim is still a
@@ -71,7 +72,15 @@ def _verdict(pair: Optional[Dict[str, Any]]) -> str:
     if pair is None:
         return "not measured"
     src, gen = pair.get("source"), pair.get("generated")
-    if src is None or gen is None:
+    # A VALUE NOBODY COULD MEASURE IS NOT A FINDING. `src is None`
+    # catches an absent reading and NOT an unmeasurable one: NaN is
+    # not None, every comparison below it is False, and the pair
+    # then fell out as INVERTED or `overshot` depending only on
+    # WHICH SIDE was NaN - because `min(abs(src), abs(nan))` returns
+    # whichever argument came first. Measured across the archive:
+    # 134 non-finite pairs, 33 reading INVERTED - the verdict that
+    # means stop the release - and not one reaching this branch.
+    if not (measured(src) and measured(gen)):
         return "not measured"
     # A SIGN FLIP IS ITS OWN VERDICT, and the worst one: an
     # inverted relationship reads as a finding, where a missing
