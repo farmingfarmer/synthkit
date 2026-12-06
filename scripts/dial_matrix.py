@@ -784,6 +784,28 @@ if __name__ == "__main__":
     _gb = "person_id"
     _a = sys.argv[1:]
     _ns = 1
+    # A COMMAND THAT DOES SOMETHING PLAUSIBLE INSTEAD OF REFUSING
+    # is the oldest failure shape in this project's record, and
+    # this script had it: `dial_matrix.py --help` ran the WHOLE
+    # fixture matrix - about a minute of fitting - and printed a
+    # table that reads as an answer to whatever was asked. The
+    # standing audit in `smoke_lint` could not see it, because
+    # that audit looks at scripts which dispatch on membership in
+    # sys.argv and this one parses by position.
+    _known = {"--blueprint", "--group-by", "--noise-seeds"}
+    if "--help" in _a or "-h" in _a:
+        print(__doc__ or "dial_matrix - every dial against every "
+                         "neighbouring property")
+        print("  usage: dial_matrix.py [--blueprint BP.json] "
+              "[--group-by COL] [--noise-seeds N]")
+        print("  with no arguments it runs the fixture matrix.")
+        sys.exit(0)
+    _bad = [t for t in _a if t.startswith("-") and t not in _known]
+    if _bad:
+        print("STOPPED: unknown argument(s): {}".format(
+            ", ".join(_bad)))
+        print("  known: {}".format(", ".join(sorted(_known))))
+        sys.exit(2)
     for i, tok in enumerate(_a):
         if tok == "--blueprint" and i + 1 < len(_a):
             _bp = _a[i + 1]

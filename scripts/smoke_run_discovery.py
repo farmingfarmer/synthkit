@@ -20,6 +20,14 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+# A SCRIPT'S sys.path[0] IS ITS OWN DIRECTORY, not the tree root, so
+# a late `from synthkit import ...` inside main() works only where
+# the package happens to be INSTALLED. On the data machine - which
+# runs a zipball extract with no install, the flow docs/WINDOWS.md
+# documents - this suite CRASHED after 58 passing checks. A crash
+# emits no `FAIL:` line at all, so a grep for failures found none
+# and only the net's own per-suite verdict named it.
+sys.path.insert(0, str(ROOT))
 CLI = str(ROOT / "scripts" / "run_discovery.py")
 
 PASS = FAIL = 0

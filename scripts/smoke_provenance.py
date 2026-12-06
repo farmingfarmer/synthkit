@@ -45,8 +45,17 @@ def main():
         td = Path(td)
         a = td / "a.csv"
         b = td / "b.csv"
-        a.write_text("x,y\n1,2\n3,4\n", encoding="utf-8")
-        b.write_text("x,y\n1,2\n3,5\n", encoding="utf-8")
+        # WRITTEN AS BYTES, because this suite is ABOUT bytes.
+        # `write_text` translates \n to \r\n on Windows, so the
+        # LF fixture below came out byte-identical to the CRLF one
+        # and the line-endings check could not pass on the data
+        # machine AT ALL - permanently red there, green here, for
+        # a reason that has nothing to do with the code it tests.
+        # A check that cannot pass on the machine that holds the
+        # extract is worse than no check: it teaches people to
+        # ignore a red suite.
+        a.write_bytes(b"x,y\n1,2\n3,4\n")
+        b.write_bytes(b"x,y\n1,2\n3,5\n")
 
         da, db = P.file_digest(a), P.file_digest(b)
         check("two files of the SAME shape and row count digest "
@@ -77,6 +86,10 @@ def main():
               "line endings are a different file, which is what "
               "makes it stack-independent",
               P.file_digest(crlf) != da)
+
+        check("the LF fixture really is LF on disk - the check "
+              "above is meaningless if the platform rewrote it",
+              a.read_bytes() == b"x,y\n1,2\n3,4\n")
 
         rec = P.source_record(a, 2, 2, patients=2)
         check("the record carries the digest",

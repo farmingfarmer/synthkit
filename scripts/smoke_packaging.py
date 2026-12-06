@@ -28,6 +28,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# THIS SUITE IMPORTS synthkit LATE, inside main(), and had no
+# insert of its own - so on the data machine it ran 31 checks and
+# then crashed. Its own scan below missed it because the scan was
+# a text search and this file's check code CONTAINS the string it
+# was searching for: the self-match trap, in the scanner.
+sys.path.insert(0, str(ROOT))
 
 PASS = FAIL = 0
 
@@ -306,6 +312,75 @@ def main():
     # each as a subprocess, so a broken path surfaces as a
     # suite failure on a no-install tree, which is exactly how
     # these were found.
+
+    # ---- STATIC: EVERY SCRIPT THAT IMPORTS synthkit MUST SAY SO
+    #
+    # The dynamic checks below need an interpreter with no
+    # install to find; this one needs nothing and always runs,
+    # so the class cannot hide on a laptop where the package IS
+    # installed.
+    #
+    # PARSED, NOT GREPPED. The first version searched the text
+    # for "sys.path.insert" and so EXEMPTED THIS VERY FILE,
+    # whose own check code contains that string - the self-match
+    # trap, in a scanner, which this project has now hit four
+    # times. An AST cannot match a rule written about itself:
+    # a string literal is not a call and a comment is not an
+    # import.
+    #
+    # It caught two suites. `smoke_run_discovery.py` imported
+    # `synthkit.gate` late inside main(); THIS file imported
+    # `synthkit.pipeline._stack_versions` the same way. Both ran
+    # dozens of passing checks on the data machine and then
+    # CRASHED - and a crash emits no `FAIL:` line, so a grep for
+    # failures found none.
+    import ast as _ast
+    _nopath, _importers = [], []
+    for _f in sorted((ROOT / "scripts").glob("*.py")):
+        try:
+            _tree = _ast.parse(_f.read_text(encoding="utf-8"))
+        except SyntaxError:
+            continue
+        _first = None
+        for _n in _ast.walk(_tree):
+            if isinstance(_n, _ast.Import):
+                _names = [a.name for a in _n.names]
+            elif isinstance(_n, _ast.ImportFrom):
+                _names = [_n.module or ""]
+            else:
+                continue
+            if any(x == "synthkit" or x.startswith("synthkit.")
+                   for x in _names):
+                _first = _n.lineno if _first is None \
+                    else min(_first, _n.lineno)
+        if _first is None:
+            continue
+        _importers.append(_f.name)
+        # a real sys.path.insert CALL that runs before that
+        # import. Not "module level": several suites insert
+        # inside the function that does the importing, one line
+        # above it, which is equally safe. What must not count
+        # is the STRING "sys.path.insert" appearing in a check's
+        # own text - an AST call node cannot be a string
+        # literal, which is the whole reason this is parsed.
+        _ok = any(
+            isinstance(_n, _ast.Call)
+            and _ast.unparse(_n.func).endswith("sys.path.insert")
+            and _n.lineno < _first
+            for _n in _ast.walk(_tree))
+        if not _ok:
+            _nopath.append(_f.name)
+    check("every script that imports synthkit puts the tree root "
+          "on the path BEFORE that import - a script's "
+          "sys.path[0] is its own directory, so without it the "
+          "import resolves only where the package happens to be "
+          "installed{}".format(
+              "" if not _nopath else ": " + ", ".join(_nopath)),
+          not _nopath)
+    check("...and that scan FINDS the importing scripts rather "
+          "than matching nothing, which is how a static scan "
+          "passes trivially ({} found)".format(len(_importers)),
+          len(_importers) >= 20)
 
     # ---- A SCRIPT MUST RUN FROM A SOURCE TREE WITH NO INSTALL
     #

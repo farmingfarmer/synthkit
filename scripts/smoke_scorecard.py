@@ -31,8 +31,8 @@ sys.path.insert(0, _os.path.dirname(_os.path.dirname(
     _os.path.abspath(__file__))))
 
 PASS = FAIL = 0
-DOC = Path(__file__).resolve().parent.parent / "docs" \
-    / "goals_scorecard.md"
+ROOT = Path(__file__).resolve().parent.parent
+DOC = ROOT / "docs" / "goals_scorecard.md"
 
 
 def check(label, cond):
@@ -182,6 +182,82 @@ def main():
           "reads as abandoned rather than closed: {}".format(
               ", ".join(_bare) or "none bare"),
           not _bare)
+
+    # ---- CLAIMS THE PAGE MAKES ABOUT THE CODE --------------------
+    # WHY THIS EXISTS. Correcting a stale line once is worth an
+    # hour; the line going stale again is worth the same hour
+    # forever. A wrong status document is how the cloud team came
+    # away believing this project needs a graph database and
+    # serverless functions, so the deliverable was never the
+    # correction - it is this table.
+    #
+    # Each entry pairs a phrase the page asserts with a predicate
+    # that must STILL BE TRUE for the assertion to hold. When the
+    # work gets done the predicate goes False and the suite goes
+    # red NAMING the paragraph to rewrite. That is this project's
+    # own rule - an outstanding item must name a measurement that
+    # still fails today - mechanised rather than remembered.
+    #
+    # It deliberately covers only claims about CODE. A claim about
+    # a person's judgment, or about another team's account, cannot
+    # be pinned to a predicate and pretending otherwise would be a
+    # check that asserts a feeling.
+    sign_src = (ROOT / "scripts" / "signoff.py").read_text(
+        encoding="utf-8")
+    import synthkit.sets as _sets
+    import synthkit.dp as _dp
+
+    def _reads(src, name):
+        return '"{}"'.format(name) in src or "'{}'".format(name) in src
+
+    CLAIMS = [
+        ("signoff-carries-no-attack-numbers", "Goal 6",
+         "the sign-off page carries no MEASURED attack numbers",
+         not any(_reads(sign_src, f) for f in
+                 ("attack.json", "membership.json",
+                  "attribute.json", "linkage.json"))),
+        ("signoff-rolls-up-gate-and-disobedience", "Goal 6",
+         "it DOES roll up the gate and disobedience",
+         _reads(sign_src, "fidelity.json")
+         and "disobedience" in sign_src),
+        ("expand-cap-is-24-and-not-a-flag", "Goal 3",
+         "only 24 tokens per set column, and no flag reaches it",
+         _sets.EXPAND_CAP == 24
+         and "expand-cap" not in (ROOT / "synthkit" / "pipeline.py")
+         .read_text(encoding="utf-8")),
+        ("dp-covers-the-weights-not-the-output", "Goal 2",
+         "the output is NOT differentially private - stages "
+         "remain unaccounted",
+         len(_dp.UNACCOUNTED_STAGES) > 0),
+        ("determination-residual-needs-a-written-scope", "Goal 2",
+         "the residual element needs a WRITTEN scope",
+         "residual" in (ROOT / "synthkit" / "determination.py")
+         .read_text(encoding="utf-8")),
+    ]
+
+    check("the claims table is not empty - a table that pins "
+          "nothing passes trivially, which is the worst kind of "
+          "clean", len(CLAIMS) >= 5)
+
+    stale = [(g, c) for _i, g, c, ok in CLAIMS if not ok]
+    check("every claim the page makes about the CODE still holds "
+          "today{}".format(
+              "" if not stale else " - STALE: " + "; ".join(
+                  "[{}] {}".format(g, c) for g, c in stale)),
+          not stale)
+
+    # THE MARKER IS EXACT, because the first version of this check
+    # matched the claim's distinctive WORDS anywhere on the page -
+    # and those words live in several paragraphs, so deleting the
+    # pinned one changed nothing and the check could not fail.
+    # A check that cannot fail is the thing this suite exists to
+    # prevent, and it had one.
+    orphan = [i for i, _g, _c, _ok in CLAIMS
+              if "<!-- claim: {} -->".format(i) not in text]
+    check("...and every pinned claim still has its paragraph on "
+          "the page, matched on an EXACT marker{}".format(
+              "" if not orphan else " - ORPHANED: " + ", ".join(orphan)),
+          not orphan)
 
     print()
     if FAIL:

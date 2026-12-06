@@ -285,6 +285,7 @@ before it is engineering.
   that a person writes. **Readiness is not a determination** — that is a
   qualified person's to make, and the tool refuses to imply
   otherwise.
+<!-- claim: determination-residual-needs-a-written-scope -->
 - What remains on that: the scope statement signed off by a
   qualified person. That is the only element a RUN cannot
   supply. The evidence package is built
@@ -381,6 +382,7 @@ before it is engineering.
   private. Those remaining stages are mostly counts and
   quantiles, which have standard mechanisms — the hard part is
   done and the rest is named.
+<!-- claim: dp-covers-the-weights-not-the-output -->
 - Honest posture: k-anonymity on what is published is NOT
   differential privacy, and neither is DP on one component; the
   attack results are a floor on one cohort shape, not a
@@ -555,6 +557,7 @@ fidelity, and the self-explaining gate all landed.)*
   span HALF the cohort's — so the two fixtures disagreed with
   each other AND with the data, and only the extract could
   settle it.
+<!-- claim: expand-cap-is-24-and-not-a-flag -->
 - The search cap: only 24 tokens per set column can carry a
   relationship; on the extract the excluded tokens hold 72% of
   `conditions` mass. Measured, reported by `peek cap`, unresolved —
@@ -876,9 +879,24 @@ dashboard, and what-now guidance carries exact commands.)*
   named.
 
 **What remains**
-- M5's single sign-off artifact: one page a decision-maker signs,
-  rolling up gate + attacks + contradictions + disobedience. All
-  inputs exist; the rollup does not.
+<!-- claim: signoff-rolls-up-gate-and-disobedience -->
+- ~~M5's single sign-off artifact: one page a decision-maker
+  signs~~ BUILT 2026-09-14, and this line was stale for eleven
+  weeks afterwards: `scripts/signoff.py`
+  has `build_signoff`, is wired as `synthkit signoff RUNDIR`, and
+  rolls up THREE of the four - the gate, contradictions and
+  disobedience, all read from `fidelity.json`.
+<!-- claim: signoff-carries-no-attack-numbers -->
+- What it does NOT carry is the MEASURED ATTACK NUMBERS. The page
+  describes the attack posture in prose and reads no attack
+  artifact at all: `signoff.py` opens `blueprint.json`,
+  `fidelity.json` and `provenance.json` and nothing else, so the
+  membership, attribute and linkage results - which exist, on the
+  real cohort, each with a positive control - reach the
+  determination package and not the page somebody signs. That is
+  the honest remaining gap, and it is narrower than "the rollup
+  does not exist". Pinned by `smoke_scorecard`, so closing it
+  turns a check red rather than leaving this paragraph to rot.
 
 **Time**: est. 3–5 days.
 

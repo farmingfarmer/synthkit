@@ -3,6 +3,211 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A NaN CHOSE THE BRANCH FOR US IN THREE PLACES AT ONCE, AND THE
+  ARCHIVE SAYS HOW OFTEN (2026-12-05).** A comparison is never true
+  for NaN, so an unmeasurable value takes whichever branch is the
+  `else` - and which branch that is decides whether the fault
+  flatters or alarms. Measured across **78 run directories and
+  15,903 pairs**:
+      non-finite pairs found                     134
+      of those, `receipts._verdict` returns
+        INVERTED                                  33
+        overshot                                 101
+        not measured                               0
+  **Thirty-three false absolute stops.** INVERTED is the one
+  verdict this project says means STOP, do not send the file, and
+  it was being manufactured from pairs nobody could measure -
+  while the function HAS a `not measured` branch it never reached,
+  because `src is None` does not catch a NaN.
+- **AND WHICH SIDE WAS NaN DECIDED WHICH FALSE FINDING YOU GOT,
+  through `min`.** `min(0.5, nan)` returns **0.5** and
+  `min(nan, 0.5)` returns **nan**, because `min` keeps its first
+  argument when the comparison is False. So an unmeasurable
+  GENERATED value cleared the magnitude test and read INVERTED,
+  and an unmeasurable SOURCE failed it and read `overshot`. One
+  defect, two opposite symptoms, neither of them true.
+- **`contradictions._num` WAS A TYPE CHECK WEARING THE NAME OF A
+  NUMERIC GUARD, AND IT HAD THE FAULT IN BOTH DIRECTIONS.**
+  `isinstance(v, (int, float))` is **True for NaN**, so all 24
+  call sites passed the guard and then failed the comparison
+  silently. Nine rules went quiet on unmeasurable input; one -
+  whose comparison sits inside `not (...)`, which flips which
+  branch a NaN takes - **MANUFACTURED** a contradiction that was
+  not there. Demonstrated: a NaN `tightness_generated` reports
+  "identity tightness outside [0, 1]".
+- **AND THE GATE'S OWN CRITERIA WERE PESSIMISTIC BY THE SAME
+  MECHANISM.** `abs(nan) <= 0.2` and `nan * src > 0` are both
+  False, so an unmeasurable pair was excluded from BOTH numerators
+  while the DENOMINATOR still counted it. `pair_buckets` is a pure
+  function returning three lists that must SUM to the pairs
+  related - the identity `close_gap` was fixed to carry two days
+  earlier - so the gate and the diagnostic cannot disagree about
+  which pairs could be judged at all. **THE DENOMINATOR IS NOT
+  MOVED**: the bars were set against the total, and dropping these
+  from it would turn a reading into a better one by changing what
+  is counted.
+- **ONE PREDICATE, ONE PLACE, AND IT ALSO FIXED A SILENT TYPE
+  REFUSAL.** `synthkit/measured.py` uses `numbers.Real`, where the
+  old `(int, float)` test refused **np.float32** outright -
+  treating a perfectly good measurement as absent, which is the
+  same fault pointed the other way. Three mutations bite: the root
+  predicate (10 red), the receipts guard (3), the bucket test (2).
+- **AND TWO CANDIDATES WERE CHECKED AND DELIBERATELY NOT
+  CHANGED.** The `set_shape` delta filters cannot see a NaN,
+  because `_empty_share` returns 0.0 for an empty column; and
+  `inverted` already requires `abs(generated) >= 0.1`, so the
+  absolute stop was never reachable from a NaN in the gate itself.
+  A guard no mutation can break is dead code implying a protection
+  that lives somewhere else.
+
+- **THREE SUITES WERE GREEN HERE AND RED ON THE DATA MACHINE, AND
+  ALL THREE WERE THE SUITE RATHER THAN THE CODE (2026-12-05).**
+  The whole net was run at HEAD on a fresh zipball extract there.
+  `smoke_provenance`, `smoke_run_discovery` and `smoke_packaging`
+  failed; locally all 143 suites were ALL GREEN.
+- **THE PROVENANCE CHECK COULD NOT PASS ON WINDOWS AT ALL.** It
+  asserts that the same rows with different line endings digest
+  differently - which is what makes the guard portable - and wrote
+  its LF fixture with `write_text`, **which translates `\n` to
+  `\r\n` on Windows**. So both fixtures were byte-identical there
+  and the digests matched. Reproduced locally by writing with
+  `newline="\r\n"`. The function is correct and reads `"rb"`; the
+  FIXTURE was not portable, in a suite whose subject is
+  portability. A check that cannot pass on the machine holding the
+  extract is worse than no check, because it teaches people to
+  ignore a red suite.
+- **AND TWO SUITES CRASHED RATHER THAN FAILED, SO NO `FAIL:` LINE
+  EXISTED TO GREP.** Both did `from synthkit import ...` LATE,
+  inside `main()`, with no `sys.path.insert` - so they worked only
+  where the package happens to be INSTALLED, and the data machine
+  runs the documented zipball flow with no install.
+  `smoke_run_discovery` ran 58 passing checks and then died; the
+  net's own per-suite verdict named them and a grep for failures
+  found nothing.
+- **AND THE STATIC GUARD I WROTE FOR IT EXEMPTED THE WORST
+  OFFENDER, BY MATCHING ITS OWN RULE TEXT.** The first version
+  searched each script for the string `sys.path.insert` - and
+  `smoke_packaging.py`, which is where the guard lives, contains
+  that string inside its own check code while having no actual
+  insert. **The self-match trap, in a scanner, for the fourth time
+  on this project.** Parsed with an AST now: a string literal is
+  not a call and a comment is not an import, so a rule written
+  about itself cannot satisfy itself.
+- **AND MY FIRST AST RULE WAS THEN TOO STRICT AND FLAGGED
+  SEVENTEEN.** It demanded a MODULE-LEVEL insert; several suites
+  insert inside the very function that does the importing, one
+  line above it, which is equally safe. The rule is a real
+  `sys.path.insert` CALL whose line precedes the first synthkit
+  import at any level - which flags exactly the two that crashed.
+
+- **`dial_matrix.py --help` RAN THE WHOLE FIXTURE MATRIX, which is
+  the oldest failure shape here and the audit could not see it
+  (2026-12-05).** About a minute of fitting, then a table that
+  reads as an answer to whatever was asked. `smoke_lint` carries a
+  standing audit for exactly this - written after
+  `latent_challenger.py` and `shape_sweep.py` did the same - and
+  it inspects scripts that dispatch on MEMBERSHIP in `sys.argv`.
+  This one parses by POSITION, so it fell outside the audit's own
+  filter. The gap is NAMED rather than half-closed: a wider rule
+  would flag every `build_*` script that legitimately takes no
+  arguments, and that is a decision rather than a bug fix.
+
+- **THE TWO-FACTOR SPLIT IS ALREADY IN THE CODE, SO THE SPRINT'S
+  FIRST STEP WAS A READ RATHER THAN A BUILD (2026-12-05).**
+  `measure_surfaces` has published `compared_own` / `tracked_own`
+  and a per-row `own_columns` since the split was added, and both
+  reach `fidelity.json`. Read off every run directory that carries
+  them:
+      surfaces                compared   tracked
+      ALL                          660       184   27.9%
+      researcher-facing             64        59   **92.2%**
+      internal scaffolding         596       125   21.0%
+  and per run, the ones that matter:
+      run_rv_11_5x            62 / 19    own  9 / 9
+      run_vr_off_sepfix       60 / 16    own  6 / 5
+      run_vr_off              57 / 16    own  5 / 5
+  **The ~28% headline is scaffolding at 21%; the columns a
+  researcher receives run at 92%.** That is the deck's "six of six
+  on an earlier run of 50" re-measured on the current data and
+  then some - though the twelve runs overlap (several are the same
+  cohort at different flags), so 59 of 64 is not 64 independent
+  observations and must not be quoted as one.
+- **AND THE MOST CURRENT RUN IS 5 OF 6, NOT 6 OF 6.**
+  `run_vr_off_sepfix` is the post-separator-fix run and carries one
+  more own-column surface than its predecessor - six, of which five
+  track. The honest current statement is **5 of 6 on the newest
+  run, 5 of 5 before the fix, 9 of 9 on the 5x run**, which is
+  better evidence than one number and slightly less flattering
+  than the one the deck carries.
+
+- **THE THREE DIAL LEAKS ARE A DIFFERENT THREE ONCE THE NOISE
+  FLOOR RUNS, AND TWO ARE SIX TIMES LARGER THAN RECORDED
+  (2026-12-05, `dial_matrix --blueprint run_vr_off --noise-seeds
+  3`).** Read off the real blueprint rather than the fixture:
+      span_days.shift                       CLEAN
+      span_days.shift@3sd                   CLEAN
+      span_days.scale                       CLEAN  x1.50/x1.50
+      systolic.missing_clustering           CLEAN
+      systolic.coverage                     LEAKED own persistence +0.12
+      patients.count                        LEAKED procedure_count.spread +0.74
+      patients.visits_scale                 LEAKED procedure_count.spread +0.51
+      span_days.persistence                 NO-OP
+      span_days<-procedure_count.strength   NO-OP (reverse edge live)
+      4 of 9 move what they name and nothing else
+- **ONE RECORDED LEAK WAS NOISE AND IS NOW CLEAN, WHICH IS THE
+  SPRINT'S OWN PREDICTION CONFIRMED.** `missing_clustering` was
+  recorded LEAKING its own column's persistence at +0.13; with the
+  floor measured it reads CLEAN. The deck's claim that "one of the
+  three apparent leaks is already shown to be random variation"
+  holds.
+- **BUT THE SURVIVORS ARE BIGGER THAN THE RECORD SAYS, AND ON A
+  DIFFERENT COLUMN.** `patients.count` was recorded moving
+  `age_at_visit.persistence` by +0.10 and a pair by +0.16; it
+  moves **`procedure_count.spread` by +0.74**. Both sample-changing
+  arms re-seed themselves against their own floor, so these are
+  not the frame being redrawn. And `systolic.coverage` LEAKING is
+  not on the recorded list at all. The actionable set is three
+  dials, and it is not the three anybody was going to look at.
+- **AND `span_days.shift@3sd` IS CLEAN ON THE REAL GRAPH WHERE IT
+  LEAKS ON THE FIXTURE** - the opposite of the usual direction,
+  and a reminder that the fixture's one-relationship graph is not
+  a small version of an 88-relationship one.
+
+- **THE VISIT-RHYTHM FIX IS SPECIFIED AND PROTOTYPED, AND THE
+  CEILING IS A PROPERTY OF THE POOL (2026-12-05, NOT SHIPPED).**
+  The recorded honest fix was "draw the run length so its MEAN
+  lands the published share GIVEN how many rows share a date, or
+  solve by draw-measure-adjust". Both halves are now worked out
+  and measured on a simulation of the mechanism:
+      q = share of ADJACENT sorted pool entries that share a date
+      within-run gaps needed = want / q, of (need - 1) gaps
+      n_runs = need - (want/q) * (need - 1)
+  then draw-measure-adjust on top, because a run SKIPS positions
+  already taken and the realised share is about half the closed
+  form - which no formula sees and which is why `_token_weights`
+  solves rather than computes.
+- **AND INTEGER `n_runs` QUANTISES THE REACHABLE SHARES, which is
+  why the closed form alone cannot land.** At six visits the
+  within-run gap count is an integer 0..5, so the reachable shares
+  are about 0, 0.18, 0.37 ... and an asked 0.130 is not among
+  them. Taking the floor and adding one with probability equal to
+  the fractional part makes the MEAN land between the steps.
+  Measured on the prototype, asked against achieved:
+      pool q~0.92   0.130 -> 0.134   0.300 -> 0.296   0.655 -> 0.650
+      pool q~0.50   0.130 -> 0.128   0.300 -> 0.298   0.655 -> 0.471
+- **THE LAST CELL IS THE FINDING: q IS THE CEILING.** A same-day
+  gap can only come from two adjacent pool entries sharing a date,
+  so no arrangement reaches a share above q. On a pool with q 0.50
+  an asked 0.655 is IMPOSSIBLE and the honest answer is the
+  reachable band, exactly as the pattern dials already report one -
+  not a number quietly missed.
+- **WHAT IS NOT CLAIMED: that this is in the engine.** It is a
+  prototype of the mechanism, not a measurement of `generate`. The
+  "shipped" arm in that prototype is my own simulation and is NOT
+  the shipped algorithm, so no comparison against the real 0.59
+  overshoot should be read from it. What the prototype establishes
+  is that the specified fix lands its target across both pool
+  densities, including the one the fixture cannot reach.
 - **THE LOST INDICATOR IS A SEPARATOR THAT NEVER FOLLOWED ITS OWN
   DECLARATION, AND `str.split(None)` SPLITS ON WHITESPACE
   (2026-12-03, run_vr_off).** Chasing why `procedures__has__Oxygen
