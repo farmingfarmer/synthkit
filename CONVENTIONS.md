@@ -3,6 +3,43 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **TASK A LANDED AND THE STORED REPORT WAS UNDERSTATING THE DATA
+  BY A WIDE MARGIN - BUT THE ABSOLUTE STOP STILL READS ONE
+  (2026-12-05, run_deliverable_rescored).** `regate --refresh-into`
+  on the delivered package with today's code, against
+  `phase2_800\tidy_visits.csv` confirmed at 55,428 rows. Every
+  figure read back SPELLED:
+      criterion              stored      re-scored
+      direction kept        134/137      145/148  PASS
+      close                 120/137      130/148  FAIL
+      INVERTED                    1            1  FAIL
+      coverage                42/42        42/42  PASS
+      set token shares        79/79        96/96  PASS
+      set EMPTY rate            4/4          4/4  PASS
+      shapes tracked            7/8        28/43  FAIL
+      interaction surfaces      0/5        23/53  FAIL
+      dynamics tracked        17/87        19/93  FAIL
+- **THE TWO-VARIABLE SURFACE LINE WENT FROM ZERO OF FIVE TO
+  TWENTY-THREE OF FIFTY-THREE.** The measurement surface is ten
+  times larger and twenty-three now track where none did - which
+  is the separator fix and the vocabulary fix reaching a run that
+  was graded before either existed. `shapes tracked` and the token
+  shares move the same way. The stored report really was selling
+  our own data short, which is what the sprint item claimed.
+- **AND THE DATA DID NOT CHANGE, ASSERTED RATHER THAN SAID.**
+  `generated.csv` is md5-IDENTICAL between the original and the
+  re-scored directory, and the original's `fidelity.json` is
+  untouched - it is the record of what that build believed and
+  rewriting it would destroy the only evidence of it. A correction
+  that moved the output as well would be a different claim.
+- **BUT `INVERTED` READS ONE EITHER WAY, AND THAT IS THE HEADLINE A
+  READER MUST NOT LOSE.** The re-score improves seven lines and
+  does not clear the one criterion this project calls an absolute
+  stop; `close` lands 130/148 = 87.8% against an 87.9% bar, short
+  by a single pair. The recorded repair takes the inversion to
+  zero and close to 133/148, and that is a separate action on a
+  separate artifact - not something a re-score does.
+
 - **A NaN CHOSE THE BRANCH FOR US IN THREE PLACES AT ONCE, AND THE
   ARCHIVE SAYS HOW OFTEN (2026-12-05).** A comparison is never true
   for NaN, so an unmeasurable value takes whichever branch is the
