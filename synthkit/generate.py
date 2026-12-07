@@ -1289,6 +1289,49 @@ def _curve_trace(vals, bp, stage, trace):
                     [stage, None if r != r else round(r, 4),
                      int(m.sum()), eff_n])
 
+        # ---- AND THE SAME PROBE FOR THE TWO-FACTOR SURFACE ----
+        #
+        # The curves above answer "did the output follow this
+        # published curve"; a surface is a different object and
+        # nothing asked the same question of it. `interaction
+        # surfaces` reads 23 of 53 on the re-scored deliverable
+        # and no instrument says WHERE the other thirty go - the
+        # sprint item is to trace one and find out.
+        #
+        # The pair comes from `surface_pair`, the engine's OWN
+        # predicate, and not from the first two parents: `pair`
+        # is the top two by IMPORTANCE where `parents` is the
+        # filtered order, and this project has already measured a
+        # surface applied to the wrong two columns because those
+        # two lists disagree.
+        sp = surface_pair(rel, vals)
+        if sp:
+            a, b = sp
+            it = ((rel.get("evidence") or {}).get("interaction")) or {}
+            try:
+                sd = np.asarray(_surface_delta(it, pd.Series(vals[a]),
+                                               pd.Series(vals[b])),
+                                dtype=float)
+            except Exception:
+                sd = None
+            if sd is not None and len(sd) == len(yv):
+                ms = np.isfinite(sd) & np.isfinite(yv)
+                if (int(ms.sum()) >= 60
+                        and float(np.std(sd[ms])) > 0
+                        and float(np.std(yv[ms])) > 0):
+                    rs = float(pd.Series(sd[ms]).corr(
+                        pd.Series(yv[ms]), method="spearman"))
+                    # The same two counts as a curve, and for the
+                    # same reason: a surface delta is ZERO where
+                    # either parent is absent, so the finite count
+                    # can hold while the rows it can ACT on
+                    # collapse.
+                    trace.setdefault(
+                        "{} <- {} x {}".format(ch, a, b), []).append(
+                            [stage, None if rs != rs else round(rs, 4),
+                             int(ms.sum()),
+                             int(np.count_nonzero(sd[ms] != 0.0))])
+
 
 def _order(bp: Dict[str, Any], refine: bool = True):
     """Pick a direction per relationship and a safe drawing order.

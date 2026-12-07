@@ -3,6 +3,131 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE TRACER FOLLOWS A TWO-FACTOR SURFACE NOW, AND THE DANGEROUS
+  PART WAS THE READER RATHER THAN THE PROBE (2026-12-07).**
+  `interaction surfaces` is the criterion with the widest gap left
+  on the deliverable and no instrument said WHERE the missing ones
+  go. The single-factor tracer has answered that for curves since
+  it was written - probe each published curve's own delta against
+  the child's CURRENT values at eleven pass boundaries and name the
+  pass where it fell - and a surface is a different object that
+  nobody had asked the same question of. The probe is eight lines
+  using `surface_pair` and `_surface_delta`, both the engine's own.
+- **THE READER WOULD HAVE COUNTED EVERY SURFACE AS A CURVE, WHICH
+  MOVES EVERY RECORDED FIGURE AT ONCE.** `curve_trace.py` keys on
+  `key.partition(" <- ")`, so `"y <- pa x pb"` hands `"pa x pb"`
+  over as a PARENT NAME - a column that does not exist. The row
+  then lands in the curve population, and `278 traced`, `20 lost`,
+  `13 explained` and the own-column split all move while nothing
+  about the engine changed. A reader comparing against this file
+  would read the instrument's own growth as a regression, which is
+  the moved-denominator fault recorded here three times. Measured
+  on the fixture: 7 curves and 3 surfaces, so the sum would have
+  read 10.
+- **AND THE CLASSIFICATION COMES FROM THE CONTRACT, NOT THE
+  PUNCTUATION.** The surface keys are built from the blueprint's own
+  published pairs through `surface_pair`, so a key that merely LOOKS
+  like a surface - a column whose name contains " x " - stays a
+  curve and stays visible rather than being reclassified by its
+  punctuation. A mutation that classifies on `" x " in key` turns a
+  check red.
+- **THE FIXTURE IS A PURE INTERACTION, AND ITS CONTROL IS THE
+  INDIVIDUAL CURVES.** With main effects present a carried surface
+  cannot be told from two carried curves, which is the whole
+  question. On `y = 3*a*b` with no main effect the three published
+  surfaces read **0.73 at the draw and 0.92 at the end - CARRIED**,
+  while every individual curve on those columns reads under 0.11
+  and is correctly reported NOT-A-LOSS because a published surface
+  names its parent. Two halves agreeing: the six curves are not
+  losses precisely because the three surfaces carry them.
+- **AND THE LOSS BRANCH IS PLANTED, BECAUSE THE ONE FIXTURE BUILT
+  FOR IT ASSERTED NOTHING.** A patient-level child against a
+  visit-level pair was the obvious known-loss shape - the collapse
+  ranks a patient by their MEAN - and it published **ZERO
+  surfaces**, so there was nothing to lose and the arm measured its
+  own emptiness. `locate` is a pure function on a trajectory, so
+  DROPPED (naming the pass), NEVER-APPLIED (blaming no pass) and
+  REVERSED are asserted on planted trajectories with the wiring
+  covered end to end separately.
+- **AND MY OWN CENSUS CHECK SURVIVED THE ONE MUTATION IT EXISTS FOR.**
+  It searched the output for `"{} curve(s) traced"` with an
+  `or " {} " in out` fallback - which matches almost any output, so
+  folding surfaces into the curve population broke only the
+  record-keys check and not the census one. **A membership test with
+  a loose fallback is a check that cannot fail.** It parses the
+  printed number now, and the same mutation gives two reds.
+- **AND A PREMISE OF MINE WENT RED AGAINST CORRECT CODE.** I asserted
+  NEVER-APPLIED reports no stage; `locate` deliberately names the
+  FIRST probe, and its docstring records why - an earlier version
+  returned that verdict on the first probe ALONE and mislabelled
+  curves the sweeps legitimately restore. The property that matters
+  is that no pass is BLAMED, which is the `fell is None` term, and
+  that is what the check asserts.
+
+- **A PATIENT-LEVEL CO-PARENT INFLATES A VISIT-LEVEL CHILD'S PAIR
+  BY +0.23, DEMONSTRATED BY BLUEPRINT SURGERY ON A FIXED FRAME
+  (2026-12-07, task C).** The worst researcher-facing close miss
+  on the re-scored deliverable is an OVERSHOOT -
+  `777_3 <- 6690_2`, source +0.444 against a generated +0.721 -
+  and an overshoot is the half this project calls worse than a
+  fade, because an invented correlation reads as a finding.
+  Chased on fixtures, three mechanisms died and the fourth is
+  causal:
+      hypothesis                              verdict
+      correlated parents sum to an overshoot  REFUTED - the
+                                              child's pairs FADE
+                                              and the PARENTS'
+                                              own pair overshoots
+      a sparse pair, small fixture            REFUTED - seed noise
+      a sparse pair at 20,000 rows            REFUTED - it FADES
+      a PATIENT-LEVEL co-parent               CONFIRMED, causally
+- **THE SURGERY, three arms, one frame, one seed, only the
+  blueprint edited:**
+      lab_b <- age, lab_a           src 0.433  gen 0.661  +0.228
+      lab_b <- lab_a                src 0.433  gen 0.420  -0.012
+      lab_b <- age, lab_a, n_proc   src 0.433  gen 0.661  +0.228
+  `age` is declared **patient**-level and every other column
+  **visit**-level. Removing it removes the overshoot; adding a
+  row-level co-parent beside it changes nothing. So it is the
+  LEVEL of the co-parent and not the count of parents.
+- **AND IT IS A TWO-REGIME EFFECT AT DISCOVERY'S OWN THRESHOLD,
+  which is why it looks like noise.** Ten seeds of the same
+  construction: eight land 0.386 to 0.453 and **two jump to 0.648
+  and 0.661**, and both outliers carry exactly the blueprint
+  shape above. The magnitude, +0.228, is the size of the
+  extract's own miss. This file already records the attribution
+  flip as "a two-regime effect governed by discovery's edge
+  inclusion"; this is the same shape on a pair correlation.
+- **AND I WITHDREW MY OWN NOISE FLOOR AN HOUR AFTER MEASURING
+  IT.** Six seeds at three scales gave a pair's seed sd as
+  0.120 / 0.034 / 0.018 at 1,200 / 4,800 / 19,200 rows - a clean
+  1/sqrt(n) fit - and I extrapolated 0.011 at the extract's
+  55,428 rows and concluded an individual close miss is 25 sd and
+  cannot be a draw. **Ten seeds on the SAME fixture then gave sd
+  0.096 and a worst departure of +0.228, with 2 of 10 landing
+  more than 0.2 from source.** The distribution is not Gaussian -
+  it is two regimes - so a 1/sqrt(n) extrapolation from six draws
+  was fitting a curve through the common one and missing the
+  other entirely. Six seeds is not a distribution when the
+  mechanism is bimodal.
+- **WHAT THIS CHANGES FOR THE SPRINT ITEM.** "Fix the four
+  misses" presumes they are defects rather than draws. On this
+  evidence an individual miss can be either, and which one is
+  decided by a blueprint shape that varies with the seed - so the
+  prerequisite is a two-seed extract run checking whether those
+  four persist, and a blueprint read asking whether the child has
+  a patient-level co-parent. Both are cheap; neither is a fix.
+- **WHAT IS NOT ESTABLISHED: the mechanism inside generation.**
+  `_collapse_to_patient` ranks a patient by their MEAN, which
+  this file already records as the reason a patient-level CHILD
+  cannot carry a curve on a within-patient parent. This is the
+  mirror - a patient-level PARENT on a visit-level child - and
+  whether the collapse is what does it is unmeasured. Nor is it
+  known whether a patient-level co-parent that carries real
+  signal behaves the same; in this fixture `age` is independent
+  of both labs, so the defect is an IRRELEVANT parent inflating a
+  pair, which is the worse case but not the only one.
+
 - **THE VISIT-RHYTHM PASS HAS NO CONTROL AUTHORITY OVER THE THING
   IT EXISTS TO SET, AND A CONTROL ARM KILLED MY OWN FIX FOR IT
   (2026-12-06).** The recorded honest fix was to draw the run
@@ -14815,6 +14940,37 @@ what follows is what came out wrong anyway.
   nobody will use.
 
 ## Talking to the data machine
+- **THE FOCUS GUARD DID NOT REFUSE OVER A MESSAGING WINDOW, AND I
+  SENT THREE COMMANDS INTO IT (2026-12-07).** `status` read
+  `reachable=True keyboard_online=True busy=False awake=True`, no
+  `HANDS refused` line appeared, and the returned screen was a
+  **Teams chat with a "Type a message" box visible**. `hands run`
+  types its command and presses Enter, so three probes may have
+  been posted into a colleague's chat. This file already records
+  the guard REFUSING in exactly this situation and calls that the
+  guard earning its place; here it did not fire, which is worse,
+  because the only tell was the returned screen.
+- **THE MARKER IS WHAT CAUGHT IT AND NOTHING ELSE WOULD HAVE.** The
+  probe was a chr()-built word required back in the output. It did
+  not come back, so the read was not live - and the recorded worst
+  case of this fault is another project's output being reported as
+  this run's fidelity. Do not read a verdict off that bridge
+  without a fresh marker, however healthy `status` looks.
+- **AND THE ANSWER IS TO STOP DRIVING, which is the standing rule
+  and which I should have applied one probe earlier.** Three
+  attempts is two too many: the FIRST absent marker over a
+  non-console screen is the stop condition, not the third. Forcing
+  the console forward means a global window key, forbidden on a
+  shared machine, and clicking a logged-in corporate window is
+  forbidden outright. Recovery is the operator's - `key esc` then
+  `term new` had already failed repeatedly across this session.
+- **WHAT IT COST, said plainly: the real-blueprint surface trace is
+  QUEUED, NOT RUN.** The instrument is built, checked and
+  mutation-tested locally; where the deliverable's thirty missing
+  surfaces go is one `curve_trace.py` run against a run directory
+  on the machine that holds the data, and that machine has been
+  unreachable all session.
+
 - **`>nul` IS REWRITTEN TO `>/dev/null` ON THE WAY TO THAT CONSOLE,
   AND cmd THEN FAILS ON A PATH (2026-11-16).** A probe written
   `tasklist ... | find "python.exe" >nul && echo ARM-ALIVE || echo

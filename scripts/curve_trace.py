@@ -479,9 +479,32 @@ def main():
         kids[rel.get("child")] = rel.get("parents") or []
         rels_of.setdefault(rel.get("child"), []).append(rel)
 
+    # WHICH KEYS ARE SURFACES, ASKED OF THE CONTRACT RATHER THAN
+    # SNIFFED OUT OF THE STRING.
+    #
+    # The tracer keys a two-factor probe as "child <- a x b", and
+    # `partition(" <- ")` would hand that whole tail over as a
+    # PARENT NAME - so a surface would be counted among the curves,
+    # the census denominator would move silently, and every
+    # recorded curve figure on this file would stop being
+    # comparable. That is the moved-denominator fault this project
+    # records three times. The keys are built from the blueprint's
+    # own published pairs through `surface_pair`, so a key that
+    # merely LOOKS like a surface and is not published stays a
+    # curve and remains visible rather than being reclassified by
+    # its punctuation.
+    surf_keys = {}
+    for ch, rl in rels_of.items():
+        for rel in rl:
+            pr = surface_pair(rel, set(frame.columns))
+            if pr:
+                surf_keys["{} <- {} x {}".format(ch, pr[0], pr[1])] = pr
+
     rows = []
     for key, traj in tr.items():
         child, _, parent = key.partition(" <- ")
+        pair = surf_keys.get(key)
+        kind = "surface" if pair else "curve"
         verdict, stage, drop = locate(traj)
         # HOW COLLINEAR THE WORST CO-PARENT IS, measured on the
         # frame the PROBE READ.
@@ -497,7 +520,8 @@ def main():
         # established as an engine fault, and the report says so
         # per curve rather than leaving a reader to assume.
         cr, cc = (None, None)
-        if child in frame.columns and parent in frame.columns:
+        if kind == "curve" and child in frame.columns \
+                and parent in frame.columns:
             cr, cc = max_coparent(frame, kids.get(child) or [],
                                   parent, _num)
         # IS THE PARENT CONSUMED BY A PUBLISHED SURFACE?
@@ -512,7 +536,7 @@ def main():
         # generation used. Asked through the ENGINE's own
         # predicate, never a copy of it.
         via = False
-        for rel in rels_of.get(child) or []:
+        for rel in (rels_of.get(child) or []) if kind == "curve" else []:
             pr = surface_pair(rel, set(frame.columns))
             if pr and parent in pr:
                 via = True
@@ -521,7 +545,9 @@ def main():
         last = traj[-1][1] if traj else None
         shrank = sample_at(traj, stage)
         rows.append({
-            "curve": key, "child": child, "parent": parent,
+            "curve": key, "child": child,
+            "parent": None if kind == "surface" else parent,
+            "kind": kind, "pair": pair,
             "verdict": verdict, "stage": stage, "drop": drop,
             "first": first, "last": last,
             # WHETHER THE READING AT THAT PASS WAS TAKEN ON THE
@@ -534,14 +560,27 @@ def main():
             # did not say so would send somebody after columns
             # nobody gets. The predicate is the one the pipeline
             # itself uses.
-            "scaffold": bool(is_scaffolding(child)
-                             or is_scaffolding(parent)),
+            "scaffold": bool(
+                is_scaffolding(child)
+                or any(is_scaffolding(x) for x in (pair or [parent]))),
             "stages": len(traj),
             "coparent_r": cr, "coparent": cc,
             "via_surface": via,
         })
 
-    pc = publish_census(bp, len(rows), set(frame.columns))
+    # THE TWO OBJECTS ARE COUNTED APART, AND THE CURVE SECTION
+    # KEEPS EXACTLY THE SURFACE IT HAD.
+    #
+    # Every recorded curve figure on this file - 278 traced, 20
+    # lost, 13 explained - is over the CURVES. Letting surfaces
+    # into that population would move all of them at once while
+    # changing nothing about the engine, so a reader comparing
+    # against the record would read the instrument's own growth as
+    # a regression.
+    curves = [r for r in rows if r["kind"] == "curve"]
+    surfaces = [r for r in rows if r["kind"] == "surface"]
+
+    pc = publish_census(bp, len(curves), set(frame.columns))
     print()
     print("  curves the contract PUBLISHES {:4d}".format(
         pc["published"]))
@@ -565,7 +604,7 @@ def main():
               "is being counted twice, and the total balancing "
               "does not make it right.")
 
-    c = census(rows)
+    c = census(curves)
     print()
     print("  curves traced          {:4d}".format(c["traced"]))
     for v in VERDICTS:
@@ -579,7 +618,7 @@ def main():
     # question about WHICH, and an empty list cannot be misread
     # where a zero can.
     for v in VERDICTS:
-        got = [r for r in rows if r["verdict"] == v]
+        got = [r for r in curves if r["verdict"] == v]
         print()
         print("{} - {} curve(s)".format(v, len(got)))
         if not got:
@@ -639,7 +678,7 @@ def main():
           "CARRIED row is the control, and without it a reading "
           "here says nothing")
     for v in VERDICTS:
-        got = [r["coparent_r"] for r in rows
+        got = [r["coparent_r"] for r in curves
                if r["verdict"] == v and r["coparent_r"] is not None]
         if not got:
             print("  {:<16s} no co-parent measurable".format(
@@ -665,18 +704,66 @@ def main():
     for v in VERDICTS:
         if v == "CARRIED":
             continue
-        got = [r for r in rows if r["verdict"] == v]
+        got = [r for r in curves if r["verdict"] == v]
         viaz = [r for r in got if r["via_surface"]]
         ownz = [r for r in viaz if not r["scaffold"]]
         print("  {:<16s} {:4d} of {:4d}   own-column {:4d}".format(
             v.lower(), len(viaz), len(got), len(ownz)))
 
-    own = [r for r in rows if not r["scaffold"]]
+    own = [r for r in curves if not r["scaffold"]]
     print()
     print("on the columns a researcher actually receives: {} of {} "
           "curve(s) CARRIED".format(
               len([r for r in own if r["verdict"] == "CARRIED"]),
               len(own)))
+
+    # ---- AND THE TWO-FACTOR SURFACES, COUNTED APART ----
+    #
+    # `interaction surfaces` is the criterion with the widest gap
+    # left on the deliverable and nothing said WHERE the missing
+    # ones go. The verdicts mean exactly what they mean for a
+    # curve - NEVER-APPLIED is a loss inside the DRAW, DROPPED
+    # names the pass that took it - and the population is stated
+    # so this section cannot be read against the curve totals.
+    print()
+    if not surfaces:
+        print("two-factor surfaces: NONE traced. The blueprint "
+              "publishes no surface whose pair members are both "
+              "parents and both present, so there is nothing to "
+              "trace - which is a statement about the contract "
+              "rather than about the engine.")
+    else:
+        print("two-factor SURFACES: {} traced, counted APART from "
+              "the {} curve(s) above - a surface is a different "
+              "object and generation applies it instead of the "
+              "pair's individual curves".format(
+                  len(surfaces), len(curves)))
+        for v in VERDICTS:
+            got = [r for r in surfaces if r["verdict"] == v]
+            if not got:
+                continue
+            ownz = [r for r in got if not r["scaffold"]]
+            print("  {:<16s} {:4d}   own-column {:4d}".format(
+                v.lower(), len(got), len(ownz)))
+        bad = [r for r in surfaces if r["verdict"] != "CARRIED"]
+        if bad:
+            print("  the surfaces that did NOT carry, named, "
+                  "because a count cannot be acted on:")
+            for r in sorted(bad, key=lambda r: r["curve"])[:20]:
+                print("    {:<12s} {}{}{}".format(
+                    r["verdict"], r["curve"],
+                    "  [scaffolding]" if r["scaffold"] else "",
+                    "" if not r["stage"] else
+                    "  at {}".format(r["stage"])))
+            if len(bad) > 20:
+                print("    ...and {} more, not shown - the total "
+                      "above is {}".format(len(bad) - 20, len(bad)))
+        ownsurf = [r for r in surfaces if not r["scaffold"]]
+        print("  on the columns a researcher actually receives: "
+              "{} of {} surface(s) CARRIED".format(
+                  len([r for r in ownsurf
+                       if r["verdict"] == "CARRIED"]),
+                  len(ownsurf)))
 
     # AND THE ROWS GO TO DISK, so WHY a curve was lost can be
     # asked without re-running a whole generate to get the WHAT
@@ -690,7 +777,13 @@ def main():
                 "run": str(rundir),
                 "seed": seed,
                 "patients": a.patients,
+                # EVERY ROW CARRIES ITS OWN `kind`, and the counts
+                # below are stated separately, so a second tool
+                # cannot read a surface as a curve the way this
+                # reader itself nearly did.
                 "rows": rows,
+                "n_curves": len(curves),
+                "n_surfaces": len(surfaces),
             }, indent=1, sort_keys=True) + "\n",
                 encoding="utf-8")
             print("wrote {}".format(dest))

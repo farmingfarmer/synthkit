@@ -1,0 +1,181 @@
+"""A PATIENT-LEVEL co-parent inflates a VISIT-LEVEL child's pair.
+
+WHAT THIS DOCUMENTS. The worst researcher-facing close miss on the
+re-scored deliverable is an OVERSHOOT - `777_3 <- 6690_2`, source
++0.444 against a generated +0.721 - and an invented correlation is
+the half this project treats as worse than a lost one, because it
+reads as a finding.
+
+Chased on fixtures, three mechanisms died by measurement before
+this one survived: correlated parents (the child's pairs FADE and
+the parents' own pair overshoots), a sparse pair on a small
+fixture (seed noise), and a sparse pair at 20,000 rows (it fades).
+
+THE SURGERY IS THE EVIDENCE, not the seed sweep. One frame, one
+seed, only the BLUEPRINT edited:
+
+    lab_b <- age, lab_a           +0.228
+    lab_b <- lab_a                -0.012
+    lab_b <- age, lab_a, n_proc   +0.228
+
+`age` is declared patient-level and everything else visit-level,
+so it is the LEVEL of the co-parent rather than the number of
+parents - a row-level one beside it changes nothing.
+
+THIS IS A CHARACTERIZATION TEST. It asserts the defect is STILL
+HERE, so the shared net stays green for the team while the fault
+is open. **Fixing the engine turns these red** - which is the
+point: whoever fixes it must come back and rewrite the record,
+and a limitation nobody pinned is one that gets re-litigated.
+To arm it afterwards, flip the two assertions marked ARM ME.
+
+AND THE SEED SWEEP IS WHY THIS LOOKS LIKE NOISE. Ten seeds of the
+same construction: eight land 0.386 to 0.453 and two jump to
+0.648 and 0.661, and both outliers carry exactly that blueprint
+shape. A six-seed sample missed both and gave a clean 1/sqrt(n)
+noise floor that was simply wrong - the distribution is two
+regimes, not one.
+"""
+import copy
+import sys
+import warnings
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import numpy as np                                      # noqa: E402
+import pandas as pd                                     # noqa: E402
+
+from synthkit.blueprint import build                    # noqa: E402
+from synthkit.discover import discover                  # noqa: E402
+from synthkit.generate import generate                  # noqa: E402
+from synthkit.pipeline import compare                   # noqa: E402
+
+PASS = FAIL = 0
+N_PAT, N_VIS, SEED, PAIR_R = 400, 6, 22, 0.45
+
+
+def check(label, cond):
+    global PASS, FAIL
+    if cond:
+        PASS += 1
+        print("ok  {:3d}  {}".format(PASS, label))
+    else:
+        FAIL += 1
+        print("FAIL: {}".format(label))
+
+
+def fixture():
+    rng = np.random.default_rng(1000 + SEED)
+    n = N_PAT * N_VIS
+    load = np.sqrt(PAIR_R)
+    k = np.sqrt(1 - load ** 2)
+    d = rng.normal(0, 1, n)
+    return pd.DataFrame({
+        "person_id": np.repeat(np.arange(N_PAT), N_VIS),
+        "lab_a": 90 + 8 * (load * d + k * rng.normal(0, 1, n)),
+        "lab_b": 40 + 5 * (load * d + k * rng.normal(0, 1, n)),
+        # PATIENT-LEVEL and independent of both labs, so any
+        # inflation it causes is an IRRELEVANT parent moving a
+        # pair - the worse case, though not the only one.
+        "age": np.repeat(rng.integers(30, 85, N_PAT),
+                         N_VIS).astype(float),
+        "n_proc": rng.poisson(2, n).astype(float)})
+
+
+def forced(bp, parents):
+    """The same blueprint with lab_b's parents replaced."""
+    b = copy.deepcopy(bp)
+    for r in b.get("relationships") or []:
+        if str(r.get("child")) != "lab_b":
+            continue
+        r["parents"] = list(parents)
+        ev = r.get("evidence") or {}
+        for key in ("effect", "importance"):
+            if isinstance(ev.get(key), dict):
+                for kk in list(ev[key]):
+                    if kk not in parents:
+                        ev[key].pop(kk, None)
+    return b
+
+
+def arm(df, bp, parents):
+    b = forced(bp, parents)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        g = generate(b, n_patients=N_PAT, seed=SEED)
+        fid = compare(df, g, b, "person_id", None)
+    for p in (fid.get("relationships") or {}).get("pairs") or []:
+        if {"lab_a", "lab_b"} == {str(p.get("child")),
+                                  str(p.get("parent"))}:
+            return p.get("source"), p.get("generated")
+    return None, None
+
+
+def main():
+    df = fixture()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        cat = discover(df, group_by="person_id")
+        bp = build(df, cat, group_by="person_id")
+
+    lvl = {c: (m or {}).get("level")
+           for c, m in (bp.get("columns") or {}).items()}
+    check("the fixture is the shape the claim is about - `age` is "
+          "declared PATIENT-level and the labs VISIT-level, or "
+          "this measures something else (got {})".format(
+              {k: lvl.get(k) for k in ("age", "lab_a", "lab_b")}),
+          lvl.get("age") == "patient"
+          and lvl.get("lab_a") == "visit"
+          and lvl.get("lab_b") == "visit")
+
+    with_age = arm(df, bp, ["age", "lab_a"])
+    without = arm(df, bp, ["lab_a"])
+    plus_row = arm(df, bp, ["age", "lab_a", "n_proc"])
+
+    check("all three arms published the pair, so none of the "
+          "comparisons below is between a number and an absence",
+          all(a[0] is not None and a[1] is not None
+              for a in (with_age, without, plus_row)))
+    if any(a[0] is None for a in (with_age, without, plus_row)):
+        print("\n{} FAILED".format(FAIL or 1))
+        sys.exit(1)
+
+    dep = lambda a: a[1] - a[0]                      # noqa: E731
+    check("the SOURCE reading is identical across arms - one "
+          "frame, so any difference below is the BLUEPRINT and "
+          "not the data ({:.3f} / {:.3f} / {:.3f})".format(
+              with_age[0], without[0], plus_row[0]),
+          abs(with_age[0] - without[0]) < 1e-9
+          and abs(with_age[0] - plus_row[0]) < 1e-9)
+
+    # ARM ME: when the engine is fixed, these two flip.
+    check("ARM ME - a PATIENT-level co-parent still inflates the "
+          "pair ({:+.3f}); fixing the engine turns this red and "
+          "the record must be rewritten".format(dep(with_age)),
+          dep(with_age) > 0.08)
+    check("ARM ME - and a ROW-level co-parent beside it does not "
+          "cancel it ({:+.3f}), so it is the co-parent's LEVEL "
+          "rather than the number of parents".format(dep(plus_row)),
+          dep(plus_row) > 0.08)
+
+    check("CONTROL - with the patient-level co-parent REMOVED the "
+          "same frame and seed land the pair ({:+.3f}), which is "
+          "what makes this the co-parent and not the "
+          "fixture".format(dep(without)),
+          abs(dep(without)) < 0.08)
+    check("...and the two arms SEPARATE by more than the close "
+          "band is wide at its tightest ({:.3f})".format(
+              dep(with_age) - dep(without)),
+          dep(with_age) - dep(without) > 0.10)
+
+    print()
+    if FAIL:
+        print("{} FAILED".format(FAIL))
+        sys.exit(1)
+    print("All {} checks passed.".format(PASS))
+
+
+if __name__ == "__main__":
+    main()
