@@ -134,6 +134,54 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   is that no pass is BLAMED, which is the `fell is None` term, and
   that is what the check asserts.
 
+- **I TRIED TO NARROW THAT DEFECT TO AN *IRRELEVANT* CO-PARENT AND
+  THE SWEEP REFUTED MY OWN TWO-ARM READING (2026-12-07).**
+  CONVENTIONS left it explicitly unestablished whether a
+  patient-level co-parent carrying REAL signal behaves the same, so
+  two arms were run - `age` independent of the labs, and `age`
+  genuinely driving `lab_b` - and they read **+0.1954 against
+  -0.0177**, which I reported as "a relevant co-parent does not
+  inflate". Two points are not a mechanism, so a dose-response
+  followed:
+      beta  age~lab_b   DEPARTURE   control (no age parent)
+      0.00   -0.0045      +0.1954        -0.0088
+      0.02   +0.0574      +0.1620        -0.0660
+      0.04   +0.1194      +0.1521        -0.0782
+      0.08   +0.2377      +0.1852      **+0.2023**
+      0.12   +0.3472      -0.0177        +0.0158
+  **AT BETA 0.08 THE CONTROL INFLATES TOO, at +0.2023, on the arm
+  with NO age parent at all** - and the whole attribution rested on
+  that control being flat. So the beta-0.12 cell is a frame where
+  NOTHING overshoots rather than one where relevance cured
+  anything, and the age arm is flat near +0.17 across four cells
+  before that single drop.
+- **THE CAUSE IS THAT CHANGING beta CHANGES THE FRAME, SO EVERY
+  CELL RE-ROLLS THE REGIME LOTTERY.** This file already records the
+  same construction reading 0.386 to 0.453 on eight seeds and
+  jumping to 0.648 and 0.661 on two - bimodal, not Gaussian. One
+  seed per cell across five different frames is precisely the
+  measurement that cannot tell a dose effect from that lottery, and
+  it is the single-seed fault committed INSIDE an arm built to
+  refine a finding that had itself been corrected for the same
+  fault, in the same session. **WITHDRAWN: "a relevant
+  patient-level co-parent does not inflate."**
+- **WHAT SURVIVES, AND WHY THE DISTINCTION IS THE WHOLE POINT.**
+  The original surgery held the FRAME AND THE SEED FIXED and edited
+  only the BLUEPRINT - `lab_b <- age, lab_a` +0.228, `lab_b <-
+  lab_a` -0.012, `lab_b <- age, lab_a, n_proc` +0.228 - which is a
+  one-variable comparison and stands. The beta sweep varies the
+  DATA, which is a different and much weaker design. So: in a given
+  frame, adding a patient-level co-parent to the blueprint causes
+  the overshoot; and separately, some frames overshoot whatever the
+  blueprint says. Both readings are consistent and neither
+  generalises without the seeds.
+- **WHAT IT WOULD TAKE, stated rather than half-done: about ten
+  seeds per beta cell.** Five cells at ten seeds is 50 fits and 100
+  generate-and-compare passes - hours, not minutes - and no cheaper
+  design exists, because beta cannot be varied while holding the
+  frame. Named as the measurement rather than guessed at a second
+  time.
+
 - **A PATIENT-LEVEL CO-PARENT INFLATES A VISIT-LEVEL CHILD'S PAIR
   BY +0.23, DEMONSTRATED BY BLUEPRINT SURGERY ON A FIXED FRAME
   (2026-12-07, task C).** The worst researcher-facing close miss

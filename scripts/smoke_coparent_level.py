@@ -22,6 +22,19 @@ seed, only the BLUEPRINT edited:
 so it is the LEVEL of the co-parent rather than the number of
 parents - a row-level one beside it changes nothing.
 
+AND NARROWING IT TO AN *IRRELEVANT* CO-PARENT WAS TRIED AND
+REFUTED, so the next person need not repeat it. Two arms read
++0.1954 with `age` independent against -0.0177 with `age` driving
+`lab_b`, which looks decisive - and a dose-response over five beta
+values showed the CONTROL arm, with no age parent at all,
+inflating at +0.2023 in one cell. Changing beta changes the FRAME,
+so every cell re-rolls the bimodal regime this file records (eight
+seeds 0.386-0.453, two at 0.648 and 0.661), and one seed per cell
+cannot read through it. **The surgery below holds the frame AND
+the seed fixed and edits only the blueprint, which is why it is
+the evidence and the sweep is not.** Settling relevance needs
+about ten seeds per cell.
+
 THIS IS A CHARACTERIZATION TEST. It asserts the defect is STILL
 HERE, so the shared net stays green for the team while the fault
 is open. **Fixing the engine turns these red** - which is the
@@ -171,6 +184,80 @@ def main():
           dep(with_age) - dep(without) > 0.10)
 
     print()
+
+    # ---- THE EXTRACT READ, WHICH IS A BLUEPRINT QUERY ----
+    #
+    # Whether the extract's own misses have this SHAPE is a
+    # property of artifacts already on disk, so `peek coparent`
+    # answers it in seconds where a paired arm costs half an hour -
+    # the precedent is `peek rerank`, which refuted a flag without
+    # running it. Exercised on PLANTED artifacts so all three
+    # branches run, which no single real run can be relied on to
+    # contain.
+    import importlib.util
+    _sp = importlib.util.spec_from_file_location(
+        "_pk", str(Path(__file__).resolve().parent / "peek.py"))
+    _pk = importlib.util.module_from_spec(_sp)
+    _sp.loader.exec_module(_pk)
+
+    _bp = {"columns": {"age": {"level": "patient"},
+                       "lab_a": {"level": "visit"},
+                       "lab_b": {"level": "visit"},
+                       "n_proc": {"level": "visit"}},
+           "relationships": [
+               {"child": "lab_b", "parents": ["age", "lab_a"],
+                "evidence": {"importance": {"age": 0.03,
+                                            "lab_a": 0.71}}},
+               {"child": "n_proc", "parents": ["lab_a"],
+                "evidence": {"importance": {"lab_a": 0.4}}}]}
+    _fid = {"relationships": {"pairs": [
+        {"child": "lab_b", "parent": "lab_a",
+         "source": 0.444, "generated": 0.721},
+        {"child": "n_proc", "parent": "lab_a",
+         "source": 0.30, "generated": 0.22},
+        {"child": "lab_b", "parent": "age",
+         "source": float("nan"), "generated": 0.1}]}}
+    _rows = _pk.coparent_rows(_bp, _fid)
+    _by = {(r["child"], r["parent"]): r for r in _rows}
+
+    check("the view finds the OVERSHOOT and names its "
+          "patient-level co-parent with the published importance "
+          "beside it",
+          _by[("lab_b", "lab_a")]["patient_level"] == [("age", 0.03)]
+          and abs(_by[("lab_b", "lab_a")]["departure"] - 0.277)
+          < 1e-9)
+
+    check("a pair whose child has NO patient-level co-parent "
+          "reports none - without that control the view would "
+          "flag everything",
+          _by[("n_proc", "lab_a")]["patient_level"] == []
+          and _by[("n_proc", "lab_a")]["departure"] < 0)
+
+    # A NaN is neither an overshoot nor a fade, and counting it
+    # either way moves a denominator - the fault this project
+    # records across the receipts, the gate and the deck.
+    check("an UNMEASURABLE pair is neither, so it cannot be "
+          "counted as an overshoot",
+          _by[("lab_b", "age")]["departure"] is None)
+
+    # The co-parent is the child's OTHER parents: listing the pair
+    # parent itself would make every multi-parent child look like
+    # it has a co-parent of its own level.
+    check("the PAIR parent is not listed as its own co-parent",
+          "lab_a" not in _by[("lab_b", "lab_a")]["coparents"]
+          and "age" in _by[("lab_b", "lab_a")]["coparents"])
+
+    # IT ENCODES NO VERDICT, because the attempt to narrow the
+    # defect to an IRRELEVANT co-parent was refuted by its own
+    # control. A tool that had baked in the sharpened question
+    # would now be wrong.
+    _src = (Path(__file__).resolve().parent / "peek.py").read_text(
+        encoding="utf-8")
+    check("the view reports the importance and does NOT classify "
+          "on it - the sharpened question is not established",
+          "encodes no verdict" in _src.lower()
+          and "imp {:.3f}" in _src)
+
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

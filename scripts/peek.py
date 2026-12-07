@@ -20,6 +20,7 @@
     python scripts/peek.py RUNDIR dynamics
     python scripts/peek.py RUNDIR crosslag
     python scripts/peek.py RUNDIR curves
+    python scripts/peek.py RUNDIR coparent
 
 WHY THIS EXISTS. Seven diagnoses in a row were fetched with pasted
 python -c one-liners a hundred characters wide, on a terminal that
@@ -1391,6 +1392,114 @@ def sweep_view(run):
               .format(", ".join(rr) if rr else "(nothing)"))
 
 
+def coparent_rows(bp, fid):
+    """Every related pair, with the child's co-parents' LEVELS.
+
+    Pure, so the decision can be exercised on planted artifacts
+    rather than only on whatever a run happens to contain.
+    """
+    cols = bp.get("columns") or {}
+    kids = {}
+    imp = {}
+    for rel in (bp.get("relationships") or []):
+        ch = rel.get("child")
+        kids[ch] = list(rel.get("parents") or [])
+        ev = rel.get("evidence") or {}
+        if isinstance(ev.get("importance"), dict):
+            imp[ch] = dict(ev["importance"])
+    out = []
+    pairs = ((fid.get("relationships") or {}).get("pairs")) or []
+    for p in pairs:
+        ch, par = p.get("child"), p.get("parent")
+        src, gen = p.get("source"), p.get("generated")
+        if not measured(src) or not measured(gen):
+            dep = None
+        else:
+            dep = float(gen) - float(src)
+        # The co-parents are the child's OTHER published parents.
+        others = [x for x in (kids.get(ch) or []) if x != par]
+        pat = []
+        for x in others:
+            lvl = ((cols.get(x) or {}).get("level"))
+            if lvl == "patient":
+                pat.append((x, (imp.get(ch) or {}).get(x)))
+        out.append({
+            "child": ch, "parent": par, "source": src,
+            "generated": gen, "departure": dep,
+            "coparents": others,
+            "patient_level": pat,
+        })
+    return out
+
+
+def coparent_view(run):
+    """Which overshooting pairs have a PATIENT-LEVEL co-parent.
+
+    WHY THIS EXISTS. Blueprint surgery on a fixed frame at a fixed
+    seed showed a patient-level co-parent moving a visit-level
+    child's pair by +0.228 - `lab_b <- age, lab_a` against
+    `lab_b <- lab_a` - and the worst researcher-facing close miss
+    on the re-scored deliverable is an OVERSHOOT, which this
+    project treats as worse than a fade because an invented
+    correlation reads as a finding.
+
+    Whether the extract's misses have that SHAPE is a property of
+    artifacts already on disk, so it costs seconds where a paired
+    arm costs half an hour. This project has twice spent machine
+    time on an arm that could not reach what it was testing.
+
+    IT REPORTS THE FACTS AND ENCODES NO VERDICT. An attempt to
+    narrow the defect to an IRRELEVANT co-parent was refuted by its
+    own control, so the published IMPORTANCE is printed BESIDE the
+    level rather than used to classify: a reader can apply whatever
+    criterion the measurement later supports, and a tool that had
+    baked in the sharpened question would now be wrong.
+    """
+    bp = _load(run, "blueprint.json")
+    fid = _load(run, "fidelity.json")
+    rows = coparent_rows(bp, fid)
+    if not rows:
+        print("no related pairs in this run's fidelity record, so "
+              "there is nothing to ask - that is a statement about "
+              "the run rather than about the engine")
+        return
+    over = [r for r in rows
+            if r["departure"] is not None and r["departure"] > 0]
+    wpat = [r for r in over if r["patient_level"]]
+    print("{} related pair(s); {} OVERSHOOT; of those {} have a "
+          "PATIENT-LEVEL co-parent".format(
+              len(rows), len(over), len(wpat)))
+    nomeas = [r for r in rows if r["departure"] is None]
+    if nomeas:
+        print("  {} pair(s) NOT MEASURABLE on one side or both, so "
+              "they are neither overshoots nor fades - counting "
+              "them either way would move a denominator".format(
+                  len(nomeas)))
+    print()
+    print("  {:<46} {:>8} {:>8} {:>9}  {}".format(
+        "pair", "src", "gen", "depart", "patient-level co-parent(s)"))
+    for r in sorted(over, key=lambda r: -r["departure"])[:25]:
+        pats = ", ".join(
+            "{}{}".format(x, "" if i is None
+                          else " (imp {:.3f})".format(float(i)))
+            for x, i in r["patient_level"]) or "-"
+        print("  {:<46} {:>8} {:>8} {:>9}  {}".format(
+            "{} <- {}".format(r["child"], r["parent"])[:46],
+            "{:+.4f}".format(float(r["source"])),
+            "{:+.4f}".format(float(r["generated"])),
+            "{:+.4f}".format(r["departure"]), pats))
+    if len(over) > 25:
+        print("  ...and {} more overshoot(s), not shown - the "
+              "total above is {}".format(len(over) - 25, len(over)))
+    print()
+    print("A patient-level co-parent is the SHAPE the surgery "
+          "identified, not a diagnosis: the same construction reads "
+          "0.386 to 0.453 on eight seeds and jumps to 0.648 and "
+          "0.661 on two, so a single run cannot tell the shape "
+          "causing a miss from a draw that would have missed "
+          "anyway. Two seeds of the extract is what separates them.")
+
+
 def rerank_view(run):
     """Which columns `--presence-rerank` would actually touch.
 
@@ -1577,6 +1686,8 @@ def main():
         curves_view(run)
     elif what == "rerank":
         rerank_view(run)
+    elif what == "coparent":
+        coparent_view(run)
     elif what == "copymodel":
         copymodel_view(run)
     elif what == "sweep":
