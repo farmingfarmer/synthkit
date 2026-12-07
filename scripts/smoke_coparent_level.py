@@ -258,6 +258,46 @@ def main():
           "encodes no verdict" in _src.lower()
           and "imp {:.3f}" in _src)
 
+    # ---- THE CONTROL ARM, WHICH THE REAL EXTRACT DEMANDED ----
+    #
+    # The first version of the view printed the overshoot share
+    # with no fade arm beside it, and on the real extract that
+    # would have let a reader draw the wrong conclusion: 16 of 66
+    # overshoots carry a patient-level co-parent, which reads as a
+    # finding until you see that 33 of 150 FADES carry one too.
+    # Two and a bit points of separation against a twenty-point
+    # bar. This project records the same fault in the curve census,
+    # where one control arm refuted a caveat that sounded rigorous.
+    #
+    # PURE, because the whole content of that section is the branch
+    # it chose, and this file records three reader-facing branches
+    # whose mutation broke no check.
+    _pts, _v = _pk.separates(66, 16, 150, 33)
+    check("the REAL EXTRACT's own reading does NOT separate - 16 of "
+          "66 overshoots against 33 of 150 fades, {:.2f} points, "
+          "which is the measurement that stopped this becoming a "
+          "diagnosis".format(_pts),
+          _v == "DOES NOT SEPARATE" and abs(_pts - 2.24) < 0.01)
+
+    check("a shape that genuinely separates is called so, or the "
+          "verdict could never be positive and the section would "
+          "be decoration",
+          _pk.separates(66, 40, 150, 5)[1] == "SEPARATES")
+
+    # An absent control is NOT a clean reading - the same branch the
+    # linkage verdict already draws, and the reason a zero there
+    # must not be read as safety.
+    check("an EMPTY control arm is its own answer rather than a "
+          "verdict - a share with nothing to compare against is "
+          "not evidence in either direction",
+          _pk.separates(66, 16, 0, 0) == (None, "NO CONTROL")
+          and _pk.separates(0, 0, 150, 33)[1] == "NO CONTROL")
+
+    check("the bar is the twenty points the curve census already "
+          "uses, so two halves cannot come to disagree about what "
+          "separating means",
+          abs(_pk.SEPARATES_PTS - 20.0) < 1e-9)
+
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

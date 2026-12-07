@@ -1392,6 +1392,32 @@ def sweep_view(run):
               .format(", ".join(rr) if rr else "(nothing)"))
 
 
+# TWENTY POINTS OF SHARE, which is the bar the curve census
+# already applies and for the same measured reason: 40% against 0%
+# on one side of it and 60% against 57% on the other. A mechanism
+# only counts if it SEPARATES.
+SEPARATES_PTS = 20.0
+
+
+def separates(n_over, n_over_flag, n_fade, n_fade_flag):
+    """(points, verdict) for a shape's share in two arms.
+
+    PURE, because the whole content of that section is the branch
+    it chose - and this project records three separate cases of a
+    reader-facing branch whose mutation broke no check, because the
+    property was asserted beside the decision rather than as it.
+
+    An EMPTY arm returns None rather than a verdict: an absent
+    control is not a clean reading, which is the same distinction
+    the linkage verdict already draws.
+    """
+    if not n_over or not n_fade:
+        return (None, "NO CONTROL")
+    pts = ((n_over_flag / n_over) - (n_fade_flag / n_fade)) * 100.0
+    return (pts, "SEPARATES" if abs(pts) >= SEPARATES_PTS
+            else "DOES NOT SEPARATE")
+
+
 def coparent_rows(bp, fid):
     """Every related pair, with the child's co-parents' LEVELS.
 
@@ -1465,10 +1491,46 @@ def coparent_view(run):
         return
     over = [r for r in rows
             if r["departure"] is not None and r["departure"] > 0]
+    fade = [r for r in rows
+            if r["departure"] is not None and r["departure"] < 0]
     wpat = [r for r in over if r["patient_level"]]
-    print("{} related pair(s); {} OVERSHOOT; of those {} have a "
-          "PATIENT-LEVEL co-parent".format(
-              len(rows), len(over), len(wpat)))
+    fpat = [r for r in fade if r["patient_level"]]
+    # THE FADE ARM IS THE CONTROL, AND WITHOUT IT THIS SECTION SAYS
+    # NOTHING.
+    #
+    # "16 of 66 overshoots have a patient-level co-parent" reads as
+    # a finding. Beside "33 of 150 fades do too" it reads as
+    # nothing - which is what the real extract turned out to say.
+    # This project records the same fault in the curve census,
+    # where a caveat that sounded rigorous was refuted by one
+    # control arm, and its rule is that a flag as common among the
+    # survivors explains nothing and that counting it is worse than
+    # counting nothing, because it retires a question still open.
+    pts, verdict = separates(len(over), len(wpat),
+                             len(fade), len(fpat))
+    print("{} recorded pair(s)".format(len(rows)))
+    print("  OVERSHOOT {:4d}   with a patient-level co-parent "
+          "{:4d}{}".format(
+              len(over), len(wpat),
+              "" if not over else
+              "   {:.1%}".format(len(wpat) / len(over))))
+    print("  FADE      {:4d}   with a patient-level co-parent "
+          "{:4d}{}   <- THE CONTROL".format(
+              len(fade), len(fpat),
+              "" if not fade else
+              "   {:.1%}".format(len(fpat) / len(fade))))
+    if pts is None:
+        print("  NO CONTROL - one arm is empty, so the shape cannot "
+              "be compared at all, and an absent control is not a "
+              "clean reading")
+    elif verdict == "SEPARATES":
+        print("  the shape SEPARATES by {:.1f} points against a "
+              "bar of {:.0f}".format(pts, SEPARATES_PTS))
+    else:
+        print("  the shape DOES NOT SEPARATE: {:.1f} points against "
+              "a bar of {:.0f}. It is about as common among the "
+              "FADES, so it does not explain an overshoot however "
+              "many overshoots carry it".format(pts, SEPARATES_PTS))
     nomeas = [r for r in rows if r["departure"] is None]
     if nomeas:
         print("  {} pair(s) NOT MEASURABLE on one side or both, so "

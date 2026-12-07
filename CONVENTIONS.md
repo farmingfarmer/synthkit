@@ -3,6 +3,89 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE SURFACE TRACE RAN ON THE REAL EXTRACT, AND NO PASS COSTS A
+  SINGLE SURFACE (2026-12-07, run_vr_off, seed 11).** Every figure
+  read back SPELLED by the machine, because the digits channel off
+  that screen is not trustworthy:
+      surfaces traced                64
+        CARRIED                      34
+        DROPPED                       8
+        NEVER-APPLIED                22
+      the three add to               64   balances
+      curves traced                 278
+  **278 reproduces this run's own recorded curve census exactly**,
+  which is what makes the surface number readable rather than
+  floating - an instrument that did not reproduce its baseline is
+  measuring something else.
+- **ALL EIGHT DROPPED SURFACES ARE AT after-masks, AND ALL EIGHT
+  ARE THE PROBE'S OWN SAMPLE COLLAPSING.** `DROPPED 8,
+  COLLAPSED 8` - rows going 57,684 down to 421, 446, 3,141 and
+  6,484 on the four that rendered. `_surface_delta` returns ZERO
+  where either parent is absent, so masking a sparse parent
+  re-measures the surface on the parent's surviving rows and the
+  child never moved. This file already records the identical
+  result for CURVES - "all four own-column after-masks losses are
+  the ruler shrinking" - and the surfaces say it more strongly at
+  eight of eight. **A pass-hunt for surfaces is therefore pointless
+  on this extract**: every one of the thirty losses is either
+  inside the DRAW (22) or the instrument re-measuring (8).
+- **AND ON THE COLUMNS A RESEARCHER RECEIVES THE ACTIONABLE SET IS
+  ONE SURFACE.** Of 64 traced, 57 are scaffolding - the same
+  dominance this file records for the curves (230 of 278), the
+  claims (64 of 88) and the older surface reading (44 of 50). The
+  seven own-column surfaces decompose, confirmed rather than
+  inferred:
+      own-column surfaces             7
+        CARRIED                       3
+        DROPPED (all sample collapses) 3
+        NEVER-APPLIED                 1
+  **Exactly ONE researcher-facing surface is genuinely lost, and it
+  is lost inside the draw.** That is a far smaller and better-aimed
+  statement than `interaction surfaces 16/57 FAIL`, and it points
+  at `_apply_numeric` rather than at any pass.
+- **AND THE DELIVERABLE COULD NOT BE TRACED AT ALL, WHICH IS THE
+  GUARD WORKING.** `curve_trace.py` on `run_deliverable_rescored`
+  refused: *"provenance.json records no seed, so this run cannot be
+  reproduced - absent is not zero, and a guessed seed would trace a
+  different draw"*. The re-scored directory inherits
+  `run_deliverable`'s provenance, which predates seed recording -
+  this file already names that as the limit on every comparison
+  against it. `run_vr_off` records seed 11 and its curve census is
+  on record, which is why it is the right target.
+
+- **THE PATIENT-LEVEL CO-PARENT SHAPE DOES NOT SEPARATE ON THE REAL
+  EXTRACT, AND ITS OWN CONTROL IS WHAT SAID SO (2026-12-07,
+  run_deliverable_rescored).** `peek coparent`, every figure
+  spelled:
+      recorded pairs                218
+      OVERSHOOT                      66
+        with a patient-level co-parent 16   24.2%
+      FADE                          150
+        with a patient-level co-parent 33   22.0%
+  **Two and a bit points of separation against this file's own
+  twenty-point bar.** So having a patient-level co-parent does not
+  distinguish an overshooting pair from a fading one, and the
+  blueprint read the sprint item asked for has now been done and
+  comes back negative.
+- **WHICH IS A CLEAN NEGATIVE RATHER THAN A FAILURE, AND IT
+  NARROWS THE CLAIM PROPERLY.** The fixture surgery still stands:
+  one frame, one seed, only the blueprint edited, +0.228 against
+  -0.012. What that establishes is that the mechanism CAN produce
+  an overshoot in a controlled frame. What the extract adds is that
+  it does not PREDICT which pairs overshoot - and this file's own
+  rule is that a flag as common among the survivors explains
+  nothing, and that counting it is worse than counting nothing
+  because it retires a question that is still open.
+- **AND MY OWN VIEW WOULD HAVE LET A READER DRAW THE WRONG
+  CONCLUSION, because it printed the overshoot share with no fade
+  beside it.** "16 of 66 overshoots have a patient-level
+  co-parent" reads as a finding; 16/66 against 33/150 reads as
+  nothing. That is the reading-on-the-failures-alone fault this
+  file records for the curve census, where one control refuted a
+  caveat that sounded rigorous. The fade arm and the twenty-point
+  separation rule are in the view now, so the number cannot be
+  quoted without its control.
+
 - **THE TRACER FOLLOWS A TWO-FACTOR SURFACE NOW, AND THE DANGEROUS
   PART WAS THE READER RATHER THAN THE PROBE (2026-12-07).**
   `interaction surfaces` is the criterion with the widest gap left
