@@ -13,6 +13,57 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   pass where it fell - and a surface is a different object that
   nobody had asked the same question of. The probe is eight lines
   using `surface_pair` and `_surface_delta`, both the engine's own.
+- **AND A TOKEN-INDICATOR CHILD IS CARRIED LATE, WHICH REFINES A
+  CLAIM ON THIS FILE RATHER THAN CONFIRMING IT (2026-12-07).** This
+  file records that "a published surface whose child is an
+  indicator therefore cannot be applied by the engine AT ALL",
+  which was the obvious account of the deliverable's surface gap -
+  44 of 50 on the older reading. Built as a known-loss fixture and
+  measured instead of assumed, on a set column where one token's
+  presence is a PURE interaction of two numerics:
+      stage            drugs__has__ceftriaxone <- pa x pb
+      after-draw                     0.0820
+      after-sweeps                   0.5546   <- carried HERE
+      every later pass               0.5546
+  **Near zero at the draw and strongly positive at the end.** The
+  claim is true of `_apply_numeric` - an indicator is DERIVED from
+  the drawn set, so `if c in derived and derived[c] in out:
+  continue` fires before the relationship path - and FALSE of the
+  engine, because `_informative_sets` rearranges which row holds
+  which set and lands the token where the parents say. The trace
+  reports CARRIED and NAMES after-sweeps, which is the existing
+  carried-late distinction working on a new object.
+- **SO THE DELIVERABLE'S THIRTY MISSING SURFACES ARE NOT ACCOUNTED
+  FOR BY THE INDICATOR SHAPE, and the real trace is worth more
+  rather than less.** This file already noted that 9 of 44
+  indicator surfaces DID track and that "whether the set
+  rearrangement lands them or they pass by chance is unmeasured" -
+  it is measured now, at 0.08 to 0.55 on one fixture, and it is the
+  rearrangement. What that removes is the ready-made explanation
+  for the gap; the run on the machine that holds the data is what
+  replaces it.
+- **AND THE SURFACES NOW CARRY THE SAME PUBLICATION IDENTITY THE
+  CURVES DO.** `published == traced + not-a-parent + absent +
+  thin`, printed with a negative residual called out in words. A
+  surface published and never probed was invisible, which is an
+  unstated denominator - and this project has printed a NEGATIVE
+  residual on a real run from exactly that shape. NOT-A-PARENT is
+  its own term rather than "thin", because generation cannot apply
+  a surface whose pair member was trimmed out of the parents and
+  counting it as thin would blame the instrument for a contract the
+  engine cannot honour; it is asserted on a PLANTED blueprint,
+  since the fixture publishes no trimmed surface. Folding it into
+  thin turns SIX checks red.
+- **AND MY CHECK CRASHED THE SUITE RATHER THAN FAILING IT, in the
+  session where I wrote that trap down twice.** `surface_census(bp,
+  len(surfaces), ...)` referenced a name local to the READER, so
+  the suite raised NameError after 23 passing checks and emitted no
+  `FAIL:` line - indistinguishable from a check that cannot fail.
+  The count comes from the reader's own record now, so the suite
+  does not classify surfaces a second time, and every census
+  reference uses `.get` so a mutation that removes a key gives a
+  red check instead of a traceback.
+
 - **THE READER WOULD HAVE COUNTED EVERY SURFACE AS A CURVE, WHICH
   MOVES EVERY RECORDED FIGURE AT ONCE.** `curve_trace.py` keys on
   `key.partition(" <- ")`, so `"y <- pa x pb"` hands `"pa x pb"`

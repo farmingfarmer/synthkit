@@ -336,6 +336,48 @@ def impossible_residual(pc):
     return bool(pc.get("thin_or_flat", 0) < 0)
 
 
+def surface_census(bp, traced, available):
+    """published == traced + not-a-parent + absent + thin, as an
+    identity a reader can check - the same rule `publish_census`
+    holds for curves.
+
+    WHY IT HAS TO EXIST. `interaction surfaces` is the criterion
+    with the widest gap left on the deliverable, and a trace that
+    reports only the surfaces it REACHED cannot say where the rest
+    went: a surface published and never probed is invisible, which
+    is how a report comes to carry an unstated denominator. This
+    project has printed a NEGATIVE residual on a real run by not
+    holding an identity of exactly this shape.
+
+    NOT-A-PARENT IS THE NAMED SUSPECT, AND IT IS A KIND RATHER THAN
+    A GAP. `_apply_numeric` applies a surface only when both pair
+    members are among the child's parents, so a pair member trimmed
+    to order the graph leaves a surface that generation cannot
+    apply at all - the engine's own `surface_pair` returns None and
+    the probe therefore never sees it. Counting that as "thin"
+    would blame the instrument for a contract the engine cannot
+    honour. (Measured ZERO on the real extract once, which is why
+    it is reported rather than assumed.)
+    """
+    pub = notpar = absent = 0
+    for rel in (bp.get("relationships") or []):
+        ch = rel.get("child")
+        it = ((rel.get("evidence") or {}).get("interaction")) or {}
+        pair = list(it.get("pair") or [])
+        if not it.get("grid_a") or len(pair) != 2:
+            continue
+        pub += 1
+        if ch not in available or any(x not in available
+                                      for x in pair):
+            absent += 1
+        elif not surface_pair(rel, available):
+            notpar += 1
+    thin = pub - traced - notpar - absent
+    return {"published": pub, "traced": traced,
+            "not_a_parent": notpar, "absent_columns": absent,
+            "thin_or_flat": thin}
+
+
 def publish_census(bp, traced, available):
     """published == traced + presence_only + absent + thin, as an
     identity a reader can check.
@@ -738,6 +780,28 @@ def main():
               "object and generation applies it instead of the "
               "pair's individual curves".format(
                   len(surfaces), len(curves)))
+        sc = surface_census(bp, len(surfaces), set(frame.columns))
+        print("  the contract PUBLISHES          {:4d}".format(
+            sc["published"]))
+        print("    traced                        {:4d}".format(
+            sc["traced"]))
+        print("    a pair member is NOT A PARENT {:4d}   generation "
+              "cannot apply such a surface at all - the pair was "
+              "trimmed to order the graph".format(
+                  sc["not_a_parent"]))
+        print("    a column the frame lacks      {:4d}".format(
+            sc["absent_columns"]))
+        print("    too thin or flat to correlate {:4d}".format(
+            sc["thin_or_flat"]))
+        _st = (sc["traced"] + sc["not_a_parent"]
+               + sc["absent_columns"] + sc["thin_or_flat"])
+        print("  the four add to                 {:4d}   {}".format(
+            _st, "balances" if _st == sc["published"]
+            else "DOES NOT ADD UP - a term is double counted"))
+        if sc["thin_or_flat"] < 0:
+            print("  the residual is NEGATIVE, which is impossible: "
+                  "a surface has been counted in two buckets and "
+                  "the totals above cannot be read")
         for v in VERDICTS:
             got = [r for r in surfaces if r["verdict"] == v]
             if not got:

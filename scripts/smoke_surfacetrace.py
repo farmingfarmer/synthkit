@@ -312,6 +312,115 @@ check("a surface the output follows BACKWARDS is REVERSED, not "
       "merely lost - an inverted response reads as a finding",
       v3 == "REVERSED", "{}".format(v3))
 
+# ---------------------------------------------------------------
+print()
+print("-- a TOKEN-INDICATOR child is carried LATE, which refines a "
+      "recorded claim --")
+
+
+def _token_fixture(n_pat=400, n_vis=5, seed=11):
+    """One token's presence is a PURE interaction of two numerics.
+
+    An indicator is DERIVED from the set that was drawn, so
+    `generate` hits `if c in derived and derived[c] in out:
+    continue` before the relationship path and `_apply_numeric`
+    never draws it. This project recorded that as "a published
+    surface whose child is an indicator cannot be applied by the
+    engine AT ALL", which is true of `_apply_numeric` and false of
+    the engine - a later pass carries it, and the trace names which.
+
+    The size is SEARCHED, not chosen: 300x4 and 400x5 both reach
+    the shape and both carry, 400x5 with more margin at the end
+    (0.555 against 0.532).
+    """
+    rng = np.random.default_rng(seed)
+    n = n_pat * n_vis
+    pa = rng.normal(0, 1, n)
+    pb = rng.normal(0, 1, n)
+    sc = 3.0 * pa * pb + rng.normal(0, 1.0, n)
+    hot = sc > np.quantile(sc, 0.62)
+    base = ["aspirin", "heparin", "insulin", "warfarin"]
+    cells = []
+    for i in range(n):
+        k = 1 + int(rng.integers(0, 3))
+        t = list(rng.choice(base, size=k, replace=False))
+        if hot[i]:
+            t.append("ceftriaxone")
+        cells.append(";".join(sorted(t)))
+    return pd.DataFrame({
+        "person_id": np.repeat(np.arange(n_pat), n_vis),
+        "pa": pa, "pb": pb, "drugs": cells,
+        "z": rng.normal(0, 1, n)})
+
+
+tdf = _token_fixture()
+_, ttr = _trace(tdf, 400)
+tk = [(k, v) for k, v in ttr.items()
+      if " x " in k and "__has__" in k.split(" <- ")[0]]
+
+check("the fixture PUBLISHES a surface whose CHILD is a token "
+      "indicator - without one this arm asserts nothing",
+      len(tk) >= 1, "{} found".format(len(tk)))
+
+if tk:
+    tkey, ttraj = tk[0]
+    tdraw, tend = ttraj[0][1], ttraj[-1][1]
+    check("`_apply_numeric` does NOT draw it - the surface is near "
+          "zero at the draw, because an indicator is derived from "
+          "the set and the relationship path is never reached",
+          tdraw is not None and abs(tdraw) < 0.25,
+          "{} draw {}".format(tkey, tdraw))
+    check("and a LATER pass carries it anyway - so 'cannot be "
+          "applied by the engine at all' is true of "
+          "`_apply_numeric` and false of the engine",
+          tend is not None and tend > 0.40,
+          "end {}".format(tend))
+    tv, tstage, _ = ct.locate(ttraj)
+    check("the trace reports CARRIED and NAMES the pass that "
+          "brought it over the floor - which is the actionable "
+          "half: a surface that needed a later pass says how "
+          "load-bearing that pass is",
+          tv == "CARRIED" and tstage and tstage != ttraj[0][0],
+          "{} at {}".format(tv, tstage))
+
+# ---------------------------------------------------------------
+print()
+print("-- the surface publication identity --")
+
+# The same rule `publish_census` holds for curves. Without it a
+# surface published and never probed is invisible, which is how a
+# report comes to carry an unstated denominator - and this project
+# has printed a NEGATIVE residual on a real run from exactly this.
+sc_ = ct.surface_census(bp, nsur, set(df.columns))
+tot_ = sum(sc_.get(k) or 0 for k in
+           ("traced", "not_a_parent", "absent_columns",
+            "thin_or_flat"))
+check("published == traced + not-a-parent + absent + thin, held as "
+      "an identity a reader can check",
+      tot_ == sc_.get("published")
+      and (sc_.get("thin_or_flat") or 0) >= 0,
+      "{} == {}".format(sc_.get("published"), tot_))
+
+check("a pair member that is NOT A PARENT is its own term, not "
+      "'thin' - generation cannot apply such a surface at all, so "
+      "counting it as thin would blame the instrument",
+      "not_a_parent" in sc_, "{}".format(sc_))
+
+# PLANTED, because the fixture publishes no trimmed surface: the
+# term has to be shown to be reachable or it is a category that
+# can never fire.
+_planted = {"relationships": [{
+    "child": "y", "parents": ["pa"],
+    "evidence": {"interaction": {
+        "pair": ["pa", "pb"], "grid_a": [0, 1], "grid_b": [0, 1],
+        "response": [[0, 1], [1, 0]]}}}]}
+_ps = ct.surface_census(_planted, 0, {"y", "pa", "pb"})
+check("and the term FIRES on a surface whose pair member was "
+      "trimmed out of the parents",
+      _ps.get("not_a_parent") == 1
+      and _ps.get("thin_or_flat") == 0,
+      "{}".format(_ps))
+
 print()
 if FAIL:
     print("{} of {} checks failed.".format(FAIL, N))
