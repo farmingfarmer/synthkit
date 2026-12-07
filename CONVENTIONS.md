@@ -351,12 +351,33 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
       span_days.persistence                 NO-OP
       span_days<-procedure_count.strength   NO-OP (reverse edge live)
       4 of 9 move what they name and nothing else
-- **ONE RECORDED LEAK WAS NOISE AND IS NOW CLEAN, WHICH IS THE
-  SPRINT'S OWN PREDICTION CONFIRMED.** `missing_clustering` was
-  recorded LEAKING its own column's persistence at +0.13; with the
-  floor measured it reads CLEAN. The deck's claim that "one of the
-  three apparent leaks is already shown to be random variation"
-  holds.
+- **CORRECTION, 2026-12-07: I WROTE THAT THIS CONFIRMED THE
+  SPRINT'S PREDICTION AND IT DOES NOT, BECAUSE THE TWO RUNS ARE
+  NOT A PAIR.** `missing_clustering` was recorded LEAKING its own
+  column's persistence at +0.13 and reads CLEAN here, which is a
+  real difference - but the recorded run does not say WHICH
+  BLUEPRINT it used, and mine is `run_vr_off` with three noise
+  seeds. A comparison whose two sides may be different blueprints
+  at different floor samples is not a comparison, which is the
+  fault this file records for a cross-build control arm and for
+  quoting a moved denominator. What IS established is the reading
+  itself, on run_vr_off: four of nine clean, and three leaks that
+  are not the three on record.
+- **AND THE DECK'S OWN SENTENCE WAS LOOSER THAN THE RECORD IT CAME
+  FROM.** It said "one of the three apparent leaks is already
+  shown to be random variation". The record says something
+  narrower: a SECOND COLUMN that `visits_scale` appeared to move
+  was measured as seed noise at floor +0.17 - not one of the three
+  leaks. So the deck rounded a caveat about one column up into a
+  caveat about one leak, and I then read my own measurement as
+  confirming it. Neither reading is supported.
+- **AND THE COLUMN THAT WAS MEASURED AS NOISE NOW READS FAR ABOVE
+  ITS OWN FLOOR, which is the part worth chasing.**
+  `procedure_count.spread` was the second column dismissed at
+  floor +0.17; here BOTH sample-changing dials move it, by +0.74
+  and +0.51. Either the floor differs at three seeds, or the
+  blueprint differs, or it was never noise. Unresolved, and named
+  as unresolved rather than taken either way.
 - **BUT THE SURVIVORS ARE BIGGER THAN THE RECORD SAYS, AND ON A
   DIFFERENT COLUMN.** `patients.count` was recorded moving
   `age_at_visit.persistence` by +0.10 and a pair by +0.16; it
