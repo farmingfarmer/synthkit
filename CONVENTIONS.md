@@ -33,6 +33,25 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   which set and lands the token where the parents say. The trace
   reports CARRIED and NAMES after-sweeps, which is the existing
   carried-late distinction working on a new object.
+- **AND THE GATE'S OWN CRITERION AGREES, WHICH IS WHAT MAKES THIS A
+  FINDING RATHER THAN MY PROBE'S OPINION.** The tracer reads a rank
+  correlation of the surface's own DELTA against the child;
+  `measure_surfaces` reads the largest cell-wise difference over a
+  3x3 conditional-mean grid in units of the child's source spread.
+  Different quantities, so agreement is evidence. Measured on the
+  same fixture, prepared the way `compare` prepares - through
+  `blueprint_vocab`, because a diagnostic that re-derives the token
+  indicators under the module's own cap is measuring a different
+  frame, which this project has already paid for:
+      pa <- drugs__has__ceftriaxone x pb    gap 0.2322  TRACKS
+      pb <- drugs__has__ceftriaxone x pa    gap 0.3366  TRACKS
+      drugs__has__ceftriaxone <- pa x pb    gap 0.3075  TRACKS
+      compared 3   tracked 3
+  **The criterion itself grades the token-indicator-child surface
+  as tracked.** Said with its margin: 0.3075 against a 0.35 bar is
+  four hundredths of room, so a different draw could flip that one
+  cell - what is established is that such a surface CAN be carried
+  and graded, not that it comfortably is.
 - **SO THE DELIVERABLE'S THIRTY MISSING SURFACES ARE NOT ACCOUNTED
   FOR BY THE INDICATOR SHAPE, and the real trace is worth more
   rather than less.** This file already noted that 9 of 44
