@@ -233,6 +233,16 @@ check("the report names the surfaces APART, with their own total",
       "two-factor SURFACES" in out and "counted APART" in out,
       "")
 
+# The identity is a pure function and is asserted as one below -
+# but a reader only ever sees what PRINTS, and a missing print
+# means the total nobody can check against is back.
+check("the printed report carries the surface publication "
+      "identity and says whether it balances",
+      "the contract PUBLISHES" in out
+      and "NOT A PARENT" in out
+      and ("balances" in out or "DOES NOT ADD UP" in out),
+      "")
+
 check("a surface row carries NO single parent name - a pair has "
       "no one parent, and a name there is a column that does not "
       "exist",

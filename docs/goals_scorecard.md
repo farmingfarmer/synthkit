@@ -653,6 +653,34 @@ exactly what they were.
   repaired by swapping, dates rendered after arithmetic.
 
 **What remains**
+- **THE INSTRUMENT FOR THE SURFACE GAP EXISTS NOW AND THE
+  MEASUREMENT DOES NOT — the percentage is deliberately unmoved
+  (2026-12-07).** `interaction surfaces` reads 23 of 53 on the
+  re-scored deliverable, and until now nothing said WHERE the other
+  thirty go. The trace follows a published two-factor surface at
+  the same eleven pass boundaries as a curve, through the engine's
+  own `surface_pair` and `_surface_delta`, and carries the
+  publication identity `published == traced + not-a-parent +
+  absent + thin` so a surface published and never probed cannot be
+  invisible. On a pure-interaction fixture three surfaces read 0.73
+  at the draw and **0.92 at the end**, while the pair's individual
+  curves read under 0.11 and are correctly reported not-a-loss.
+  **A tool built is not an answer measured**, and the run that
+  answers it is one `curve_trace.py` invocation against a run
+  directory on the machine that holds the data — queued, because
+  that console has been held by another window all session.
+- **AND THE READY-MADE EXPLANATION FOR THE GAP IS REFUTED, WHICH
+  IS WHY THE RUN IS WORTH MORE RATHER THAN LESS.** The account on
+  file was that a surface whose child is a token indicator cannot
+  be applied by the engine at all. Measured on a fixture built as a
+  known loss: `drugs__has__ceftriaxone <- pa x pb` reads **0.082 at
+  the draw and 0.555 at the end, carried at after-sweeps**. True of
+  `_apply_numeric` — an indicator is derived from the drawn set, so
+  the relationship path is never reached — and false of the engine,
+  because the set rearrangement lands the token where the parents
+  say. So the thirty are not accounted for, and the trace is the
+  only thing that can name them.
+
 - **THE ABSOLUTE STOP CLEARS ON THE REAL EXTRACT WITH NO REPAIR,
   AND SURFACES GO FROM NONE (2026-11-08 night).** Two runs on
   `phase2_800\tidy_visits.csv` (55,428 rows, confirmed by a count
