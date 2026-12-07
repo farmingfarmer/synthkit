@@ -88,8 +88,9 @@ TERMS: Dict[str, Dict[str, str]] = {
  "exactly which key row each released value came "
  "from.<br><br>It works because every distortion is a "
  "<i>rearrangement</i>: values move between rows and are never "
- "invented or altered, so the released column holds the same "
- "multiset the key did and the change is exactly undoable. That "
+ "invented or altered, so the released column holds exactly the "
+ "same values as the key, just on different rows. That makes the "
+ "change exactly undoable. That "
  "is the sentence for a governance conversation - the released "
  "file is a faithful rearrangement, not damaged "
  "data.<br><br>What it does NOT do is un-distort a row-level "
@@ -112,6 +113,37 @@ TERMS: Dict[str, Dict[str, str]] = {
  "verdict is a fraction of what a verbatim republish achieves on "
  "the same cohort, so it calibrates itself."},
 
+"dynamics-tracked": {"title": "How a patient changes over time",
+ "body": "<b>Most checks on this page look at one visit at a "
+ "time.</b> This one follows a patient across their visits."
+ "<p>Somebody with high blood pressure at one visit usually has "
+ "high blood pressure at the next. That carrying-over is real, "
+ "and a file can get every single-visit number right and still "
+ "lose it &mdash; the visits end up in no particular order, so "
+ "each one reads like a different person.</p>"
+ "<p>This is the only line here that would notice.</p>"},
+
+"set-empty-rate": {"title": "How often a list is empty",
+ "body": "<b>Some visits record no drugs at all, and that is a "
+ "fact about the visit rather than a gap in the data.</b>"
+ "<p>So we count how often the real list is empty, and check "
+ "the synthetic file is empty about as often. A file that "
+ "invents a drug for every visit that had none would look "
+ "busier than the clinic was.</p>"
+ "<p>The check on which codes appear cannot see this: it only "
+ "looks at the visits that have something.</p>"},
+
+"spread": {"title": "How much a field normally varies",
+ "body": "<b>A gap of three means nothing until you know what "
+ "three is for that field.</b>"
+ "<p>Three days on a length of stay is a lot. Three on a blood "
+ "pressure is nothing. So gaps on this page are given in units "
+ "of how much that field normally moves about &mdash; its usual "
+ "spread &mdash; which makes a gap on one field comparable to a "
+ "gap on another.</p>"
+ "<p>Statisticians call that unit a standard deviation. It is "
+ "the same thing.</p>"},
+
 "k-rule": {"title": "The ten-patient rule",
  "body": "<b>Nothing is published unless at least ten different "
  "people stand behind it.</b> That is the whole rule, and it is "
@@ -130,9 +162,9 @@ TERMS: Dict[str, Dict[str, str]] = {
  "<p><b>What it costs.</b> Almost all of the cost lands on rare "
  "codes rather than on the overall shape. On the 800-patient "
  "cohort about one diagnosis code in ten can be published, and "
- "about one procedure code in twenty &mdash; while across the "
- "numeric fields the rule still leaves 89% of the natural spread "
- "available. Common clinical pictures come through well; "
+ "about one procedure code in twenty. Across the numeric fields "
+ "the rule still leaves 89% of the natural range available. "
+ "Common clinical pictures come through well; "
  "rare-condition work does not, and no setting fixes that.</p>"},
 
 "patients-not-rows": {"title": "Patients, not rows",
@@ -151,10 +183,10 @@ TERMS: Dict[str, Dict[str, str]] = {
  "the generator failing. If three patients out of four hundred "
  "hold the extreme values, those values cannot be published, so "
  "the spread legitimately shrinks.<br><br>The reports say so "
- "explicitly - they print what share of the column's magnitude "
- "sits beyond the published bound - because someone once spent "
- "a day hunting a sampler bug that was this rule doing its "
- "job."},
+ "explicitly. They print how much of the field's range sits "
+ "beyond the published limit, so the shortfall can be read as "
+ "the rule rather than a defect. Somebody once spent a day "
+ "hunting a bug that was this rule doing its job."},
 
 "rules-engine": {"title": "The rules engine",
  "body": "The original generator. It studies the real data, "
@@ -176,11 +208,11 @@ TERMS: Dict[str, Dict[str, str]] = {
  "records by sampling that squeezed space. Step by step: "
  "[[how-it-learns]], then [[how-it-generates]].<br><br>Because it "
  "learns the data's shape rather than a list of rules, it "
- "carries structure the [[rules-engine]] loses: on the real "
- "extract it keeps direction on 97% of relationships against "
- "92.6%, shows 3 [[backwards]] relationships against 11, and "
- "carries all eight mined [[combination-effect]]s where the "
- "rules engine reads zero.<br><br>The trade is that it learns "
+ "carries structure the [[rules-engine]] loses. On the real "
+ "extract it kept direction on 97% of relationships against "
+ "92.6%. It showed 3 [[backwards]] relationships against 11. "
+ "And it carried all eight mined [[combination-effect]]s where "
+ "the rules engine read zero.<br><br>The trade is that it learns "
  "from the <i>records</i>, so it needs defending: see "
  "[[denoising]], [[k-aware-blur]] and [[membership-attack]]. It "
  "also needed [[patient-structure]] built into it."},
@@ -215,11 +247,12 @@ TERMS: Dict[str, Dict[str, str]] = {
  "few dozen, back out to 425. Those few dozen numbers are the "
  "[[latent-space]], and everything the network wants to say "
  "about a record has to fit through them.<br><br>That is a "
- "constraint, not an inconvenience. There is not enough room to "
- "store a copy of any individual record, so the cheapest way to "
- "get records back out is to learn the structure they share - "
- "which is exactly the thing we want to keep and not the thing "
- "we must not copy. The width is set from the data's own width "
+ "constraint, not an inconvenience. There is not enough room in "
+ "there to store a copy of any one record. So the cheapest way "
+ "to get records back out is to learn what they have in common. "
+ "That shared structure is exactly what we want to keep, and it "
+ "is not the thing we must not copy. The width is set from the "
+ "data's own width "
  "and bounded, because an 8-wide bottleneck on a 77-column "
  "frame was measured reconstructing only 61% of the "
  "relationships.<br><br>It is not the only defense. See "
@@ -231,14 +264,16 @@ TERMS: Dict[str, Dict[str, str]] = {
  "of real records.<br><br>After training, every training record "
  "is pushed as far as the [[the-bottleneck]] and the cloud of "
  "points that lands there is described by a statistical model - "
- "a mixture of gaussian blobs. To invent a record, a NEW point "
- "is drawn from that model, somewhere the real points tend to "
- "be but almost certainly not on top of any of them, and pushed "
- "through the second half of the network to expand back into a "
- "full record.<br><br>Patients are built the same way, one "
- "level up: a point is drawn for the PERSON, then each of their "
- "visits is that point plus a drawn deviation, so every visit "
- "of a generated patient shares a who. Identities are invented "
+ "a mixture of gaussian blobs. To invent a record we draw a NEW "
+ "point from that model. It lands somewhere the real points tend "
+ "to be, but almost certainly not on top of any one of them. "
+ "That point is then pushed through the second half of the "
+ "network, which expands it back into a full record."
+ "<br><br>Patients are built the same way, one "
+ "level up. A point is drawn for the PERSON. Each of their "
+ "visits is then that point plus a small drawn difference, so "
+ "every visit of a generated patient belongs to the same "
+ "someone. Identities are invented "
  "(S000001 upward), never a real person's. See "
  "[[patient-structure]].<br><br>Before a drawn point is used it "
  "is checked: if it lands where fewer than k real patients "
@@ -248,11 +283,12 @@ TERMS: Dict[str, Dict[str, str]] = {
 
 "k-before-training": {"title": "k applied before training",
  "body": "The order matters more than the rule.<br><br>The "
- "[[k-rule]] is applied to the data BEFORE the network sees it: "
- "numbers clipped to the k-anonymous bound (the mean of the k "
- "most extreme patients' own extremes, never one person's "
- "value), and any category level held by fewer than k patients "
- "folded away. A network cannot leak an extreme it was never "
+ "[[k-rule]] is applied to the data BEFORE the network sees it. "
+ "Numbers are pulled in to a published limit, which is the "
+ "average of the ten most extreme patients rather than any one "
+ "person's reading. And any category held by fewer than ten "
+ "patients is folded away. A network cannot leak an extreme it "
+ "was never "
  "shown.<br><br>Be clear about what this does and does not buy. "
  "It narrows what CAN be learned; it does not by itself prevent "
  "memorization, which happens at the record level. That is why "
@@ -270,16 +306,17 @@ TERMS: Dict[str, Dict[str, str]] = {
  "and rebuilt, and the errors are compared.<br><br>A network "
  "that learned the SHAPE of the data rebuilds a stranger about "
  "as well as a member, so the ratio sits near 1.0. A network "
- "that memorized rebuilds its own rows far better and the ratio "
- "climbs - and that is the same signal a membership adversary "
- "reads, which is why this is a privacy measure and not only a "
- "quality one.<br><br>It has a [[positive-control]], because a "
+ "that memorized rebuilds its own rows far better, and then the "
+ "ratio climbs. That is the same signal an attacker would read, "
+ "which is why this is a privacy measure and not only a quality "
+ "one.<br><br>It has a [[positive-control]], because a "
  "number that cannot go bad proves nothing. Measured on a frame "
- "built with NOTHING to learn - every value pure noise, so any "
- "low training error IS memorization - an undefended "
- "wide-bottleneck network reads <b>9.7</b> while the shipping "
- "configuration reads <b>1.8</b>, because it cannot memorize "
- "even when memorizing is the only way to do well. On ordinary "
+ "built with NOTHING to learn. Every value in it is pure noise, "
+ "so there is no structure to find and any low training error "
+ "has to BE memorizing. An undefended wide network reads "
+ "<b>9.7</b> there. The one we ship reads <b>1.8</b>, because it "
+ "cannot memorize even when memorizing is the only way to do "
+ "well. On ordinary "
  "structured data it reads <b>1.16</b>, and <b>1.44</b> with "
  "[[denoising]] switched off.<br><br>It is REPORTED, not gated: "
  "see [[the-gate]] for what does gate."},
@@ -295,12 +332,12 @@ TERMS: Dict[str, Dict[str, str]] = {
  "nearly every row collapsed onto one meaningless value.<br><br>"
  "So a set is modeled as its SIZE plus one indicator per "
  "token that clears the [[k-rule]], and generation draws a size "
- "and then that many tokens. Two consequences a reader should "
- "know: generated sets are visibly SHORTER than real ones "
- "because the rare tokens cannot be published, and an empty set "
- "means the visit genuinely held nothing - which is different "
- "from a visit whose contents were all too rare to publish, and "
- "the two are reported apart."},
+ "and then that many tokens. Two things follow that are worth "
+ "knowing. Synthetic lists are visibly SHORTER than real ones, "
+ "because the rare codes cannot be published at all. And an "
+ "empty list means the visit genuinely held nothing. That is a "
+ "different thing from a visit whose contents were all too rare "
+ "to publish, and the two are reported apart."},
 
 "latent-space": {"title": "The latent space",
  "body": "The handful of numbers the [[neural-engine]] squeezes "
@@ -319,9 +356,10 @@ TERMS: Dict[str, Dict[str, str]] = {
  "however good each row looks.<br><br>The [[neural-engine]] "
  "originally did exactly that. Now each record's "
  "[[latent-space]] code splits into the <b>patient's centre</b> "
- "and that <b>visit's deviation</b> from it: a synthetic patient "
- "draws one centre, gets a [[k-rule]]-screened number of visits, "
- "and all their visits are placed around that centre. Measured "
+ "and how far that <b>one visit sits from it</b>. A synthetic "
+ "patient draws one centre. They are given a number of visits, "
+ "screened by the [[k-rule]]. All of those visits are then "
+ "placed around that one centre. Measured "
  "by [[between-patient-share]]."},
 
 "between-patient-share": {"title": "Between-patient share",
@@ -348,10 +386,11 @@ TERMS: Dict[str, Dict[str, str]] = {
  "body": "Generation should be faithful on average but "
  "deliberately <i>un</i>faithful where fewer than k people stand "
  "behind the pattern. So before a sampled point in "
- "[[latent-space]] is turned into a record, we ask how many "
- "distinct patients sit near the combination of values it would "
- "become; if fewer than k, it is blurred until it is no longer "
- "in a lonely place.<br><br>Honest result: it costs nothing "
+ "[[latent-space]] is turned into a record, we ask one question "
+ "of it. How many different patients sit near the combination of "
+ "values it is about to become? If fewer than ten, it is blurred "
+ "until it is no longer in a lonely place."
+ "<br><br>Honest result: it costs nothing "
  "(+0.1% on average fidelity) and, measured on the available "
  "data, buys nothing visible either - rare records were already "
  "further from the synthetic output than common ones. It ships "
@@ -375,9 +414,9 @@ TERMS: Dict[str, Dict[str, str]] = {
  "generator, and once on a deliberate leaker that republishes "
  "its own training records.<br><br>The leaker must fail. When it "
  "does not, the attack is blind and its reassuring number is "
- "worthless - which is exactly what we found at full width, and "
- "why an output-side attack that survives many columns is still "
- "an open item."},
+ "worthless. That is exactly what we found once the table got "
+ "wide. An attack on the output side that still works across "
+ "many columns is an open item."},
 
 "drift": {"title": "Drift",
  "body": "The <b>synthetic</b> number minus the <b>original</b> "
@@ -394,10 +433,12 @@ TERMS: Dict[str, Dict[str, str]] = {
  "body": "Every 'original' and 'synthetic' number in these "
  "tables is a Spearman rank correlation: -1 to +1, measuring "
  "whether one column goes up when another does, without "
- "assuming the relationship is a straight line.<br><br>Rank was "
- "chosen because clinical columns are skewed and a Pearson "
- "correlation would be dragged around by a handful of extreme "
- "values.<br><br>It has one important blind spot: a U-shaped "
+ "assuming the relationship is a straight line.<br><br>We "
+ "compare the ORDER of the values rather than the values "
+ "themselves. Clinical fields are full of extreme readings, and "
+ "a measure that used the raw numbers would be dragged around by "
+ "a handful of them.<br><br>It has one important blind spot: a "
+ "U-shaped "
  "relationship has a rank correlation near ZERO even though the "
  "relationship is strong. That is why [[effect-curve]]s are "
  "measured separately - [[close]] alone would call a lost "
@@ -433,9 +474,9 @@ TERMS: Dict[str, Dict[str, str]] = {
  "enough that nobody would call it a finding. It still fails "
  "[[direction-kept]].<br><br>When many of these appear at once "
  "on related columns, suspect one broken mechanism rather than "
- "many broken pairs - on the real extract, every such pair was "
- "a set token against its own count partner, and one fix moved "
- "all of them."},
+ "many broken pairs. On the real extract every such pair was one "
+ "code in a list against the column counting that same list, and "
+ "one fix moved all of them."},
 
 "coverage": {"title": "Coverage",
  "body": "Whether each column is PRESENT - not missing - at the "
@@ -451,11 +492,11 @@ TERMS: Dict[str, Dict[str, str]] = {
  "appears on the same share of rows as it does in the real "
  "data.<br><br>Measured per token rather than per column "
  "because a set can have exactly the right average length and "
- "still be made of the wrong things. It is checked beside the "
- "EMPTY rate - the share of rows whose set is genuinely empty - "
- "because neither number can see the other's failure: a "
- "generator can spread the right total mass over too many rows "
- "and every share still reads correctly."},
+ "still be made of the wrong things. It is read beside the "
+ "[[set-empty-rate]], because neither number can see the "
+ "other's failure. A generator can put the right total amount "
+ "of each code across too many visits, and every share here "
+ "would still read correctly."},
 
 "suppressed-bins": {"title": "Suppressed bins",
  "body": "A histogram of real data is a set of counts, and a "
@@ -558,16 +599,18 @@ TERMS: Dict[str, Dict[str, str]] = {
  "measurably different results, so a single run cannot tell a "
  "real improvement from luck. Anything drawn from a heavy tail "
  "needs several seeds before it means anything.<br><br>Here that "
- "is a rule with scars behind it: a +6% row-count 'bias' turned "
- "out to be noise over 40 seeds, and a fix that looked perfect "
- "on one seed reproduced the original bug on another."},
+ "is a rule with scars behind it. A 6% difference in row counts "
+ "looked like a real bias and turned out to be noise over 40 "
+ "seeds. And a fix that looked perfect on one seed reproduced "
+ "the original bug on another."},
 
 "planted-truth": {"title": "Planted truth",
  "body": "To grade a model honestly you need to know the right "
  "answer in advance - and nobody knows the true answer in real "
- "clinical data. So the exam keeps the measured covariates and "
- "plants a <b>known</b> outcome on top, declared in standard "
- "deviations.<br><br>That makes the [[ceiling]] computable, "
+ "clinical data. So the exam keeps the real measured fields as "
+ "they are and plants a <b>known</b> outcome on top of them, "
+ "sized against how much each field normally varies."
+ "<br><br>That makes the [[ceiling]] computable, "
  "which is the whole point. What a model is asked here is "
  "narrower than 'does this work on our data', and every "
  "artifact says so about itself."},
@@ -597,10 +640,10 @@ TERMS: Dict[str, Dict[str, str]] = {
  "column, scale it, change how much is missing, weaken one "
  "specific relationship - so a dataset can be shaped to a "
  "purpose rather than only copied.<br><br>Every dial reports "
- "<b>requested against achieved</b>, because a dial can be "
- "capped by the [[k-rule]] or undone by a repair, and a silent "
- "difference between what you asked for and what you got is the "
- "failure this tool most refuses."},
+ "<b>requested against achieved</b>. A dial can be capped by the "
+ "[[k-rule]], or undone by a later repair. A silent difference "
+ "between what you asked for and what you got is the failure "
+ "this tool most refuses."},
 }
 
 
@@ -646,7 +689,16 @@ PHRASES: Dict[str, List[str]] = {
     "overshot": ["overshot"],
     "sign-lost": ["sign lost", "direction lost"],
     "coverage": ["coverage"],
-    "set-token-shares": ["set token shares", "token shares"],
+    # The SINGULAR too: the prose says "token share" where the
+    # criterion says "token shares", and a reader meeting the
+    # singular had no door.
+    "set-token-shares": ["set token shares", "token shares",
+                         "token share"],
+    "dynamics-tracked": ["dynamics tracked", "patient's course",
+                         "course over time"],
+    "set-empty-rate": ["set empty rate", "empty rate"],
+    "spread": ["standard deviation", "standard deviations",
+               "its own spread"],
     "suppressed-bins": ["suppressed", "bin(s) suppressed"],
     "skill": ["skill", "held-out patients"],
     "direction-kept": ["direction kept", "kept direction",
@@ -655,7 +707,11 @@ PHRASES: Dict[str, List[str]] = {
     "backwards": ["INVERTED", "inverted", "BACKWARDS"],
     "effect-curve": ["effect curve", "shapes tracked",
                      "pattern card"],
-    "interaction-surface": ["interaction surface",
+    # THE PLURAL IS THE FORM A READER MEETS, because the gate line
+    # is named `interaction surfaces`. A door registered only in
+    # the singular is a door the criterion name cannot open.
+    "interaction-surface": ["interaction surfaces",
+                            "interaction surface",
                             "two-variable surface"],
     "combination-effect": ["combination effect",
                            "mined interaction"],

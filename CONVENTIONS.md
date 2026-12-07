@@ -3,6 +3,70 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **I BUILT A DUPLICATE OF A CAPABILITY THAT ALREADY EXISTED,
+  BECAUSE I DID NOT GREP FOR IT FIRST (2026-12-07).** Working the
+  plain-language sprint item I added `gate.PLAIN_NAMES` and
+  `scripts/smoke_plainlanguage.py`. Both already existed:
+  `gate.PLAIN_NAME` carries nine reader-facing criterion names -
+  better ones, where "...and are about as strong" for `close`
+  reads as a continuation of the line above it - and
+  `scripts/smoke_plainlang.py` is that sprint item's own suite,
+  with the same docstring framing. **Two display-name maps
+  differing by one letter is the two-halves-come-to-disagree
+  fault, which this file records more than any other, committed
+  inside the fix for a different fault.** Both of mine are gone
+  and the new rules went INTO the existing suite: 17 checks to 25.
+  The grep that would have prevented it is one command, and the
+  record already says "verify the gap exists before building the
+  fix" about a tier that was already plumbed.
+- **AND THE PROSE RULES ARE MEASURED RATHER THAN REMEMBERED,
+  WHICH CHANGED THE BANNED LIST.** A single-word frequency pass
+  over all 153 reader-facing strings - 35,000 characters - put
+  **relationship, published, record, measured** on top, which is
+  not what a clinical reader trips on. The jargon is in PHRASES,
+  so the list is phrases and the LONGEST match wins: a naive
+  count had `correlation` first at twelve hits, almost every one
+  of them inside `rank correlation`, which has a door. Banning
+  those would have forced the removal of terms a reader can
+  already click.
+- **THE SENTENCE CAP COMES FROM THE DISTRIBUTION.** Measured on
+  the prose as it stood: p50 **18** words, p75 25, p90 **33**,
+  p95 38, p99 49, max **60**. The cap is 35 - just above p90, so
+  it catches the tail and not the body - and it flagged 24
+  sentences. Lowering it to 40 would have flagged 11 and halved
+  the work, which is why it was NOT lowered: changing the bar to
+  shrink the repair list is the moved-denominator fault wearing a
+  style guide.
+- **THE FAIL-FIRST IS THE POINT, AND THE SPRINT ITEM SAID SO.**
+  Against the pre-rewrite text the checker read **4 of 9 rules
+  RED** - 11 undoored jargon sites, 24 over-cap sentences, three
+  criteria with no door, and no display map it could find. The
+  five that passed are the checker's own self-tests: it sees 153
+  strings and 113 doors, it FIRES on `icc` and `point mass`, and
+  it does NOT fire on `rank correlation`. A plain-language check
+  that passed on the prose that prompted it would be decoration.
+- **AND ONE EXISTING CHECK WENT RED AND WAS RIGHT TO.**
+  `smoke_fidelity` guarded the interaction-surfaces paragraph by
+  matching three phrases of the old wording VERBATIM - "never
+  consults them", "construction, and a FAIL here is NOT
+  evidence", "mined-interaction table" - and the rewrite removed
+  all three while saying exactly the same things. It pins the
+  PROPERTY now: that the paragraph names that the engine matters,
+  says a FAIL does not mean the pattern is missing, and points at
+  the engine-neutral table. Each of those three turns it red on
+  its own, verified in memory so the running net was not
+  validating a mixed tree.
+- **AND IT WAS READING gate.py's RAW SOURCE, so a phrase in a
+  COMMENT would have satisfied it** - the self-match trap this
+  file records four times, in a check guarding prose. It reads
+  the `EXPLAIN` entry now.
+- **AND A MUTATION OF MINE WAS A NON-RESULT, REPORTED AS ONE.**
+  Testing the length rule I reinstated only a FRAGMENT of an old
+  sentence, so the result stayed under the cap and nothing went
+  red. That is indistinguishable from a check that cannot fail,
+  so it was redone against a banned TERM instead, where it goes
+  red by name.
+
 - **THE SURFACE TRACE RAN ON THE REAL EXTRACT, AND NO PASS COSTS A
   SINGLE SURFACE (2026-12-07, run_vr_off, seed 11).** Every figure
   read back SPELLED by the machine, because the digits channel off

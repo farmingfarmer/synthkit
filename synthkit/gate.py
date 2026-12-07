@@ -577,22 +577,23 @@ EXPLAIN: Dict[str, Dict[str, str]] = {
                    "synthetic - and state the miss in sd; DEPARTS "
                    "is the same 0.35 bar this criterion gates."},
     "interaction surfaces": {
-        "explain": "Each published two-variable interaction "
-                   "surface re-measured as a coarse grid on both "
-                   "tables. READ WHOSE CONTRACT THIS GRADES: the "
-                   "surfaces are published by discovery on the "
-                   "REAL data, and the rules engine applies them "
-                   "at generation while the neural engine samples "
-                   "a latent space and never consults them - so "
-                   "the neural engine fails this criterion by "
-                   "construction, and a FAIL here is NOT evidence "
-                   "that two-variable structure is absent from "
-                   "the file. The engine-neutral measure is the "
-                   "mined-interaction table, which asks what "
-                   "joint effects the data holds rather than "
-                   "whether a published curve survived. Nothing "
-                   "above two-way is published, so nothing above "
-                   "two-way is measured here.",
+        "explain": "When two things act together, the effect can "
+                   "be more than either one alone. A drug that "
+                   "only matters in older patients is an example. "
+                   "We find those pairs in the real data, then "
+                   "check whether the synthetic file shows the "
+                   "same thing. WHICH ENGINE MADE THE FILE "
+                   "MATTERS HERE. One engine is handed these "
+                   "pairs and uses them. The other works a "
+                   "different way and never looks at them, so it "
+                   "fails this line every time, by design. A FAIL "
+                   "here does not mean the pattern is missing "
+                   "from the file. The table that does not depend "
+                   "on the engine is the combination-effect one "
+                   "on [[dashboard]]: it asks which pairs the "
+                   "data actually holds, rather than whether ours "
+                   "survived. Only pairs are checked. Three "
+                   "things acting together is not measured here.",
         "inspect": "The gate-issues section of [[dashboard]] names "
                    "any departing surface with its column pair "
                    "and gap - and the mined-interaction table on "
@@ -601,15 +602,16 @@ EXPLAIN: Dict[str, Dict[str, str]] = {
                    "which is the number to read for this "
                    "question."},
     "dynamics tracked": {
-        "explain": "Each column's WITHIN-PATIENT behavior - how a "
-                   "value persists from one of a patient's visits "
-                   "to the next, and how a category sticks - "
-                   "re-measured on both tables. Per-row fidelity "
-                   "is blind to it: a file can match every "
-                   "marginal and pair and still put a patient's "
-                   "visits in the wrong order, or no order. This "
-                   "is the only criterion that sees a patient's "
-                   "course over time.",
+        "explain": "Whether a patient still looks like the same "
+                   "person from one visit to the next. Somebody "
+                   "with high blood pressure at one visit "
+                   "usually has it at the next, and the same "
+                   "goes for which ward they are on. Every "
+                   "other line on this page looks at one visit "
+                   "at a time, so a file can pass all of them "
+                   "and still put a patient's visits in no "
+                   "order at all. This is the only line that "
+                   "would notice.",
         "inspect": "In [[dashboard]], the patient-question section "
                    "reads each column's course original beside "
                    "synthetic; a column whose persistence "
@@ -639,11 +641,11 @@ NEXT_STEPS: Dict[str, Dict[str, Any]] = {
             "relationship found and then trimmed to break a cycle "
             "is invisible in the output, and the trims are counted "
             "there.",
-            "Re-run 2-3 seeds before believing a small margin "
-            "(`--seed 11`, `--seed 37`, each into a NEW --out "
-            "directory, all other flags identical) - a single "
-            "seed cannot resolve one, and this measurement moves "
-            "several points seed to seed.",
+            "Run 2-3 more seeds before believing a small margin. "
+            "Use `--seed 11` and `--seed 37`, each into a NEW "
+            "--out directory with all other flags identical. "
+            "This measurement moves several points from one seed "
+            "to the next, so one run cannot settle a small gap.",
             "Draw [[dashboard]] and read the pattern cards: a "
             "DEPARTS verdict names which relationships, in sd.",
             "If lags are off and the data is temporal, refit with "
@@ -656,21 +658,22 @@ NEXT_STEPS: Dict[str, Dict[str, Any]] = {
             "Draw [[dashboard]]: each pattern card states the miss "
             "in standard deviations, and the gate-issues table "
             "lists every drifted pair by name.",
-            "Re-run 2-3 seeds - close moves several points on seed "
-            "alone, and a margin inside that noise is a draw, not "
-            "a verdict. Exactly: run `python -m synthkit.cli fit "
+            "Run it again on 2-3 different seeds. This number "
+            "moves several points on the seed alone, so a margin "
+            "inside that much noise is a draw rather than a "
+            "verdict. Exactly: run `python -m synthkit.cli fit "
             "--src THE_SAME_CSV --out A_NEW_DIRECTORY_YOU_CHOOSE "
-            "--group-by THE_SAME_COLUMN --seed 11 "
-            "--generate`, then again with `--seed 37` into another "
-            "new directory (the default seed is 20260731, so any "
-            "other integer is a fresh draw; keep every flag except "
-            "--out and --seed identical). Open each run in "
-            "[[fitver]] and compare the close lines.",
+            "--group-by THE_SAME_COLUMN --seed 11 --generate`. "
+            "Then run it again with `--seed 37` into another new "
+            "directory. The default seed is 20260731, so any "
+            "other whole number gives a fresh draw. Keep every "
+            "flag except --out and --seed identical. Open each "
+            "run in [[fitver]] and compare the lines.",
             "Read the k-rule column in the gate-issues table of "
-            "[[dashboard]]: a drifted pair is MARKED there when "
-            "its column loses magnitude to the published bound - "
-            "that part of the drift is the privacy rule working "
-            "BY DESIGN, not a fault to chase.",
+            "[[dashboard]]. A drifted pair is MARKED there when "
+            "its column loses range to the published limit. That "
+            "part of the drift is the ten-patient rule working as "
+            "intended, not a fault to chase.",
             "Proceed with the number stated, when the use needs "
             "direction rather than exact strength - direction "
             "PASS with zero inversions means no false findings, "
@@ -732,12 +735,12 @@ NEXT_STEPS: Dict[str, Dict[str, Any]] = {
             "Read the MINED-interaction table in [[dashboard]] "
             "before anything else: it ranks the joint effects the "
             "source actually holds and says whether each has a "
-            "published surface. On the real head-to-head the "
-            "rules engine read 0.000 on every one of the top "
-            "eight while the neural engine held the strong ones "
-            "at source magnitude - so this criterion and that "
-            "table can disagree, and the table is the one that "
-            "answers 'are interactions being synthesized'.",
+            "published surface. The two engines were once run "
+            "side by side on the real extract: one read 0.000 on "
+            "every one of the top eight pairs, the other held "
+            "the strong ones at full strength. So this line and "
+            "that table can disagree. The table is the one that "
+            "answers whether pairs are being reproduced at all.",
             "Read the surface's pair and gap in the gate-issues "
             "section of [[dashboard]] - the pair names the two "
             "columns whose joint effect drifted.",
@@ -746,11 +749,10 @@ NEXT_STEPS: Dict[str, Dict[str, Any]] = {
             "cut to break a cycle cannot fire at generation. The "
             "neural engine has no trim machinery, so this step "
             "does not apply to it.",
-            "Re-run a second seed (`--seed 11` into a NEW --out "
-            "directory, all other flags identical) before "
-            "treating the gap as real - an interaction fix was "
-            "once shipped on seed 0 and failed completely on "
-            "seed 3."]},
+            "Run a second seed before treating the gap as real. "
+            "Use `--seed 11` into a NEW --out directory with all "
+            "other flags identical. A fix for this was once "
+            "shipped on seed 0 and failed completely on seed 3."]},
     "dynamics tracked": {
         "means": "A patient's COURSE OVER TIME drifted - values "
                  "that should persist from visit to visit, or "

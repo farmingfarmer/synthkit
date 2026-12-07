@@ -1985,14 +1985,27 @@ def main():
     _su = _gt.CRITERIA_EXPLAIN["interaction surfaces"] \
         if hasattr(_gt, "CRITERIA_EXPLAIN") else None
     _suh = io.open("synthkit/gate.py", encoding="utf-8").read()
+    # PINS THE PROPERTY, NOT THE SENTENCE. The first version
+    # matched three phrases of the old wording verbatim
+    # ("never consults them", "construction, and a FAIL here is
+    # NOT evidence", "mined-interaction table") and went red when
+    # that paragraph was rewritten for a clinical reader - against
+    # text that said exactly the right thing. This project has
+    # paid for that before and the recorded fix is this one: pin
+    # what must be TRUE.
+    #
+    # And read the EXPLAIN ENTRY rather than gate.py's source. A
+    # phrase in a COMMENT would satisfy a file-wide search, which
+    # is the self-match trap recorded here four times.
+    _sx = _gt.EXPLAIN["interaction surfaces"]["explain"]
     check("the interaction-surfaces criterion NAMES whose "
-          "contract it grades and points at the mined table - a "
-          "FAIL on an engine that never reads the surfaces is "
-          "not evidence that two-way structure is absent",
-          "never consults them" in _suh
-          and "construction, and a FAIL here is NOT evidence"
-          in _suh
-          and "mined-interaction table" in _suh)
+          "contract it grades and points at the engine-neutral "
+          "table - a FAIL on an engine that never reads the "
+          "surfaces is not evidence that two-way structure is "
+          "absent",
+          "ENGINE" in _sx.upper()
+          and "does not mean" in _sx.lower()
+          and "combination-effect" in _sx)
     check("...and its guidance does not send a neural-run reader "
           "hunting trim machinery that engine does not have",
           "RULES ENGINE ONLY" in _suh

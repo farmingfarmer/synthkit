@@ -127,6 +127,188 @@ def main():
           and "Things that move together" in page
           and "A particular code, and which visits carry it" in page)
 
+    # ---- THE WORDS BEHIND THE DOORS, not just the names ----
+    #
+    # The checks above assert that every criterion HAS a reader's
+    # name and that the name reaches the caller. They say nothing
+    # about the PROSE a reader meets once they open the door, and
+    # that was the half the sprint item actually named: 147
+    # reader-facing strings, 35,000 characters, written in this
+    # project's own vocabulary.
+    #
+    # "Plainer" is not a property a test can assert. Three things
+    # are, and all three were MEASURED before being fixed rather
+    # than guessed:
+    #
+    #   A  a term from the banned list may appear only if it
+    #      RESOLVES to a door, or sits on the allow list with a
+    #      stated reason - the `[[slug]]` rule extended to bare
+    #      words, and the author-chooses-out-loud pattern
+    #      `smoke_effectkeys` already uses for a dropped field.
+    #   B  a sentence cap. Measured on the prose as it stood:
+    #      p50 18 words, p75 25, p90 33, p99 49, max 60. The cap
+    #      sits just above p90, so it catches the tail and not
+    #      the body.
+    #   C  every criterion name resolves to a door, because the
+    #      name is the one string a reader cannot avoid.
+    #
+    # AND THE BANNED LIST IS MEASURED. A single-word frequency
+    # pass over all 147 strings put "relationship" and
+    # "published" on top, which is not what a clinician trips on.
+    # The jargon is in phrases, so the list is phrases and the
+    # LONGEST match wins - a naive count had "correlation" first
+    # at 12 hits, almost every one of them inside "rank
+    # correlation", which has a door.
+    import re
+
+    BANNED = sorted({
+        "rank correlation", "spearman", "pearson", "point mass",
+        "icc", "auroc", "quantile", "marginal", "residual",
+        "monotone", "partial dependence", "covariate", "multiset",
+        "permutation", "standard deviation", "variance",
+        "set token shares", "set token", "token share",
+        "interaction surface", "dynamics tracked",
+        "shapes tracked", "direction kept", "set empty rate",
+        "own-column", "scaffolding", "effect curve",
+        "presence mask", "relate floor", "k-anonymous",
+        "nn-ratio", "suppressed bins", "latent space",
+        "bottleneck", "denoising", "reconstruction gap",
+        "holdout", "refinement sweep", "cyclic", "seed sweep",
+    }, key=len, reverse=True)
+
+    ALLOW = {
+        "variance": "ordinary English in 'how much it varies'",
+        "permutation": "only ever appears beside the words that "
+                       "define it",
+        "residual": "'residual risk' is the statutory phrase in "
+                    "an expert determination - a governance "
+                    "reader expects it, and renaming it would "
+                    "make the page harder to match against the "
+                    "rule it answers",
+    }
+    CAP = 35
+
+    def _plain(s):
+        s = re.sub(r"<[^>]+>", " ", s)
+        s = re.sub(r"\[\[([a-z0-9-]+)\]\]", " ", s)
+        s = (s.replace("&ldquo;", '"').replace("&rdquo;", '"')
+              .replace("&mdash;", " - ").replace("&nbsp;", " ")
+              .replace("&amp;", "&"))
+        return re.sub(r"\s+", " ", s)
+
+    def _doors():
+        out = set()
+        for slug, phrases in explain.PHRASES.items():
+            if slug in explain.TERMS:
+                for ph in phrases:
+                    out.add(ph.lower())
+        for slug in explain.TERMS:
+            out.add(slug.replace("-", " ").lower())
+        return out
+
+    def _strings():
+        out = []
+        for nm, v in gate.EXPLAIN.items():
+            for kk in ("explain", "inspect"):
+                if v.get(kk):
+                    out.append(("EXPLAIN[%s].%s" % (nm, kk), v[kk]))
+        for nm, v in (getattr(gate, "NEXT_STEPS", {}) or {}).items():
+            if not isinstance(v, dict):
+                continue
+            for kk, vv in v.items():
+                if isinstance(vv, str):
+                    out.append(("NEXT_STEPS[%s].%s" % (nm, kk), vv))
+                elif isinstance(vv, (list, tuple)):
+                    for i, x in enumerate(vv):
+                        if isinstance(x, str):
+                            out.append(("NEXT_STEPS[%s].%s[%d]"
+                                        % (nm, kk, i), x))
+        for slug, v in explain.TERMS.items():
+            for kk in ("title", "body"):
+                if v.get(kk):
+                    out.append(("TERMS[%s].%s" % (slug, kk), v[kk]))
+        return out
+
+    def ungated(text, doors):
+        """Banned phrases with no door and no allowance.
+
+        LONGEST MATCH WINS, so a bare word inside a registered
+        phrase is the door working rather than a violation.
+        """
+        low = _plain(text).lower()
+        taken = [False] * len(low)
+        found = []
+        for ph in BANNED:
+            start = 0
+            while True:
+                i = low.find(ph, start)
+                if i < 0:
+                    break
+                start = i + 1
+                if any(taken[i:i + len(ph)]):
+                    continue
+                for j in range(i, i + len(ph)):
+                    taken[j] = True
+                if ph not in doors and ph not in ALLOW:
+                    found.append(ph)
+        return found
+
+    doors = _doors()
+    strings = _strings()
+
+    # A scan that matched nothing would pass every rule below.
+    check("the prose scan sees the text at all - {} string(s), {} "
+          "door phrase(s)".format(len(strings), len(doors)),
+          len(strings) >= 100 and len(doors) >= 40)
+
+    check("the banned list is longest-first, so a bare word inside "
+          "a registered phrase is not counted twice",
+          all(len(a) >= len(b)
+              for a, b in zip(BANNED, BANNED[1:])))
+
+    # IT MUST BE ABLE TO FIRE, or the two rules below are
+    # decoration. Asserted on planted text, both directions.
+    check("the rule FIRES on undoored jargon",
+          set(ungated("The icc and the point mass moved.", doors))
+          >= {"icc", "point mass"})
+    check("...and does NOT fire where a door exists - "
+          "'correlation' inside 'rank correlation' is the door "
+          "working, and a naive count had it top of the list",
+          not ungated("The rank correlation held.", doors))
+
+    bad = [(w, p) for w, s in strings for p in ungated(s, doors)]
+    check("A: no reader-facing string uses a banned term with no "
+          "door and no stated reason: {}".format(
+              "; ".join("{} :: {}".format(w, p)
+                        for w, p in bad[:5]) or "none"),
+          not bad)
+
+    longs = sorted(
+        ((len(sent.split()), w)
+         for w, s in strings
+         for sent in re.split(r"(?<=[.!?])\s+", _plain(s))
+         if len(sent.split()) > CAP), reverse=True)
+    check("B: no reader-facing sentence runs past {} words - "
+          "measured p90 was 33 and max was 60: {}".format(
+              CAP,
+              "{} over, longest {} in {}".format(
+                  len(longs), longs[0][0], longs[0][1])
+              if longs else "none"),
+          not longs)
+
+    nodoor = [c for c in gate.EXPLAIN if c.lower() not in doors]
+    check("C: every criterion resolves to a door, so a reader who "
+          "meets the name on their own report can open it: "
+          "{}".format(", ".join(nodoor) or "all resolve"),
+          not nodoor)
+
+    jargony = [c for c, v in gate.PLAIN_NAME.items()
+               if ungated(v, doors)]
+    check("...and no reader's NAME is itself jargon - the fault "
+          "this exists to fix, committed inside the fix: "
+          "{}".format(", ".join(jargony) or "none"),
+          not jargony)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))
