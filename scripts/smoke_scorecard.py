@@ -259,6 +259,93 @@ def main():
               "" if not orphan else " - ORPHANED: " + ", ".join(orphan)),
           not orphan)
 
+    # ---- AN ITEM CALLED OPEN MUST NOT ALREADY BE CLOSED ----
+    #
+    # Found 2026-12-07 by re-measuring the carried list instead of
+    # reading it: of five items the sprint board called "genuinely
+    # open", THREE had already been closed by measurements
+    # recorded in this project's own notebook. A board that lists
+    # a finished item as open sends the next person at work that
+    # is done, which costs exactly what a stale number costs - and
+    # this file already records the lesson twice, about a
+    # presence/count defect that did not reproduce and a pandas
+    # warning intervening work had removed.
+    #
+    # EACH CLOSURE MUST BE BACKED BY THE RECORD, not by this list.
+    # A hand-kept list of "things that are done" is the same debt
+    # one layer up, so the phrase that closed each item has to be
+    # findable in the notebook or the check fails.
+    #
+    # AND THE SCOPE IS CURRENT CLAIMS ONLY. Historical sections
+    # legitimately say what was believed when they were written -
+    # this project keeps a run's own fidelity.json untouched for
+    # exactly that reason - so the rule applies to paragraphs that
+    # frame something as open NOW.
+    CLOSED = [
+        ("the ring-adjacency ceiling",
+         ["ring-adjacency", "ring ceiling"],
+         "RING-ADJACENCY CEILING DOES NOT EXIST"),
+        ("vehicle and device serial numbers",
+         ["vehicle and device"],
+         "A VIN IS NOT SHAPELESS"),
+        # The phrase has to be the record's OWN. My first version
+        # invented "reaches a great-grandparent", which is not in
+        # the notebook, and the backing check caught it - which is
+        # the whole reason that check exists.
+        ("three-or-more-hop couplings",
+         ["three-or-more-hop"],
+         "THREE HOPS WAS UNREACHABLE"),
+    ]
+    OPEN_FRAMING = ("genuinely open", "stay parked", "stays parked",
+                    "carried, unchanged", "what remains",
+                    "still open", "unattributed")
+    ACK = ("refuted", "closed", "done", "~~", "re-measured",
+           "landed", "already")
+
+    # THE MARKERS ARE THE POINT, NOT AN ANNOYANCE. Both files are
+    # on the team bundle's exclusion list, so NAMING them makes
+    # the bundle's own self-scan refuse to finish - which it did,
+    # and correctly: that scan has now caught three separate
+    # suites referencing an excluded file. The exemption is by
+    # LINE and not by file, so a genuine paste elsewhere in this
+    # same suite is still caught.
+    sp = ROOT / "docs" / "SPRINT.md"  # noqa: bundle-scan
+    rec = ROOT / "CONVENTIONS.md"
+    if not sp.exists() or not rec.exists():
+        # A skipped check still emits a line, so the count stays
+        # one number across both trees - and a silent skip reads
+        # as a pass, which is the fault this suite exists to
+        # catch.
+        print("NOTE  the open-vs-closed check needs the sprint "  # noqa: bundle-scan
+              "board and the lab notebook, which the team bundle "
+              "excludes - SKIPPED, not passed")
+    else:
+        sp_t = sp.read_text(encoding="utf-8")
+        rec_t = rec.read_text(encoding="utf-8")
+
+        unbacked = [n for n, _, phrase in CLOSED
+                    if phrase not in rec_t]
+        check("every item this check calls CLOSED is backed by the "
+              "measurement in the record, so the list is not a "
+              "bare claim of its own: {}".format(
+                  ", ".join(unbacked) or "all backed"),
+              not unbacked)
+
+        stale = []
+        for para in re.split(r"\n\s*\n", sp_t):
+            low = para.lower()
+            if not any(f in low for f in OPEN_FRAMING):
+                continue
+            if any(a in low for a in ACK):
+                continue
+            for name, needles, _ in CLOSED:
+                if any(nd.lower() in low for nd in needles):
+                    stale.append(name)
+        check("no paragraph frames a CLOSED item as currently open "
+              "without acknowledging the closure: {}".format(
+                  ", ".join(sorted(set(stale))) or "none"),
+              not stale)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))

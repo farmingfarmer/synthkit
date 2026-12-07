@@ -667,8 +667,40 @@ exactly what they were.
   curves read under 0.11 and are correctly reported not-a-loss.
   **A tool built is not an answer measured**, and the run that
   answers it is one `curve_trace.py` invocation against a run
-  directory on the machine that holds the data — queued, because
-  that console has been held by another window all session.
+  directory on the machine that holds the data.
+- **AND THE MEASUREMENT LANDED THE SAME DAY: NO PASS COSTS A
+  SINGLE SURFACE ON THE REAL EXTRACT (run_vr_off, seed 11).**
+  Every figure spelled back by the machine:
+
+      surfaces traced   64
+        CARRIED         34
+        DROPPED          8
+        NEVER-APPLIED   22      the three add to 64
+      curves traced    278
+
+  278 reproduces this run's own recorded curve census exactly,
+  which is what makes the surface number readable rather than
+  floating. **All 8 DROPPED are at `after-masks`, and all eight
+  are the probe's own sample collapsing** — rows 57,684 down to
+  421–6,484 — because `_surface_delta` returns zero where either
+  parent is absent, so masking a sparse parent re-measures on the
+  parent's surviving rows and the child never moved. So every one
+  of the thirty losses is inside the DRAW (22) or the instrument
+  re-measuring (8), and a pass-hunt would find nothing.
+- **AND ON THE COLUMNS A RESEARCHER RECEIVES THE ACTIONABLE SET IS
+  ONE SURFACE.** Of 64 traced, 57 are scaffolding — the same
+  dominance recorded for the curves (230 of 278) and the claims
+  (64 of 88). The seven own-column surfaces are 3 CARRIED, 3
+  sample collapses and **exactly ONE genuinely lost, inside the
+  draw** — which points at `_apply_numeric` rather than at any
+  pass, and is a far smaller statement than `interaction surfaces
+  16/57 FAIL`.
+- **AND THE DELIVERABLE COULD NOT BE TRACED AT ALL, which is the
+  guard working.** `curve_trace.py` on `run_deliverable_rescored`
+  refused: its provenance records no seed, and a guessed seed
+  would trace a different draw. `run_vr_off` records seed 11 and
+  its curve census is on record, which is why it is the right
+  target.
 - **AND THE READY-MADE EXPLANATION FOR THE GAP IS REFUTED, WHICH
   IS WHY THE RUN IS WORTH MORE RATHER THAN LESS.** The account on
   file was that a surface whose child is a token indicator cannot
@@ -1030,11 +1062,41 @@ dashboard, and what-now guidance carries exact commands.)*
   tier left on the table — where in September it sat ABOVE its
   ceiling. Reported separately from the strict case, because
   they have the same fix for different reasons.
-- What remains is narrow and named: the competitor has been
+- ~~What remains is narrow and named: the competitor has been
   measured on three planted mechanisms, three seeds each, and
   the real extract's three tiers. It is not swept across cohort
   SIZE, and a selection slice carved from 120 rows is where the
-  margin rule is least tested.
+  margin rule is least tested.~~ **SWEPT 2026-12-07, and it found
+  a defect the sweep alone would have missed.** Four sizes x three
+  mechanisms x three seeds, with the stdlib floor on the same
+  split as the control: worst single-seed delta **-0.0031**, so
+  never-worse-than-the-floor survives above 120 rows. And the
+  margin rule is load-bearing, shown by a PAIRED probe rather
+  than asserted - at **linear, 180 rows, seed 1** removing it
+  switches to a random forest and loses **0.0938** to the floor,
+  on the mechanism logistic regression is FOR.
+- **AND THE PRICE IS LARGER THAN THE FIRST READING SUGGESTED.**
+  The same rule BLOCKS real gains: at 180 rows on a curved
+  mechanism it holds the incumbent and forgoes **+0.2738**.
+  Refusing to act on a difference inside the noise costs the
+  gains that sat inside the noise, and a rule described as safe
+  without that number reads as free.
+- **AND BELOW 120 ROWS THE CLAIM IS VIOLATED, WHICH THE MARGIN
+  RULE CANNOT FIX - open, and pinned as a characterization test.**
+  At 90 rows two cells read below the floor by more than the
+  suite's own 0.01 tolerance (linear seed 2 at -0.0104, xor seed
+  0 at **-0.0154**), and BOTH held the incumbent. No family
+  switch happened, so tightening the margin cannot help. The
+  candidate cause is that the two arms run DIFFERENT logistic
+  regressions - the floor's `LogisticBaseline` against the
+  competitor's own regularized one - named as a candidate because
+  it has not been isolated.
+- **AND MY FIRST CHECK FOR THIS WAS NOT A GUARD.** It used xor at
+  120 rows and PASSED with the margin rule removed entirely; two
+  arms that agree are one arm. The cell that discriminates had to
+  be SEARCHED for, which is this project's own
+  fixture-must-contain-the-thing rule: "a small cohort" was not
+  specific enough.
 - ~~A competitor beyond the stdlib floor~~ SHIPPED 2026-11-03:
   `synthkit.automl` tries three model families with light
   feature engineering (numerics as numerics, capped one-hots,

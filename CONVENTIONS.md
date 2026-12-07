@@ -3,6 +3,132 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE SCORECARD'S NAMED GAP WAS A COHORT-SIZE SWEEP, AND THE
+  SWEEP FOUND A DEFECT THE SWEEP ALONE WOULD HAVE MISSED
+  (2026-12-07, goal 8).** The item was stated plainly and left
+  open: the competitor "is not swept across cohort SIZE, and a
+  selection slice carved from 120 rows is where the margin rule is
+  least tested". Four sizes x three mechanisms x three seeds, with
+  the stdlib floor on the SAME split as the control:
+      mech     n=120    n=240    n=600   n=1500
+      linear  -0.0010  +0.0000  -0.0000  -0.0000
+      xor     +0.0011  +0.3855  +0.4140  +0.3745
+      curved  +0.0011  +0.0774  +0.3008  +0.2907
+  Worst single-seed delta anywhere **-0.0031**, so
+  never-worse-than-the-floor survives above 120 rows, and the
+  crossover sits between 120 and 240.
+- **BUT THE SWEEP ALONE DID NOT SHOW THE RULE WAS LOAD-BEARING -
+  A PAIRED PROBE DID, AND MY FIRST CHECK WAS NOT A GUARD.** I
+  pinned xor at 120 rows and it PASSED with the margin rule
+  REMOVED ENTIRELY: two arms that agree are one arm, so the check
+  described the behaviour without guarding the mechanism. The cell
+  had to be SEARCHED for over 90/120/180/240 with the rule in and
+  out, which is this file's own fixture-must-contain-the-thing
+  rule - "a small cohort" was not specific enough. It is **linear,
+  180 rows, seed 1**:
+      with the rule     floor 0.6277   competitor 0.6277
+      without           floor 0.6277   competitor 0.5340
+                        chose RANDOM FOREST, -0.0938
+  On the mechanism logistic regression is FOR. Three checks red on
+  that cell now where none were before.
+- **AND THE PRICE IS LARGER THAN MY FIRST READING SAID.** The same
+  rule BLOCKS real gains: at 180 rows on a curved mechanism it
+  holds the incumbent and forgoes **+0.2738**. I had written that
+  the cost at 120 rows was "nothing", which is true there and
+  understates it at 180. **Refusing to act on a difference inside
+  the noise costs the gains that sat inside the noise**, and a
+  rule called safe without that number reads as free.
+- **AND BELOW 120 ROWS THE CLAIM IS VIOLATED, WHICH THE MARGIN
+  RULE CANNOT FIX.** At 90 rows two cells read below the floor by
+  more than the suite's own 0.01 tolerance - linear seed 2 at
+  -0.0104 and xor seed 0 at **-0.0154** - and **BOTH HELD THE
+  INCUMBENT**. No family switch happened, so tightening the margin
+  is not the fix and the mechanism is elsewhere. The candidate is
+  that the two arms run DIFFERENT logistic regressions: the
+  floor's `LogisticBaseline` against the competitor's own
+  regularized one. NAMED as a candidate, because it has not been
+  isolated - and this file's rule is that a plausible explanation
+  stated as the explanation is the fault it records for a
+  boilerplate story about 498 ungrounded claims.
+- **PINNED AS A CHARACTERIZATION TEST, so the shared net stays
+  green while the limit is documented.** It asserts the defect is
+  STILL HERE and is marked ARM ME; fixing it turns the check red,
+  which is the point - whoever fixes it must come back and rewrite
+  the record, and a limitation nobody pinned is one that gets
+  re-litigated.
+- **AND THE BUNDLE'S SELF-SCAN CAUGHT MY NEW CHECK, FOR THE THIRD
+  TIME ON THIS PROJECT.** The staleness check names
+  `docs/SPRINT.md`, which is on the team bundle's exclusion list,
+  so the bundle scanned DIRTY and refused to finish - and
+  `smoke_tidy_fixture` went red for it, correctly. The fix is the
+  recorded one: `# noqa: bundle-scan` by LINE and never by file,
+  so a genuine paste elsewhere in the same suite is still caught.
+  DIRTY without the markers and CLEAN with them, observed in
+  sequence.
+
+- **THREE OF THE FIVE ITEMS THE BOARD CALLED "GENUINELY OPEN"
+  WERE ALREADY CLOSED, AND THE RECORD SAID SO (2026-12-07).**
+  Re-measured against this notebook rather than read:
+      item                        status
+      free-text PHI               ENGINEERING LANDED (PHI-7);
+                                  the governance decision is what
+                                  remains, which was always the
+                                  honest half
+      vehicle (12) + device (13)  CLOSED (PHI-6) - "no
+        serial numbers            distinctive shape" was my own
+                                  sentence and a VIN carries a
+                                  check digit at position nine
+      the ring-adjacency ceiling  REFUTED (RING-1) - the sweeps
+                                  deliver the skill they were
+                                  GIVEN to within 0.02, no cap
+                                  anywhere
+      three-or-more-hop           DONE (MT-4) - FOUR or more is
+        couplings                 still unmeasured
+      the unrepaired engine
+        reaching the close bar    GENUINELY OPEN, and the only one
+  **A board that lists a finished item as open sends the next
+  person at work that is done**, which costs exactly what a stale
+  number costs. This file already records the lesson twice - a
+  presence/count defect that did not reproduce, and a pandas
+  warning intervening work had removed - and both times the
+  prescription was "re-measure a recorded open item before working
+  on it". It had not been mechanised.
+- **SO THE STALENESS IS A CHECK NOW, AND ITS OWN BACKING CHECK
+  CAUGHT ME INVENTING A PHRASE.** The rule has two halves: every
+  item the check calls CLOSED must be backed by the measurement's
+  phrase IN THE RECORD, and no paragraph framing something as open
+  NOW may name a closed item without acknowledging the closure. I
+  wrote `"reaches a great-grandparent"` as MT-4's backing phrase
+  and it is not in the notebook - the real one is `"THREE HOPS WAS
+  UNREACHABLE"` - so the backing check went red immediately. **A
+  hand-kept list of things-that-are-done is the same debt one
+  layer up**, and without that half the check would have been a
+  second place for the truth to drift.
+- **AND THE SCOPE IS CURRENT CLAIMS ONLY, because a historical
+  section is entitled to say what was believed when it was
+  written.** This project keeps a run's own `fidelity.json`
+  untouched for exactly that reason. The rule fires on paragraphs
+  carrying open-framing words - "genuinely open", "stay parked",
+  "what remains" - and an older sprint section that mentions the
+  ring family in the past tense is left alone. Reinstating the
+  stale paragraph turns it red naming both items.
+- **AND IT IS GATED, BECAUSE BOTH FILES IT READS ARE ON THE TEAM
+  BUNDLE'S EXCLUSION LIST.** `docs/SPRINT.md` and `CONVENTIONS.md`
+  are excluded, which is the recorded reason `smoke_competitive`
+  stopped reading the sprint board. Simulated on a tree with those
+  two removed and everything else present: the NOTE prints and the
+  suite reads 13 against 15, so a skipped check still emits a line
+  and the count accounts for itself. **The BUNDLE loses two; the
+  zipball extract the data machine runs does NOT**, because that
+  is the full repo and carries both files - so the recorded
+  nineteen-check zipball delta is unchanged.
+- **AND MY FIRST ATTEMPT AT THAT SIMULATION PROVED NOTHING.** A
+  hand-built directory with only the scorecard in it crashed on a
+  DIFFERENT missing file before reaching the gate, which says
+  nothing about the gate. Copying the real tree and deleting only
+  the two excluded files is the test; a harness that fails for its
+  own reasons is not a measurement.
+
 - **I BUILT A DUPLICATE OF A CAPABILITY THAT ALREADY EXISTED,
   BECAUSE I DID NOT GREP FOR IT FIRST (2026-12-07).** Working the
   plain-language sprint item I added `gate.PLAIN_NAMES` and

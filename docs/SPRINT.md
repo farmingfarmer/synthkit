@@ -478,11 +478,15 @@ EXIT: moved or re-parked with this paragraph updated either way.
 
 ## Not this sprint, said out loud
 
-The ring-adjacency ceiling and free-text PHI stay parked - one
+~~The ring-adjacency ceiling and free-text PHI stay parked - one
 is the genuine research unknown, the other is a governance
-gate. The multi-table intake (goal 1) drops OFF the stretch
-list this sprint rather than pretending a third time; it comes
-back when an item above frees a week.
+gate.~~ **The ring ceiling was REFUTED on 2026-11-07 (RING-1):
+it does not exist, so there is no research unknown to park. The
+free-text PHI ENGINEERING landed on 2026-11-06 (PHI-7); the
+governance decision is what stays parked, and that part was
+always correct.** The multi-table intake (goal 1) drops OFF the
+stretch list this sprint rather than pretending a third time; it
+comes back when an item above frees a week.
 
 
 # Sprint plan: 2026-10-20 to 2026-11-04 (task-force sprint)
@@ -817,11 +821,32 @@ got committed.
 **Goals: 90, 84, 90, 95, 90, 100, 92, 90 — overall ~91.4%**,
 from ~86.5% at the start of the session. 96 suites, 3054 checks.
 
-**Carried, unchanged, and genuinely open:** free-text PHI (the
+**Carried, unchanged, and genuinely open:** ~~free-text PHI (the
 M6 governance decision, not engineering); vehicle and device
 serial numbers, which have no distinctive shape and are NAMED as
 uncovered; the ring-adjacency ceiling; the unrepaired engine
-reaching the close bar on its own; three-or-more-hop couplings.
+reaching the close bar on its own; three-or-more-hop
+couplings.~~
+
+**RE-MEASURED 2026-12-07 and THREE OF THE FIVE WERE ALREADY
+CLOSED.** A board that lists a finished item as open sends the
+next person at work that is done, which is the same cost as a
+stale number. Checked against the record rather than from
+memory:
+
+| item | status |
+| --- | --- |
+| free-text PHI | the ENGINEERING landed (PHI-7): the scan runs over the TOKENS, counts by kind, quotes nothing it finds, and carries a `review` remedy with exit 3. The GOVERNANCE decision is what remains, and that was always the honest half |
+| vehicle (12) and device (13) serials | **CLOSED** (PHI-6). "No distinctive shape" was my own sentence and it was wrong: a VIN carries a check digit at position nine, and a device UDI's production identifiers are distinguishable from its device identifier. Every Safe Harbor category is now at least partially reached |
+| the ring-adjacency ceiling | **REFUTED** (RING-1). Swept across skill over eight seeds the sweeps deliver the skill they were GIVEN to within about 0.02, with no cap anywhere — 0.97 → 0.949, 0.99 → 0.980. The 0.78 that looked like a ceiling was the fixture's own hardcoded skill |
+| three-or-more-hop couplings | **DONE** (MT-4): `with_inherited` recurses and reaches a great-grandparent, bounded at three with a visited-set guard. FOUR or more is still unmeasured |
+| the unrepaired engine reaching the close bar | GENUINELY OPEN, and the only one of the five that is |
+
+So the carried list is ONE item plus a governance gate plus a
+named four-hop gap. Re-measure a recorded open item before
+working on it — this file already says that twice, about a
+presence/count defect that did not reproduce and a pandas
+warning that intervening work had removed.
 
 ## The bench explains itself to someone who already knows how it works (added 2026-11-19) — 2 Sp
 

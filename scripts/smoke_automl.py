@@ -75,8 +75,8 @@ def planted(kind, n=3000, seed=0):
     return rows, [int(v) for v in y]
 
 
-def arm(kind, seed):
-    rows, y = planted(kind, seed=seed)
+def arm(kind, seed, n=3000):
+    rows, y = planted(kind, n=n, seed=seed)
     cut = int(0.7 * len(rows))
     tr, trl, te, tel = rows[:cut], y[:cut], rows[cut:], y[cut:]
     f = _auc(tel, autosolver()(tr, trl, te))
@@ -154,6 +154,81 @@ def main():
           "the floor by more than 0.01 - {} arms worse"
           .format(len(allarms), len(worse)),
           not worse)
+
+    # ---- AND AT A SMALL COHORT, WHICH THE SCORECARD NAMED ----
+    #
+    # The gap was stated plainly and left open: "it is not swept
+    # across cohort SIZE, and a selection slice carved from 120
+    # rows is where the margin rule is least tested." That is the
+    # place it matters, because the margin is
+    # 1/sqrt(min(n_pos, n_neg)) on the selection slice - so it
+    # GROWS as the slice shrinks and should refuse almost every
+    # switch there. Whether it actually holds the floor had never
+    # been measured.
+    #
+    # SWEPT 2026-12-07 over 4 sizes x 3 mechanisms x 3 seeds. The
+    # worst single-seed delta anywhere was -0.0031, so the
+    # never-worse claim survives; and at n=120 the rule held the
+    # SIMPLEST family on all three mechanisms, including the two
+    # where a flexible one wins decisively at n=600. The gain
+    # appears between 120 and 240 rows.
+    #
+    # AND THE CELL IS THE ONE THAT DISCRIMINATES, which took a
+    # paired probe to find. My first version used xor at 120 rows
+    # and PASSED with the margin rule REMOVED ENTIRELY - two arms
+    # that agree are one arm, so it pinned the behaviour without
+    # guarding the rule. Swept 90/120/180/240 x 3 mechanisms x 3
+    # seeds with the rule in and out: the cell where it is
+    # load-bearing is LINEAR at 180 rows on seed 1, which without
+    # the margin switches to a random forest and loses 0.0938 to
+    # the floor - on the mechanism logistic regression is FOR.
+    _sm_f, _sm_m, _sm_chose = arm("linear", 1, n=180)
+    check("at 180 rows on a LINEAR mechanism the competitor does "
+          "not fall below the floor: floor {:.4f}, competitor "
+          "{:.4f}. Without the margin rule this cell switches to a "
+          "random forest and reads -0.0938"
+          .format(_sm_f, _sm_m),
+          _sm_m >= _sm_f - 0.01)
+    check("...and it HOLDS THE SIMPLEST FAMILY there rather than "
+          "switching on a difference the slice cannot resolve - "
+          "chose {!r}".format(_sm_chose),
+          _sm_chose is not None and "logistic" in str(_sm_chose))
+    # AND THE PRICE IS SAID OUT LOUD, because a rule described as
+    # safe without its cost reads as free. At 180 rows the same
+    # rule also BLOCKS real gains: curved seed 0 would have taken
+    # +0.2738 by switching to a forest, and does not.
+    _cv_f, _cv_m, _cv_chose = arm("curved", 0, n=180)
+    check("...and the PRICE is real: at 180 rows on a CURVED "
+          "mechanism the rule holds the incumbent too and forgoes "
+          "{:+.4f}, where removing it takes +0.2738. Refusing to "
+          "act on noise costs the gains that sat inside the noise"
+          .format(_cv_m - _cv_f),
+          "logistic" in str(_cv_chose) and (_cv_m - _cv_f) < 0.10)
+
+    # ---- AND BELOW 120 ROWS THE CLAIM IS VIOLATED, WHICH THE
+    # ---- MARGIN RULE CANNOT FIX ----
+    #
+    # CHARACTERIZATION, not a guard: this asserts the defect is
+    # STILL HERE so the shared net stays green for the team while
+    # the limit is documented. Fixing it turns this red, which is
+    # the point - whoever fixes it must come back and rewrite the
+    # record.
+    #
+    # At 90 rows two cells read BELOW the floor by more than the
+    # 0.01 tolerance - linear seed 2 at -0.0104 and xor seed 0 at
+    # -0.0154 - and BOTH held the incumbent. No family switch
+    # happened, so the margin rule is not the mechanism and
+    # tightening it cannot help. The candidate cause is that the
+    # two arms run DIFFERENT logistic regressions: the floor's
+    # `LogisticBaseline` against the competitor's own regularized
+    # one. Named as a candidate, because it has not been isolated.
+    _t_f, _t_m, _t_chose = arm("xor", 0, n=90)
+    check("at 90 rows the never-worse-than-the-floor claim is "
+          "VIOLATED by {:+.4f} and the competitor HELD the "
+          "incumbent ({!r}) - so no switch happened and the margin "
+          "rule cannot be the fix. ARM ME when it is fixed"
+          .format(_t_m - _t_f, _t_chose),
+          (_t_m - _t_f) < -0.01 and "logistic" in str(_t_chose))
     # THIS CHECK WAS WRITTEN AS A LITERAL `True` and left
     # that way for one run - a placeholder that reads as
     # coverage, which is the exact fault this project
