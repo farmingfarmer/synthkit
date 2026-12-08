@@ -3,6 +3,112 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **"MAKING THE SET SIZE CONDITIONAL IS THE NEXT LAYER" IS
+  REFUTED FOR THE RULES ENGINE, AND THE CEILING IS THE
+  REARRANGEMENT (2026-12-07).** The record names the size draw as
+  what caps the conditional token draw - the one token change that
+  ever won on close - in these words: "a row's set SIZE is still
+  drawn from the published size distribution INDEPENDENTLY of
+  context, so a row that needs a route can draw none." The premise
+  is true of `_draw_list` read on its own: the size is resolved
+  BEFORE the weight solve, and `k_ == 0` gives a row the empty
+  string with no tokens, which no reweighting can reach. Measured
+  end to end on a fixture planting a deterministic implication -
+  heparin always goes by Flush - three seeds:
+      seed   heparin rows   NO route   Flush   column empty
+        3           3,823       0.0%   62.2%          35.4%
+        5           3,922       0.0%   61.7%          35.3%
+        7           3,766       0.0%   62.7%          35.9%
+      source          641       0.0%  100.0%          35.4%
+  Not one implying row draws an empty set on that fixture, on any
+  seed. **BUT THAT ZERO IS SHAPE-SPECIFIC AND I FIRST RECORDED IT
+  AS GENERAL.** Varying how many route rules the fixture plants -
+  so how many token relationships the ONE permutation must satisfy
+  at once - at the same scale and the same seeds:
+      route rules  col empty   NO route (3 seeds)   Flush lands
+          2          56.3%     4.7 / 3.1 / 5.0%        93.7%
+          3          35.4%     0.0 / 0.0 / 0.0%        62.2%
+          4          29.2%    29.9 / 31.4 / 30.2%      51.1%
+  **At four competing tokens THIRTY PERCENT of implying rows draw
+  an empty set and the implication lands at 51%; at two it is 5%
+  and 94%.** So the symptom the record attributes to the size draw
+  is real and INTERMITTENT, and what drives it is the number of
+  token relationships competing for one permutation rather than
+  the size being drawn independently.
+- **AND MY OWN LADDER CHANGED TWO VARIABLES AT ONCE, which is how
+  the shape effect first read as a SCALE effect.** Going from 1,000
+  to 4,800 rows I also cut the route vocabulary, so 0% against
+  5-8% looked like row count and was the vocabulary. Then my second
+  hypothesis - that the column's EMPTY SHARE explains it - is
+  refuted by its own table above: it is not monotone, 29% empty
+  giving the WORST reading and 35% the best. One variable at a
+  time, and when a candidate is refuted say so rather than
+  quietly moving to the next.
+- **AND THE CONTROL IS WHAT MAKES THAT ZERO WORTH READING.** A 0%
+  empty share among heparin rows says nothing if the column is
+  never empty at all - two arms agreeing about nothing. The
+  generated column is empty on **35.4% of all rows against a
+  source 35.4%**, reproduced to the decimal, so the empties exist
+  and are correctly placed; they simply never land on a row that
+  needs a route.
+- **THE MECHANISM IS `_informative_sets`, READ OFF THE ENGINE'S OWN
+  REPORT RATHER THAN INFERRED.** `sets_informed` names
+  `drug_routes` with three routed children and their skills -
+  **`drug_routes__n` at 0.9997**, `__has__Flush` at 0.9823 and
+  `__has__HH-Neb` at 0.972. The SIZE is itself a routed child at
+  essentially skill one, so the rearrangement that places sets on
+  rows already makes the size context-aware. Inferring that from
+  the 0% would have been a story; the report states it.
+- **SO THE RESIDUAL HAS A RANGE ON THE RULES ENGINE FOR THE FIRST
+  TIME: A DETERMINISTIC IMPLICATION LANDS AT 94% AGAINST TWO
+  COMPETING TOKENS AND 51% AGAINST FOUR.** Quoted as a range and
+  never a point, which is this file's oldest rule - the 62% I first
+  wrote is the middle cell of three. That spread IS the
+  rearrangement satisfying every token relationship at once with
+  ONE permutation, which this file already names as the bound; what
+  is new is that the bound has a measured shape and that the load
+  on the permutation, not the size draw, is what moves it. The
+  recorded 0.44 plateau came from a different fixture and is not
+  comparable to any of these; what IS comparable is the mechanism
+  claim, and that is the half that is refuted.
+- **AND THIS MATTERS FOR THE CLOSE BAR BECAUSE THE TOKEN PAIRS ARE
+  MOST OF THE GAP.** Fourteen of the twenty-one re-measured close
+  misses involve set tokens, so a size-conditional tier was the
+  obvious additive candidate - and it would have bought nothing
+  while moving the size column against every other relationship,
+  which is how the reverted size-coupling tier failed. What is
+  retired is that TIER, not the problem: the implication still
+  lands at half strength against four competing tokens, and the
+  place to look is the permutation's load rather than the size.
+  No build, one fixture, and the candidate is re-aimed.
+- **AND I WROTE A CHECK FOR IT THAT ALREADY EXISTED, AGAIN.** The
+  routed size was ALREADY pinned - `smoke_sets` asserts
+  `sets_informed carries procs__n` on a MEDIATED chain, where the
+  size is the mediator, which is a stronger shape than my direct
+  implication. My two checks were a second fixture asserting one
+  mechanism, so they came out: two fixtures for one property is
+  redundancy rather than coverage. **The grep that would have
+  prevented it was `sets_informed` in the SUITE, not
+  `_informative_sets` in the engine** - I ran the second and not
+  the first. This file records the identical fault for a
+  display-name map and a plain-language suite; the lesson is
+  narrower than "grep first", it is grep for the OBSERVABLE a
+  check would assert rather than for the function that produces
+  it. And the mutation is what surfaced it: stripping the size
+  from the routing turned FOUR checks red, three of them already
+  there.
+- **WHAT THE DETOUR DID BUY is the cost of a net check measured
+  properly.** Standalone my fixture ran 14.6s; under
+  `OMP_NUM_THREADS=1`, which is how the net runs every suite, it
+  is **2.54s**. The thread-setup overhead this file already
+  records at 31.5s against 1.3s dominates a small frame, so a
+  standalone timing overstates what the net pays by about six
+  times. Time a candidate check the way the net will run it.
+  **Verify
+  the gap exists before building the fix**, which this file says
+  about a tier that was already plumbed and now says about one
+  that was already solved downstream.
+
 - **THE REAL LATENT CLOUD IS LUMPY ON ALL THREE OF THE CLOUDS THE
   ENGINE FITS, SO DP's RECORDED MIXTURE COST APPLIES TO THIS
   EXTRACT (2026-12-07, phase2_800).** DP-3 measured the price of
@@ -9536,11 +9642,19 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
 - **THE REMAINING CEILING IS THE SIZE DRAW, MEASURED RATHER THAN
   GUESSED.** The conditional solve plateaus near **0.44** on a
   deterministic pair - 14 passes reach 0.393, 30 reach 0.430 - so
-  it is not the solve running out of road. A row's set SIZE is
+  it is not the solve running out of road. ~~A row's set SIZE is
   still drawn from the published size distribution INDEPENDENTLY of
   context, so a row that needs a route can draw none. Making the
   size conditional is the next layer and it is named here rather
-  than left to be rediscovered.
+  than left to be rediscovered.~~ **REFUTED 2026-12-07, and the
+  refutation is at the head of this file.** The premise is true of
+  `_draw_list` read alone and false of the engine: measured end to
+  end on a deterministic implication, ZERO implying rows draw an
+  empty set on three seeds, against a column empty on 35.4% of
+  rows - because `_informative_sets` routes the SIZE itself as a
+  child at skill 0.9997, which the engine's own `sets_informed`
+  report states. The ceiling is the rearrangement satisfying every
+  token relationship at once, not the size draw.
 - **WHAT THE VENDORS DO, AND WHERE WE SIT.** SDV's quality report
   is Column Shapes plus Column Pair Trends (correlation similarity
   for numerics, CONTINGENCY similarity for categoricals), and since
