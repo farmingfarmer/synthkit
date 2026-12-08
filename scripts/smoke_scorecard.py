@@ -295,6 +295,16 @@ def main():
         ("three-or-more-hop couplings",
          ["three-or-more-hop"],
          "THREE HOPS WAS UNREACHABLE"),
+        # ADDED after the four-hop item went stale TWICE - once in
+        # MT-4's own entry and once in a correction I wrote the
+        # same morning. MT-5 measured it at 93% of source with
+        # nothing detecting it, because each link's enforcement
+        # composes along a chain.
+        ("four-or-more-hop couplings",
+         ["four or more hops are not measured",
+          "four-hop is unmeasured",
+          "four or more is still unmeasured"],
+         "A four-hop coupling lands at 93%"),
     ]
     OPEN_FRAMING = ("genuinely open", "stay parked", "stays parked",
                     "carried, unchanged", "what remains",
@@ -341,6 +351,17 @@ def main():
             for name, needles, _ in CLOSED:
                 if any(nd.lower() in low for nd in needles):
                     stale.append(name)
+        # A LIMITATION, STATED RATHER THAN LEFT TO BE FOUND. The
+        # acknowledgement test is PARAGRAPH-level, so a paragraph
+        # that acknowledges one closure can still carry a stale
+        # claim about another - which is exactly what happened:
+        # the carried-items table said three-hop was DONE and in
+        # the same row said four-or-more was unmeasured, and the
+        # ACK token from the first sentence skipped the second.
+        # Tightening it to per-item would need the ACK adjacent to
+        # the item, which is brittle on prose; the honest fix was
+        # to correct the text and record that this check does not
+        # catch that shape.
         check("no paragraph frames a CLOSED item as currently open "
               "without acknowledging the closure: {}".format(
                   ", ".join(sorted(set(stale))) or "none"),

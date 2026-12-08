@@ -3,6 +3,200 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **FIVE HOPS IS A SETTING, NOT A LIMIT, AND THE COST ARGUMENT
+  THAT KEPT IT BOUNDED WAS OVERSTATED (2026-12-07).** MT-5 left
+  this as the narrowed gap: four hops carry on a CHAIN at 93% of
+  source with nothing detecting them, because each link's own
+  enforcement composes - so the deep detection looked free to
+  leave at three. It is load-bearing on the other shape, an
+  intermediate table carrying no numeric to compose THROUGH, and
+  nobody had built that shape at depth five. Built, with the
+  coupling-destroyed arm beside every reading:
+      depth 4, bound 3   source +0.8979  destroyed -0.0188
+                         CARRIED +0.9255, 1 coupling
+      depth 5, bound 3   source +0.8940  destroyed +0.0045
+                         LOST    -0.0138, ZERO couplings
+      depth 5, bound 4   CARRIED +0.9263, 1 coupling
+  **At the shipped bound a five-hop coupling is LOST rather than
+  weakened - no coupling found at all, and no better than the arm
+  where the structure was destroyed - and ONE deeper bound carries
+  it at the source's own strength.** So `depth <= hops + 1` holds
+  exactly, which follows from `with_inherited` being called
+  PARENT-side, a correction this file already records.
+- **AND RAISING THE BOUND COSTS 13% WHERE IT BINDS AND NOTHING
+  WHERE IT DOES NOT.** MT-5's reasoning was that each level joins
+  an ancestor's frame so cost grows with the chain, which is an
+  argument rather than a number. Measured, every table carrying
+  six extra numerics, best of three runs:
+      depth 3   6,000 rows   h3 0.18s   h4 0.17s   h5 0.18s
+      depth 4  12,400 rows   h3 0.38s   h4 0.37s   h5 0.38s
+      depth 5  25,200 rows   h3 0.70s   h4 0.79s   h5 0.78s
+  The bound only binds where the chain is deep enough to reach
+  it, so a shallow schema pays exactly zero - and the deeper bound
+  also found THREE couplings there against bound 3's one, so the
+  13% buys couplings rather than nothing.
+- **AND IT IS INERT ON A SHALLOW SCHEMA, MEASURED ON ONE THAT HAS
+  SOMETHING TO BE IDENTICAL ABOUT.** My first inertness arm read
+  ZERO couplings at bounds 3, 4 and 5 - two arms agreeing about
+  nothing, which this file calls one arm. With a real one-hop
+  coupling planted, a star returns the SAME two couplings at every
+  bound.
+- **THE DEFAULT STAYS AT THREE, and the reason is the standard
+  rather than the measurement.** This is one fixture shape, and
+  this file records four fidelity gains a control arm later
+  overturned. What changes is that the five-hop case is now
+  measured instead of named, and the next person does not have to
+  re-derive it: `VIA_HOPS = 4` carries it, the price is 13% on a
+  deep schema and nothing on a shallow one.
+- **AND THE LAW IS PINNED RATHER THAN THE BOUND'S CURRENT VALUE,
+  so raising the default cannot turn a check red for being an
+  improvement.** The checks assert that a bound of N carries depth
+  N+1 and LOSES N+2, which survives any default. Two mutations
+  bite - clamping the inherited reach to one level, and capping
+  the bound at three - each giving three red.
+- **AND `detect` RETURNS A SCHEMA DICT, WHICH I READ AS A LIST OF
+  LINKS.** `len(found)` is THREE whatever the schema is, because
+  the dict carries `tables`, `links` and `warnings` - so a
+  five-link chain reported "3 links found" and iterating it
+  printed the key names. The measurement itself was unaffected,
+  since `cross_couplings` and `assign_keys` both take that dict;
+  what was wrong was my reading of it. **Caught because three
+  links on a five-link chain is impossible**, which is the
+  internal-contradiction alarm doing the work a wrong-key fault
+  usually hides from. Read the contract, do not call `len` on it.
+
+- **THE LATENT-LUMPINESS MEASURE IS BUILT, AND THE SPLIT DECIDES
+  THE ANSWER RATHER THAN MERELY TIDYING IT (2026-12-07).** DP-3
+  left one thing owed: whether the real latent cloud is lumpy
+  enough for the recorded mixture cost to matter. The fixture's
+  own measure CANNOT transfer - `dp_mixture_cost.gap_mass` counts
+  points in a hole at a KNOWN separation on a KNOWN axis
+  (sep 3.0, sd 0.7, axis 0), so it answers a question about the
+  fixture's geometry wherever it is pointed. What transfers is the
+  underlying question - does a mixture capture structure one
+  Gaussian cannot - and that is a held-out likelihood comparison
+  needing no known geometry.
+- **AND SPLITTING BY ROW MANUFACTURES LUMPINESS OUT OF
+  BETWEEN-PATIENT STRUCTURE, measured as a verdict FLIP rather
+  than a moved number.** On a cloud where each patient is a tight
+  blob at their own centre - structure entirely BETWEEN patients -
+  the same unchanged function reads:
+      split BY PATIENT   k=1 -14.11  best -14.11   UNIMODAL
+      split BY ROW       k=1 -11.06  best  -6.12   LUMPY  k=5
+  **Opposite verdicts on one cloud, 7.98 nats apart.** A row split
+  puts every patient on both sides, so a mixture that has
+  memorised each blob scores held-out ROWS well whatever the
+  geometry is. The real extract's patients repeat about seventy
+  times each, so a row split there would read LUMPY almost
+  regardless - which means the by-patient split is not hygiene,
+  it is the whole validity of the reading. This file already says
+  to split by patient and never by row; what is new is that here
+  it changes the ANSWER rather than the precision.
+- **AND THE CONTROL IS A CHECK, because the interesting answer is
+  the null one.** UNIMODAL on the extract would mean the recorded
+  20x gap must not be quoted about it - and that is worth nothing
+  unless the same code calls the known two-lump cloud lumpy. It
+  does, recovering the true lump count: k=1 -7.754 against k=2
+  -6.937 at a split spread of 0.16, best k=2.
+- **AND MY OWN REFUSAL GATE WAS DEAD CODE, FOUND BY A FAIL-FIRST
+  THAT FOUND NOTHING.** The gate stops an extract reading being
+  reported when the control does not fire - and deleting it broke
+  ZERO of 21 checks, because the control always fires and no
+  fixture can reach the branch. That is the
+  guard-no-mutation-can-break shape this file records for a
+  redundant campaign guard and a dead `_STATE_HINT` exclusion.
+  `may_read` is a predicate on a planted verdict now, all four
+  branches asserted, and the same mutation gives THREE red.
+  Likewise `verdict_from`, so the four findings the tool can
+  report - NOT MEASURABLE, UNIMODAL, UNIMODAL-inside-the-noise and
+  LUMPY - are exercised exactly rather than waiting for a cloud
+  that happens to produce each.
+- **AND THE ENCODER IS THE ENGINE'S OWN, read off a LIVE FITTED
+  OBJECT rather than remembered.** My first version used `_X` and
+  `_groups` and BOTH were wrong; the names are `_Xtrain` and
+  `_ref_codes`, confirmed by introspecting a fitted generator and
+  by checking `_ref_codes` matches the frame's own patient column.
+  A second latent space built here would measure something the
+  generator does not use, which is the two-halves fault this file
+  records most.
+
+- **THE FOUR-HOP GAP DOES NOT EXIST EITHER, AND MY PREDICTION WAS
+  REFUTED BY A FACT ALREADY ON THIS FILE (2026-12-07).** Having
+  narrowed the item to "four hops on a shape where composition
+  CANNOT happen", I built that shape - a chain whose intermediate
+  tables carry nothing but keys, so the only carrier is the deep
+  coupling - and predicted it would be LOST at the shipped bound
+  of three. Measured, detection succeeding or not:
+      depth   bound 3   bound 4   bound 5
+          4         1         1         1
+          5         0         1         1
+          6         0         0         1
+  **Detection succeeds exactly when depth <= hops + 1.** So the
+  shipped bound of three covers FOUR hops, the first uncovered
+  depth is FIVE, and my prediction was wrong.
+- **AND THE REASON IS A CORRECTION THIS FILE ALREADY CARRIES.**
+  "AND WHAT THREE REACHES IS FOUR LINKS, which the old comment
+  understated by one" - `with_inherited` is called on the PARENT
+  side, so a bound of three climbs three levels ABOVE the parent
+  and spans four links. I predicted from "three means three
+  links" against a note correcting exactly that. **Reading my own
+  record would have replaced the prediction**, which is the same
+  cost as the three stale items found earlier the same day,
+  pointed the other way.
+- **SO "FOUR OR MORE HOPS ARE NOT MEASURED" WAS STALE TWICE
+  OVER.** MT-5 measured the CHAIN case at 93% of source, and the
+  shipped bound already covers four hops on the shape where
+  composition cannot happen. The honest remaining statement is
+  **five hops with no composition path**, and it is a SETTING
+  rather than a limit: bound 4 carries depth 5 and bound 5
+  carries depth 6, at the cost of deeper joins per link.
+- **WHAT IS MEASURED HERE IS REACH, NOT ENFORCEMENT QUALITY, said
+  plainly.** The cells above count whether the coupling is
+  DETECTED. How well it lands at depth would need a generate per
+  cell, and MT-5's own warning applies - the rank-one limit
+  compounds along a chain - so a detected coupling at depth five
+  is not a carried one. Quoting these as fidelity numbers would
+  be the wrong reading.
+- **AND MY OWN LOOP GUARD DELETED THE DECISIVE CELL.** The first
+  version carried `if hops < depth: continue`, which skipped
+  depth 4 at bound 3 - the one case the whole probe was about -
+  and the three cells that did print all agreed, so it read as a
+  clean result. **A probe that cannot reach the thing it is about
+  returns something plausible**, which is the
+  fixture-must-contain-it fault for the fourth time in one
+  session.
+
+- **"FOUR OR MORE HOPS ARE NOT MEASURED" IS STALE, AND ONE OF THE
+  TWO PLACES SAYING SO IS AN ENTRY I WROTE THIS MORNING
+  (2026-12-07).** MT-4 bounded the reach at three and named four
+  as unmeasured; **MT-5 then measured it** on a five-table chain
+  with only the DIRECT couplings enforced:
+      hops   source   coupled   control   share
+         1    0.900     0.879     0.006    0.98
+         4    0.654     0.607    -0.005    0.93
+  A four-hop correlation of **+0.607 against a source +0.654**,
+  with the control at -0.005 - carried at 93% by nothing
+  detecting it at all, because each link's own enforcement
+  COMPOSES. At the shipped bound of three the same cells read
+  0.92, so the multi-hop detection adds nothing on a chain.
+- **SO THE HONEST REMAINING GAP IS NARROWER AND NAMEABLE: four
+  hops on a shape where composition CANNOT happen.** MT-5 records
+  that the detection IS load-bearing on MT-3's shape, where an
+  intermediate table carries no numeric to compose through -
+  source +0.897, one-hop 0.010, multi-hop **+0.817**. The two
+  shapes need opposite things and neither measurement speaks for
+  the other. What nobody has built is that shape AT DEPTH FOUR,
+  and saying "four hops is unmeasured" when the chain case is
+  measured at 93% sends the next person at the wrong half of it.
+- **AND THE STALENESS CHECK NOW GUARDS IT, because the item that
+  went stale was mine from the same session.** That is the third
+  round of this lesson today - three of five carried items were
+  already closed, Goal 5's surface item was superseded by its own
+  run hours later, and now a correction I wrote this morning. The
+  check's CLOSED list carries four-hop with MT-5's own phrase as
+  its backing, so a paragraph calling it open must acknowledge
+  the measurement.
+
 - **THE n=90 FLOOR VIOLATION IS ISOLATED AND FIXED THE SAME DAY,
   AND THE ATTRIBUTION HAS NO RESIDUE (2026-12-07).** Below
   `MIN_ROWS_TO_SELECT` the competitor ran `FAMILIES[-1]` -
@@ -15737,9 +15931,13 @@ what follows is what came out wrong anyway.
   detection pass nobody asked for. Three reaches a
   great-grandparent. The depth bound alone would merely
   truncate a loop in the link graph, so there is a visited-set
-  guard as well, with its own check. FOUR or more hops are not
+  guard as well, with its own check. ~~FOUR or more hops are not
   measured and the rank-one limit compounds along a chain -
-  named, not assumed cheap.
+  named, not assumed cheap.~~ **SUPERSEDED BY MT-5: four hops IS
+  measured, at 93% of source (+0.607 against +0.654) with only
+  the direct couplings enforced, because each link's own
+  enforcement composes. What remains is four hops on a shape
+  where composition CANNOT happen - see the head of this file.**
 
 - **A VIN IS NOT SHAPELESS - IT CARRIES A CHECK DIGIT, AND THE
   INVENTORY WAS WRONG ABOUT THAT (2026-11-07, PHI-6).** The

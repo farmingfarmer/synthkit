@@ -1532,6 +1532,146 @@ def main():
           "leave a global that changes another's numbers",
           MT.VIA_HOPS == _saved_hops)
 
+    # ---- depth <= hops + 1, WITH THE NO-COMPOSITION SHAPE ----
+    # MT-5 measured four hops on a chain at 93% of source with
+    # NOTHING detecting it, because each link's own enforcement
+    # composes - so the deep detection looked free to leave
+    # bounded. It is load-bearing on the other shape: an
+    # intermediate table carrying no numeric to compose THROUGH.
+    # `with_inherited` is called PARENT-side, so a bound of N
+    # reaches N+1 links, and depth N+2 is LOST rather than
+    # weakened. That LAW is pinned here rather than the bound's
+    # current value, so raising the default cannot turn a check
+    # red for being an improvement.
+    _nm = ("p0", "p1", "p2", "p3", "p4", "p5")
+
+    def _nocomp(depth, roots=260, per=2, plant=0.90, seed=0):
+        """Only the ROOT and the LEAF carry a numeric."""
+        _r = np.random.default_rng(seed)
+        _fr, _keys, _prev = {}, {}, None
+        for _i in range(depth + 1):
+            _n2 = _nm[_i]
+            _own = "{}_id".format(_n2)
+            if _prev is None:
+                _ids = ["R{:05d}".format(_j) for _j in range(roots)]
+                _v = _r.normal(0, 1, roots)
+                _fr[_n2] = pd.DataFrame({_own: _ids, "driver": _v})
+                _keys[_n2] = (_own, _ids, _v)
+                _prev = _n2
+                continue
+            _pk, _pids, _pv = _keys[_prev]
+            _k = len(_pids) * per
+            _cols = {_own: ["{}{:06d}".format(_n2, _j)
+                            for _j in range(_k)],
+                     _pk: np.repeat(_pids, per)}
+            _carried = np.repeat(_pv, per)
+            if _i == depth:
+                _cols["value"] = (
+                    plant * _carried
+                    + np.sqrt(1 - plant ** 2) * _r.normal(0, 1, _k))
+            _fr[_n2] = pd.DataFrame(_cols)
+            _keys[_n2] = (_own, _cols[_own], _carried)
+            _prev = _n2
+        return _fr
+
+    def _deep_rho(_fr, depth):
+        _cur = _fr[_nm[depth]].copy()
+        for _lvl in range(depth, 0, -1):
+            _cur = _cur.merge(_fr[_nm[_lvl - 1]],
+                              on="{}_id".format(_nm[_lvl - 1]),
+                              suffixes=("", "_p{}".format(_lvl)))
+        return float(pd.Series(_cur["value"]).rank().corr(
+            pd.Series(_cur["driver"]).rank()))
+
+    def _destroy(_fr, depth, seed=1):
+        """Each table fitted ALONE: the marginal kept exactly and
+        the cross-table structure gone, which is what independent
+        per-table fitting produces. A within-table shuffle moves
+        no marginal."""
+        _r = np.random.default_rng(seed)
+        _g = {_k2: _v.copy() for _k2, _v in _fr.items()}
+        _leaf = _nm[depth]
+        _g[_leaf]["value"] = _g[_leaf]["value"].to_numpy()[
+            _r.permutation(len(_g[_leaf]))]
+        return _g
+
+    def _arm(depth, hops):
+        _fr = _nocomp(depth)
+        _found = detect(_fr)
+        _n_links = len(_found.get("links") or [])
+        _src = _deep_rho(_fr, depth)
+        _gen = _destroy(_fr, depth)
+        _ctl = _deep_rho(_gen, depth)
+        MT.VIA_HOPS = hops
+        _cps = cross_couplings(_fr, _found)
+        _out = assign_keys(_gen, _found, seed=5, couplings=_cps)
+        return (_n_links, _src, _ctl, len(_cps) if _cps else 0,
+                _deep_rho(_out, depth))
+
+    _l4, _s4, _c4, _n4, _g4 = _arm(4, 3)
+    check("the no-composition chain is fully detected: {} of 4 "
+          "link(s)".format(_l4), _l4 == 4)
+    check("...and its coupling is DESTROYED by fitting each table "
+          "alone (source {:+.4f} -> {:+.4f}), so a carried reading "
+          "is the enforcement and not the draw".format(_s4, _c4),
+          abs(_c4) < 0.05 and _s4 > 0.80)
+    check("depth 4 at the shipped bound 3 is CARRIED ({} coupling"
+          "(s), {:+.4f}), because with_inherited is called "
+          "parent-side so a bound of 3 reaches 4 links"
+          .format(_n4, _g4), _n4 >= 1 and _g4 > 0.80)
+
+    _l5, _s5, _c5, _n5, _g5 = _arm(5, 3)
+    check("the depth-5 chain is fully detected: {} of 5 link(s)"
+          .format(_l5), _l5 == 5)
+    check("depth 5 at bound 3 is LOST rather than weakened: {} "
+          "coupling(s) and {:+.4f}, against a destroyed arm at "
+          "{:+.4f}".format(_n5, _g5, _c5),
+          _n5 == 0 and abs(_g5) < 0.10)
+
+    _l5b, _s5b, _c5b, _n5b, _g5b = _arm(5, 4)
+    check("...and ONE deeper bound CARRIES it ({} coupling(s), "
+          "{:+.4f}), so the five-hop gap is a SETTING rather than "
+          "a limit".format(_n5b, _g5b), _n5b >= 1 and _g5b > 0.80)
+    check("...at a strength near the source's own ({:+.4f} "
+          "against {:+.4f})".format(_g5b, _s5b),
+          abs(_g5b - _s5b) < 0.15)
+
+    # and a deeper bound is INERT where the schema is shallow -
+    # measured on a star that HAS a real one-hop coupling, since
+    # zero couplings at both bounds would be two arms agreeing
+    # about nothing
+    _r3 = np.random.default_rng(2)
+    _par = pd.DataFrame({
+        "person_id": ["P{:04d}".format(_i) for _i in range(380)],
+        "age": _r3.normal(60, 12, 380)})
+    _amap = dict(zip(_par["person_id"], _par["age"]))
+    _star = {"person": _par}
+    for _nmk in ("visits", "labs"):
+        _pick = _r3.choice(_par["person_id"], 1100)
+        _car = np.array([_amap[_q] for _q in _pick])
+        _star[_nmk] = pd.DataFrame({
+            "{}_id".format(_nmk): ["{}{:05d}".format(_nmk[0], _i)
+                                   for _i in range(1100)],
+            "person_id": _pick,
+            "v": (0.9 * (_car - 60) / 12
+                  + np.sqrt(1 - 0.81) * _r3.normal(0, 1, 1100))})
+    _fs = detect(_star)
+
+    def _keyset(hops):
+        MT.VIA_HOPS = hops
+        return sorted(
+            (str(_c.get("child")), str(_c.get("parent")))
+            for _c in (cross_couplings(_star, _fs) or []))
+
+    _ks3, _ks4 = _keyset(3), _keyset(4)
+    check("a shallow schema HAS {} coupling(s) to be identical "
+          "about - zero at both bounds would be two arms agreeing "
+          "about nothing".format(len(_ks3)), len(_ks3) >= 2)
+    check("...and a deeper bound finds exactly the same ones, so "
+          "raising it is inert where the mechanism is absent",
+          _ks3 == _ks4)
+    MT.VIA_HOPS = _saved_hops
+
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)
