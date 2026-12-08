@@ -3,6 +3,72 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE CURRENT ENGINE'S FIRST FRESH GATE READING ON THE EXTRACT,
+  AND THE BAR IS FIVE PAIRS AWAY (2026-12-08, cg_s11, seed 11 -
+  ONE ARM, the range still pending).** A fit and generate of the
+  shipped engine on `phase2_800\tidy_visits.csv`,
+  `--revalue-copied --generate`, then gated. This had never been
+  done: the recorded 130/148 = 87.84% is the OLD engine's output
+  re-scored, and 127/151 = 84.1% predates the separator fix.
+  Every figure read back SPELLED by the machine:
+      close              128/151 = 84.8%   need 87.9%   FAIL
+      direction kept     137/151 = 90.7%   need 93.9%   FAIL
+      inverted, own columns          0      absolute     PASS
+      own-column pairs              29  (25 direction, 24 close)
+      TO CLEAR THE BAR: five more pairs inside 0.2
+  **The absolute stop is CLEAR unrepaired**, which the
+  deliverable needed a reordered column to reach. close lands in
+  the 84% neighbourhood and not the 87.8% one, which is what the
+  prediction said.
+- **AND THE GAP DECOMPOSES TO EXACTLY FIVE RESEARCHER-FACING
+  PAIRS, WHICH IS THE BEST-AIMED STATEMENT THIS ITEM HAS HAD.**
+  Of 23 misses - 22 FADES and ONE overshoot, and that overshoot
+  sits in no cycle:
+      CROSS-set token pair          10   worst drift +0.595
+      token against a plain column   6   worst drift +0.335
+      ordinary numeric pair          5   worst drift +0.462
+      other scaffolding              2   worst drift +0.353
+  The four sum to 23 exactly. Sixteen of the twenty-three involve
+  set tokens, so the record's "most of the close gap is
+  scaffolding" survives re-measurement a third time - and **the
+  bar is five pairs away while the ordinary numeric group is
+  exactly five**, so closing the researcher-facing misses alone
+  would clear it at 133/151 = 88.1%. That is a far smaller target
+  than "improve token placement".
+- **AND THE PERMUTATION-LOAD ACCOUNT TRANSFERS, MEASURED ON THE
+  EXTRACT'S OWN REPORT.** The fixture measured a deterministic
+  implication landing at 94% against TWO competing routed tokens
+  and 51% against FOUR, because `_informative_sets` satisfies
+  every token relationship with ONE permutation. Arm 1's
+  `sets_informed`:
+      column          routed children   size routed   top skill
+      drug_routes              18           YES         0.92
+      conditions               10           YES         0.92
+      procedures                6           YES         0.95
+      active_drugs              3           NO          0.44
+  **Eighteen children on `drug_routes`**, and the two worst
+  misses in the run are exactly that shape - `albuterol <-
+  HH-Neb` source +0.660 landing +0.065, `sodium-chloride <-
+  Flush` source +0.885 landing near zero. So 94% at two, 51% at
+  four, and about 5-10% at eighteen: the load on the permutation
+  is the account, and it is now a measurement on the extract
+  rather than a fixture reading.
+- **AND MY OWN CORRECTION NEEDS A CORRECTION: THE SIZE IS ROUTED
+  ON THREE OF FOUR SET COLUMNS, NOT ALL.** `active_drugs` carries
+  no `__n` child and a top skill of 0.44, so for that column the
+  size IS drawn independently of context and the record's
+  original mechanism bites there. My refutation was measured on
+  fixtures where a size relationship was always found; on the
+  extract one of four columns has none. The honest statement is
+  that the size is routed WHERE A SIZE RELATIONSHIP IS FOUND -
+  three of four here - and that the permutation load, not the
+  size, is the dominant term on the other three.
+- **WHAT IS NOT CLAIMED: anything from one seed.** This
+  criterion's recorded same-build spread is about four points and
+  close has been read at 84.1%, 84.8%, 87.6% and 87.8% across
+  builds and seeds. Two further arms are running; the RANGE is
+  the result and this arm is one point in it.
+
 - **THE STANDING `--help` AUDIT HAD A BLIND SPOT, AND ONE SCRIPT
   IN IT CRASHED (2026-12-08).** The audit catches a script that
   dispatches on `sys.argv` without a parser - written after
