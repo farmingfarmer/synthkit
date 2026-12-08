@@ -305,6 +305,30 @@ def main():
           "four-hop is unmeasured",
           "four or more is still unmeasured"],
          "A four-hop coupling lands at 93%"),
+        # ADDED 2026-12-07. The four-hop closure left FIVE hops on
+        # the no-composition shape as the narrowed gap, and the
+        # board carried "bound 4 carries depth 5" as an INFERENCE
+        # from detection counts. Carriage is measured now, with a
+        # destroyed arm beside it, so the phrase to hold is the
+        # record's own.
+        #
+        # THIS ENTRY IS CARRIED BY THE BACKING CHECK ONLY, and
+        # that is said rather than left implied. The stale-framing
+        # check works at PARAGRAPH level, and this needle lives in
+        # a table row that already acknowledges four other
+        # closures - so its ACK is satisfied by its neighbours and
+        # a mutation that reframes the five-hop item as open does
+        # NOT turn it red. Measured, not assumed: stripping the
+        # strike-through gave zero failures. The backing check
+        # does bite - swapping the phrase for an invented "FIVE
+        # HOPS CARRIES AT ANY BOUND" fails it by name, which is
+        # the fault that check was written for after I invented
+        # "reaches a great-grandparent".
+        ("five hops with no composition path",
+         ["measured there is REACH, not how well a coupling lands",
+          "five-hop is unmeasured",
+          "five hops are not measured"],
+         "FIVE HOPS IS A SETTING, NOT A LIMIT"),
     ]
     OPEN_FRAMING = ("genuinely open", "stay parked", "stays parked",
                     "carried, unchanged", "what remains",

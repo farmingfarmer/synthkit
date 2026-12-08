@@ -15,6 +15,7 @@ that has memorised each patient's own blob scores held-out rows
 well and the cloud reads LUMPY whatever its geometry. Measured
 below: the SAME cloud reads UNIMODAL by patient and LUMPY by row.
 """
+import io
 import subprocess
 import sys
 import warnings
@@ -84,6 +85,93 @@ check("may_read: a noise-floor UNIMODAL also refuses",
       is False)
 check("may_read: NOT MEASURABLE refuses - absent is not a pass",
       LL.may_read("NOT MEASURABLE") is False)
+
+# ---- the derived patient index, and its alignment check ------
+# `_ref_codes` is a reference sample CAPPED at 12,000 - identical
+# to every row on a small fixture and a fifth of the real
+# extract's rows - so reading it as the per-row patient index is a
+# fault no fixture below the cap can show. The index is derived
+# from the frame now, and the ALIGNMENT is asserted against the
+# engine's own published lag-1 rather than assumed.
+_src = io.open(ROOT / "scripts" / "latent_lumpiness.py",
+               encoding="utf-8").read()
+# A latent code is a lossy encoding of one real patient's visit,
+# so a cache file would be a copy of the records in another
+# basis. The tool must not write one.
+check("the tool writes no latent codes to disk - a cache would "
+      "be the records in another basis",
+      ".npy" not in _src and "to_pickle" not in _src
+      and "np.save" not in _src)
+check("...and it says so as a decision rather than leaving it "
+      "as an omission",
+      "NOT CACHED, AND THAT IS A DECISION" in _src)
+
+check("the capped reference sample is NOT read as the per-row "
+      "patient index - asserting the OLD pattern is GONE, which "
+      "is what catches a straggler",
+      "gen._ref_codes" not in _src and "_ref_codes)" not in _src)
+check("...and the index is derived from the frame instead",
+      "factorize(df[a.group_by])" in _src)
+
+# aligned_rho as a pure function: a planted AR(1) within each
+# patient must come back at roughly the planted strength
+_rng = np.random.default_rng(6)
+_npat, _nv, _rho = 300, 8, 0.70
+_cd3 = np.repeat(np.arange(_npat), _nv)
+_w = []
+for _ in range(_npat):
+    _x, _run = 0.0, []
+    for _ in range(_nv):
+        _x = _rho * _x + np.sqrt(1 - _rho ** 2) * _rng.normal()
+        _run.append(_x)
+    _w += _run
+_w = np.array(_w)
+_Z = np.column_stack([_w, _rng.normal(0, 1, len(_w))])
+_dir = np.array([1.0, 0.0])
+_got = LL.aligned_rho(_Z, _cd3, _dir)
+_law = _rho - (1 + _rho) / (_nv - 1)
+check("aligned_rho tracks the recorded within-transform law - a "
+      "planted %.2f over T=%d reads about %+.3f once each "
+      "patient's own mean is removed, and it reads %s"
+      % (_rho, _nv, _law,
+         "None" if _got is None else "%+.3f" % _got),
+      _got is not None and abs(_got - _law) < 0.12)
+check("...and it is well clear of zero, so the statistic carries "
+      "signal rather than being a noise reading",
+      _got is not None and _got > 0.2)
+
+# ...and a MISALIGNED index gives a materially different answer,
+# which is what makes the guard able to fire at all
+_shuf = _cd3.copy()
+np.random.default_rng(1).shuffle(_shuf)
+_bad = LL.aligned_rho(_Z, _shuf, _dir)
+check("...and a SHUFFLED index reads materially differently, so "
+      "the alignment guard can fire (%s against %s)"
+      % ("None" if _bad is None else "%+.3f" % _bad,
+         "None" if _got is None else "%+.3f" % _got),
+      _bad is None or abs(_bad - _got) > 0.2)
+
+check("too few consecutive pairs is None rather than a number",
+      LL.aligned_rho(_Z[:20], np.arange(20), _dir) is None)
+
+# ---- the centres rebuild, as a predicate ---------------------
+# `centres` and `dev` are locals inside the engine's fit, so they
+# are rebuilt - and the rebuild is checked against the property
+# only the true centres satisfy. The branch is unreachable with
+# real input, so it is planted, which is the lesson the refusal
+# gate above taught the same hour.
+_z = np.array([[1.0, 2.0], [3.0, 4.0], [10.0, 0.0], [12.0, 2.0]])
+_cd = np.array([0, 0, 1, 1])
+_true = np.array([[2.0, 3.0], [11.0, 1.0]])
+_okt, _wt = LL.centres_ok(_z, _cd, _true)
+check("centres_ok accepts the true group means", _okt, _wt)
+_okf, _wf = LL.centres_ok(_z, _cd, _true + 0.5)
+check("centres_ok REFUSES a rebuild that is off by 0.5",
+      not _okf and _wf > 0.5, (_okf, _wf))
+# and the tolerance scales with the cloud, so a large latent
+# space does not make a real mismatch look like float noise
+_okb, _ = LL.centres_ok(_z * 1e6, _cd, _true * 1e6)
+check("...and it still accepts the true means at 1e6 scale", _okb)
 
 # ---- the control must fire ------------------------------------
 _tab, _bk, _v = LL.control()
@@ -179,20 +267,42 @@ with tempfile.TemporaryDirectory() as _td:
     _np, _nv = 70, 6
     _n = _np * _nv
     _lvl = _rng.normal(0, 1, _np).repeat(_nv)
+    _ar = []
+    for _ in range(_np):
+        _x = 0.0
+        for _ in range(_nv):
+            _x = 0.8 * _x + 0.6 * _rng.normal()
+            _ar.append(_x)
+    _ar = np.array(_ar)
     _df = pd.DataFrame({
         "person_id": np.repeat(np.arange(_np), _nv),
-        "lab_a": _lvl + _rng.normal(0, 0.5, _n),
-        "lab_b": _lvl * 0.8 + _rng.normal(0, 0.5, _n),
+        "lab_a": _lvl + _ar + _rng.normal(0, 0.3, _n),
+        "lab_b": _lvl * 0.8 + 0.7 * _ar + _rng.normal(0, 0.3, _n),
         "site": _rng.choice(["north", "south"], _n),
     })
     _p = Path(_td) / "cohort.csv"
     _df.to_csv(_p, index=False)
     _rc, _out = run(["--csv", str(_p)])
+    check("the run states the index is ALIGNED against the "
+          "engine's own lag-1, rather than assuming it",
+          "patient index ALIGNED" in _out, _out[-500:])
     check("end to end through the real engine exits 0",
           _rc == 0, (_rc, _out[-400:]))
     check("and it reports the latent codes it measured",
-          "latent codes:" in _out and "THE REAL LATENT CLOUD" in _out,
-          _out[-400:])
+          "latent codes:" in _out, _out[-400:])
+    check("and it names EVERY cloud the engine fits a mixture "
+          "to, not just the row codes",
+          all(("THE %s CLOUD" % _c) in _out
+              for _c in ("ROWS", "CENTRES", "DEV")), _out[-600:])
+    check("...and says a row split is safe on the centres, where "
+          "one point IS one patient",
+          "one point per PATIENT" in _out, _out[-600:])
+    check("...and marks the engine's OWN component count, so the "
+          "reading is about the mixture it actually fits",
+          "the engine's own" in _out, _out[-600:])
+    check("...and states a verdict across the clouds together",
+          "ACROSS THE" in _out and "CLOUD(S) THE ENGINE FITS"
+          in _out, _out[-600:])
     check("and it reaches one of the four verdicts",
           any(w in _out for w in ("verdict LUMPY", "verdict UNIMODAL",
                                   "verdict NOT MEASURABLE")),

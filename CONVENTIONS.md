@@ -3,6 +3,83 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE FIRST REAL RUN REFUSED RATHER THAN REPORTING A NUMBER,
+  AND THE THING IT REFUSED OVER WAS VERIFIED AT 300 ROWS
+  (2026-12-07).** The lumpiness tool read the per-row patient
+  index off the fitted generator as `_ref_codes`, which I had
+  confirmed "matches the frame's own patient column exactly" - on
+  a 300-row fixture. On the extract it read:
+      latent codes                55,428
+      _ref_codes                  12,000
+      STOPPED: ...different lengths, so a split by patient
+      cannot be made - absent is not a reading
+  **`_ref_codes` is a reference sample CAPPED at 12,000**, which
+  below the cap IS every row and above it is a fifth of them. So
+  no fixture smaller than the cap could have shown the
+  difference, and the verification I did was worth nothing for
+  the scale that matters. Confirmed by introspecting at 15,600
+  rows, where it reads 12,000 against codes of 15,600, and NO
+  stored attribute has the per-row length at all.
+- **SO THE INDEX IS DERIVED FROM THE FRAME, AND ITS ALIGNMENT IS
+  ASSERTED AGAINST THE ENGINE'S OWN PUBLISHED STATISTIC.** The
+  index is a property of the INPUT, so `factorize` on the group
+  column is the honest source - but whether a derived index lines
+  up with the engine's own rows is then an assumption. The engine
+  prints and stores `within-patient deviation lag-1 on the
+  dominant mode`; recomputing it from the derived index gives two
+  measurements of one quantity. Above the cap they agree to four
+  decimals - **-0.2101 against the engine's own -0.2101** - and a
+  disagreement REFUSES rather than measuring, naming both
+  numbers. Rolling the index by three rows fires it exactly:
+  -0.1953 against a published -0.2463, exit 2, six red checks.
+- **AND THE FIXTURE NEEDED A PATIENT COURSE BEFORE THAT GUARD
+  COULD FIRE AT ALL.** With no within-patient autocorrelation the
+  engine's own lag-1 and a misaligned index's both read near
+  zero, so they AGREE and the refusal is unreachable - the first
+  shuffle mutation was caught only through the
+  too-few-consecutive-pairs path. A planted AR(1) within each
+  patient makes the disagreement branch reachable, which is the
+  fixture-must-contain-the-thing rule in a new place.
+- **AND A MUTATION THAT RELABELS IS NOT A MUTATION.** My first
+  attempt at misalignment was `(groups + 1) % n_pat`, which
+  renames every patient and leaves the BLOCKS identical - so the
+  statistic is legitimately unchanged and the guard correctly
+  found nothing. A permutation of LABELS is not a permutation of
+  ROWS; only the roll moves which code belongs to whom.
+- **AND I MEASURED ONE OF THE THREE CLOUDS THE ENGINE FITS.**
+  `_mixture` is called three times - on the row codes, on the
+  patient CENTRES, and on the within-patient DEVIATIONS - and
+  DP-3's replacement is a drop-in for that function, so it
+  replaces all three. The tool measures all three now, each with
+  the split it needs, and marks the engine's OWN component count
+  so the reading is about the mixture it actually fits rather
+  than a round number somebody picked.
+- **AND THE CENTRES CLOUD IS THE ONE CASE WHERE A ROW SPLIT IS
+  CORRECT, WHICH IS SAID OUT LOUD BECAUSE IT LOOKS LIKE THE
+  FAULT.** One point per PATIENT there, so a row split IS a
+  patient split and nothing can leak. Leaving that unstated in a
+  tool whose headline finding is that row splits manufacture
+  lumpiness would invite the next reader to "fix" it.
+- **AND `centres` AND `dev` ARE LOCALS INSIDE `fit`, so they are
+  rebuilt - and the rebuild is CHECKED rather than trusted.** A
+  second implementation of an arithmetic identity is how two
+  halves come to disagree, so `centres_ok` asserts the property
+  only the true centres satisfy: every patient's deviations must
+  average to zero. That branch is unreachable with real input,
+  which is the dead-gate shape a fail-first had found in this
+  same tool an hour earlier, so it is a predicate asserted on
+  planted input.
+- **AND MY OWN CHECK DEMANDED A NUMBER THE TRANSFORM CANNOT
+  PRODUCE.** It asserted the lag-1 statistic recovers a planted
+  rho of 0.70 and it reads +0.373 - because the statistic is
+  taken on deviations from each patient's OWN mean, and this file
+  already measures that the within transform biases a lag
+  coefficient downward by about `(1+rho)/(T-1)`. At T=8 that is
+  0.46 predicted against 0.37 measured. The check asserts the
+  LAW now, with the record's own formula, rather than the planted
+  value. A premise of mine going red against correct code is the
+  fourth such case in this file.
+
 - **FIVE HOPS IS A SETTING, NOT A LIMIT, AND THE COST ARGUMENT
   THAT KEPT IT BOUNDED WAS OVERSTATED (2026-12-07).** MT-5 left
   this as the narrowed gap: four hops carry on a CHAIN at 93% of

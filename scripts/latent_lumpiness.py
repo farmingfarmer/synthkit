@@ -39,6 +39,17 @@ from a measure that does not work. This project's rule is that a
 clean number with no control that can fail is the worst kind of
 pass.
 
+THE LATENT CODES ARE NOT CACHED, AND THAT IS A DECISION. Having
+refitted twice to answer this, writing the codes to disk is the
+obvious optimisation - and a latent code is a lossy encoding of
+one real patient's visit, from which the engine's own
+reconstruction error is about 0.006. So a cache file would be a
+copy of the records in another basis, sitting in a directory
+nobody has screened, on the machine that holds the extract. The
+refit is cheap enough (about half an hour) to be the right price.
+Said here rather than left as an omission, because the next
+person to wait for a fit will think of it.
+
 SPLIT BY PATIENT, NEVER BY ROW. One person with two hundred
 visits would otherwise appear on both sides and the held-out
 comparison would be the same people twice.
@@ -180,6 +191,124 @@ def may_read(control_verdict):
     return str(control_verdict).startswith("LUMPY")
 
 
+def clouds(gen, z, codes):
+    """Every cloud the engine fits a mixture to, with the split
+    each one needs.
+
+    THE ENGINE FITS THREE, and DP-3's replacement is a drop-in for
+    `_mixture`, so it replaces all three. Measuring only the row
+    codes would answer a third of the question - which is what my
+    first version did.
+
+      rows      one point per VISIT, so a patient contributes many
+                and the split must hold whole patients out
+      centres   one point per PATIENT, so a row split IS a patient
+                split here and no leakage is possible - said out
+                loud, because splitting by row is the fault this
+                tool documents and it is correct for this cloud
+      dev       the within-patient deviations, many per patient,
+                so the split must hold whole patients out again
+
+    `centres` and `dev` are LOCALS inside `fit`, so they are
+    rebuilt here with the engine's own four lines. That is a
+    second implementation of an arithmetic identity, which this
+    project calls how two halves come to disagree - so the
+    reconstruction is CHECKED against the property only the true
+    centres satisfy: every patient's deviations must average to
+    zero. A rebuild that fails that is refused rather than
+    measured.
+    """
+    out = [("rows", z, codes, _engine_k(gen, "gmm"))]
+    if getattr(gen, "gmm_pat", None) is None:
+        return out, "the engine fitted no patient mixture on this " \
+                    "run, so there are no centres or deviations " \
+                    "to measure - absent, not zero"
+    n_pat = int(codes.max()) + 1
+    centres = np.zeros((n_pat, z.shape[1]))
+    np.add.at(centres, codes, z)
+    counts = np.bincount(codes, minlength=n_pat)
+    centres /= np.maximum(counts, 1)[:, None]
+    dev = z - centres[codes]
+    ok, worst = centres_ok(z, codes, centres)
+    if not ok:
+        return out, ("the centres could not be rebuilt - a "
+                     "patient's deviations sum to %.3g rather "
+                     "than zero, so the reconstruction does not "
+                     "match the engine and is NOT measured"
+                     % worst)
+    out.append(("centres", centres, np.arange(n_pat),
+                _engine_k(gen, "gmm_pat")))
+    out.append(("dev", dev, codes, _engine_k(gen, "gmm_dev")))
+    return out, None
+
+
+def aligned_rho(z, codes, dev_dir):
+    """Reproduce the engine's OWN published within-patient lag-1
+    statistic from a derived patient index.
+
+    WHY THIS EXISTS. No attribute on a fitted generator holds the
+    per-row patient index: `_ref_codes` is a reference sample
+    CAPPED at 12,000, which on a 300-row fixture IS every row and
+    on the real extract is a fifth of them. So the index has to be
+    derived from the frame - and whether a derived index lines up
+    with the engine's own rows is then an assumption, which is the
+    thing this project does not leave standing.
+
+    The engine prints `within-patient deviation lag-1 on the
+    dominant mode` and stores it. Recomputing it from the derived
+    index gives two measurements of one quantity: if they agree
+    the alignment holds, and if they do not, nothing downstream of
+    the index can be read.
+    """
+    n_pat = int(codes.max()) + 1
+    centres = np.zeros((n_pat, z.shape[1]))
+    np.add.at(centres, codes, z)
+    counts = np.bincount(codes, minlength=n_pat)
+    centres /= np.maximum(counts, 1)[:, None]
+    dev = z - centres[codes]
+    sc = dev @ np.asarray(dev_dir)
+    same = codes[1:] == codes[:-1]
+    if int(same.sum()) <= 30:
+        return None
+    a, b = sc[:-1][same], sc[1:][same]
+    if a.std() <= 1e-9 or b.std() <= 1e-9:
+        return None
+    return float(np.clip(np.corrcoef(a, b)[0, 1], -0.95, 0.95))
+
+
+def centres_ok(z, codes, centres):
+    """Does this rebuild satisfy the property only the true
+    centres satisfy - every patient's deviations averaging to
+    zero?
+
+    A PREDICATE, so both branches are exercised on planted input.
+    The branch cannot be reached with real input, because the
+    rebuild uses the same arithmetic as the engine - and a guard
+    no mutation can break is dead code implying a protection that
+    lives somewhere else, which is the fault a fail-first found in
+    this same tool's refusal gate an hour earlier.
+    """
+    n_pat = centres.shape[0]
+    per = np.zeros((n_pat, z.shape[1]))
+    np.add.at(per, codes, z - centres[codes])
+    worst = float(np.max(np.abs(per)))
+    scale = 1e-6 * max(1.0, float(np.abs(z).max()))
+    return worst <= scale, worst
+
+
+def _engine_k(gen, attr):
+    """How many components the engine actually chose, so the
+    reading is about the mixture it fits rather than a round
+    number somebody picked."""
+    m = getattr(gen, attr, None)
+    k = getattr(m, "n_components", None)
+    try:
+        k = int(k)
+    except (TypeError, ValueError):
+        return None
+    return k if k >= 1 else None
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Is the real latent cloud lumpy?")
@@ -237,30 +366,84 @@ def main():
     # frame and `_ref_codes` is the per-row patient index,
     # verified to match the frame's own patient column exactly.
     codes = np.asarray(gen._encode(gen._Xtrain))
-    groups = np.asarray(gen._ref_codes)
+    # THE INDEX IS DERIVED FROM THE FRAME, NOT READ OFF THE
+    # ENGINE. My first version used `_ref_codes` and it is a
+    # reference sample capped at 12,000 - identical to every row
+    # on a small fixture and a fifth of the real extract's rows,
+    # so no fixture below the cap could have shown the
+    # difference. The real run REFUSED rather than reporting a
+    # number, which is what that guard is for.
+    groups = pd.factorize(df[a.group_by])[0]
     if len(groups) != len(codes):
         print("STOPPED: the latent codes (%d) and the patient "
               "index (%d) are different lengths, so a split by "
               "patient cannot be made - absent is not a reading"
               % (len(codes), len(groups)))
         return 2
+    # ...and the alignment is ASSERTED against the engine's own
+    # published statistic rather than assumed.
+    _dd = getattr(gen, "_dev_dir", None)
+    _er = getattr(gen, "_dev_rho", None)
+    if _dd is not None and _er is not None:
+        mine = aligned_rho(codes, groups, _dd)
+        if mine is None:
+            print("NOTE: the engine's lag-1 statistic could not "
+                  "be reproduced here, so the alignment of the "
+                  "derived patient index is UNCHECKED rather "
+                  "than confirmed")
+        elif abs(mine - float(_er)) > 0.02:
+            print("STOPPED: the derived patient index gives a "
+                  "within-patient lag-1 of %+.4f where the "
+                  "engine published %+.4f, so the index does not "
+                  "line up with the engine's own rows and "
+                  "nothing downstream of it can be read"
+                  % (mine, float(_er)))
+            return 2
+        else:
+            print("patient index ALIGNED: within-patient lag-1 "
+                  "%+.4f against the engine's own %+.4f"
+                  % (mine, float(_er)))
     print("latent codes: %d points x %d dims"
           % (codes.shape[0], codes.shape[1]))
 
-    tab2, bk2, v2 = lumpiness(codes, groups)
+    cl, why = clouds(gen, codes, groups)
+    if why:
+        print("NOTE: %s" % why)
+    verdicts = {}
+    for nm, X, g, ek in cl:
+        ks = sorted({1, 2, 3, 5} | ({ek} if ek else set()))
+        tb, bk, vv = lumpiness(X, g, ks=tuple(ks))
+        verdicts[nm] = vv
+        print()
+        print("THE %s CLOUD: %d point(s) x %d dims, %d group(s)%s"
+              % (nm.upper(), X.shape[0], X.shape[1],
+                 len(np.unique(g)),
+                 "" if not ek else
+                 ", engine fits k=%d" % ek))
+        if nm == "centres":
+            print("   (one point per PATIENT here, so a row split "
+                  "IS a patient split and nothing can leak)")
+        for k in sorted(tb):
+            print("   k=%-2d held-out loglik %+9.4f  (spread "
+                  "%.4f)%s"
+                  % (k, tb[k][0], tb[k][1],
+                     "   <- the engine's own" if k == ek else ""))
+        print("   verdict %s%s" % (
+            vv, "" if bk is None else "   best k=%d" % bk))
+
+    v2 = verdicts.get("rows", "NOT MEASURABLE")
+    _lumpy = [n for n, v in verdicts.items() if v.startswith("LUMPY")]
     print()
-    print("THE REAL LATENT CLOUD:")
-    for k in sorted(tab2):
-        print("   k=%d  held-out loglik %+9.4f  (spread %.4f)"
-              % (k, tab2[k][0], tab2[k][1]))
-    print("   verdict %s%s" % (
-        v2, "" if bk2 is None else "   best k=%d" % bk2))
+    print("ACROSS THE %d CLOUD(S) THE ENGINE FITS: %s"
+          % (len(verdicts),
+             ("LUMPY on " + ", ".join(sorted(_lumpy))) if _lumpy
+             else "none is lumpy"))
     print()
-    if v2.startswith("LUMPY"):
+    if _lumpy:
         print("SO DP's RECORDED MIXTURE COST APPLIES HERE: a "
               "single noisy Gaussian would lose structure this "
               "cloud has, and the loss is epsilon-independent.")
-    elif v2.startswith("UNIMODAL"):
+    elif all(v.startswith("UNIMODAL") for v in verdicts.values()):
         print("SO THE FIXTURE'S 20x MUST NOT BE QUOTED ABOUT THIS "
               "EXTRACT: one Gaussian fits this cloud as well as a "
               "mixture does, so DP's mixture replacement is free "
