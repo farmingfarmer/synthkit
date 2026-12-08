@@ -3,6 +3,63 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE n=90 FLOOR VIOLATION IS ISOLATED AND FIXED THE SAME DAY,
+  AND THE ATTRIBUTION HAS NO RESIDUE (2026-12-07).** Below
+  `MIN_ROWS_TO_SELECT` the competitor ran `FAMILIES[-1]` -
+  sklearn's regularized logistic - where the floor is a
+  hand-rolled `LogisticBaseline`. Two different logistic
+  regressions, tested BY SUBSTITUTION rather than by reading:
+      cell        floor   automl   direct    direct
+                                   baseline  FAMILIES[-1]
+      xor  s=0   0.4615   0.4462   0.4615     0.4462
+      lin  s=2   0.7448   0.7344   0.7448     0.7344
+      curv s=1   0.5625   0.5677   0.5625     0.5677
+  **The floor equals a direct `LogisticBaseline` fit and the old
+  path equals a direct `FAMILIES[-1]` fit, on every cell, to four
+  decimals.** The candidate recorded that morning is established.
+- **AND THE OLD PATH WAS NOT INFERIOR, WHICH CHANGES WHAT THE FIX
+  IS ABOUT.** On the curved cell it BEAT the floor - 0.5677
+  against 0.5625 - so two of three worse and one better. It was a
+  DIFFERENT estimator, not a worse one, and
+  never-worse-than-the-floor failed for that reason rather than
+  for a quality reason. Had I assumed inferiority I would have
+  written the entry wrong.
+- **AND THE OLD COMMENT'S OWN JUSTIFICATION WAS UNSUPPORTED.** It
+  said `FAMILIES[-1]` was used because it is "the most stable
+  family". Measured at 90 rows over three mechanisms it is not
+  more stable than the floor - it is differently wrong - so the
+  sentence was a reason nobody had checked, which this file
+  records as worse than no comment because it retires the
+  question.
+- **AND THE RESULT DEPENDED ON WHETHER scikit-learn WAS
+  INSTALLED.** Without it the function already returns the floor,
+  so the same small cohort gave two different answers by package
+  presence. That is a second and independent argument for the
+  fix, and it was found by reading the no-sklearn branch rather
+  than by any check.
+- **THE FIX IS TO RETURN THE FLOOR WHERE NO CONTEST CAN BE RUN,
+  so the delta is EXACTLY ZERO by construction.** Measured after:
+  0.4615 / 0.7448 / 0.5625 on all three cells, identical to the
+  floor. The check asserts EXACTNESS rather than a tolerance
+  deliberately - a tolerance would pass on the old behaviour at
+  the curved cell, where the gap is +0.0052. The price is that
+  same +0.0052 forgone, which buys a claim that is true by
+  construction rather than nearly true.
+- **AND THE CHARACTERIZATION TEST WAS ARMED, which is the first
+  time that cycle has completed in one session.** It was written
+  hours earlier asserting the violation was STILL HERE, marked
+  ARM ME, so the shared net stayed green while the limit was
+  documented; the fix turned it red; it now asserts the tie.
+  Reverting the fallback turns it red again - one mutation, one
+  red, on its own target.
+- **AND THE FAILING LABEL HID THE GAP IT EXISTS TO SHOW.** The
+  first version formatted the floor TWICE and read "ties exactly
+  (0.4615 both)" - which under the very mutation that breaks it
+  is false. **A failing check whose own message conceals the
+  difference cannot be acted on**, which is the
+  verdict-contradicting-its-own-note fault this file records for
+  a dial and for a linkage reading. Both values print now.
+
 - **THE SCORECARD'S NAMED GAP WAS A COHORT-SIZE SWEEP, AND THE
   SWEEP FOUND A DEFECT THE SWEEP ALONE WOULD HAVE MISSED
   (2026-12-07, goal 8).** The item was stated plainly and left

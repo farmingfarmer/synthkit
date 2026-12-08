@@ -282,18 +282,53 @@ def automl(seed: int = 0, tag: str = "automl") -> Callable:
         distinct = len(set(y))
         if n < MIN_ROWS_TO_SELECT or distinct < 2:
             # A SELECTION MADE ON FORTY ROWS IS NOISE WEARING A
-            # DECISION. One family, said plainly.
-            pick = FAMILIES[-1]
-            note["chosen"] = pick
+            # DECISION - so there is no contest, and the honest
+            # answer is the FLOOR itself.
+            #
+            # IT USED TO BE `FAMILIES[-1]`, described in this
+            # comment as "the most stable family". Measured at 90
+            # rows over three mechanisms, that claim does not
+            # hold: it is not more stable than the floor, it is a
+            # DIFFERENT estimator, and the difference is the whole
+            # of a recorded violation.
+            #
+            #     cell        floor    FAMILIES[-1]
+            #     xor  s=0   0.4615       0.4462
+            #     lin  s=2   0.7448       0.7344
+            #     curv s=1   0.5625     **0.5677**
+            #
+            # Attributed exactly - the floor equals a direct
+            # `LogisticBaseline` fit and the old path equalled a
+            # direct `FAMILIES[-1]` fit, on every cell, with no
+            # residue. Two of three worse and one BETTER, so the
+            # old behaviour was not inferior; it simply was not
+            # the floor, and "never worse than the floor" is the
+            # claim this project's report card leans on.
+            #
+            # AND IT REMOVES AN INSTALL-DEPENDENT RESULT. Without
+            # scikit-learn this function already returns the
+            # floor, so the small-cohort answer used to differ by
+            # whether a package was present. Now it does not.
+            #
+            # The price is the occasional small gain forgone -
+            # +0.0052 on the curved cell above - and that is worth
+            # a claim that is true by construction rather than
+            # nearly true.
+            from .autosolver import LogisticBaseline
+            note["chosen"] = "stdlib floor (no contest possible)"
             note["why"] = (
                 "only {} training rows ({} outcome classes) - "
-                "below the {} needed to choose between "
-                "families on a held-out slice, so the most "
-                "stable family was used without a contest"
+                "below the {} needed to choose between families "
+                "on a held-out slice. With no contest to run, "
+                "the FLOOR is returned rather than one family "
+                "picked without one, so this result ties the "
+                "baseline instead of differing from it by "
+                "whichever way a different estimator fell"
                 .format(n, distinct, MIN_ROWS_TO_SELECT))
-            model = _fit_family(pick, x_all, y, seed)
             LAST_CHOICE[tag] = note
-            return _scores(model, feats.encode(test_rows))
+            model = LogisticBaseline()
+            model.fit(train_rows, train_labels)
+            return model.score(test_rows)
 
         held = _split(n, SELECT_FRACTION, seed)
         xtr = [x_all[i] for i in range(n) if i not in held]

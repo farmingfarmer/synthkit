@@ -205,30 +205,47 @@ def main():
           .format(_cv_m - _cv_f),
           "logistic" in str(_cv_chose) and (_cv_m - _cv_f) < 0.10)
 
-    # ---- AND BELOW 120 ROWS THE CLAIM IS VIOLATED, WHICH THE
-    # ---- MARGIN RULE CANNOT FIX ----
+    # ---- AND BELOW 120 ROWS IT TIES THE FLOOR EXACTLY ----
     #
-    # CHARACTERIZATION, not a guard: this asserts the defect is
-    # STILL HERE so the shared net stays green for the team while
-    # the limit is documented. Fixing it turns this red, which is
-    # the point - whoever fixes it must come back and rewrite the
-    # record.
+    # This was a CHARACTERIZATION test for one commit, asserting
+    # the violation was still present so the shared net stayed
+    # green while the limit was documented. It is ARMED now,
+    # because the limit was isolated and fixed.
     #
-    # At 90 rows two cells read BELOW the floor by more than the
-    # 0.01 tolerance - linear seed 2 at -0.0104 and xor seed 0 at
-    # -0.0154 - and BOTH held the incumbent. No family switch
-    # happened, so the margin rule is not the mechanism and
-    # tightening it cannot help. The candidate cause is that the
-    # two arms run DIFFERENT logistic regressions: the floor's
-    # `LogisticBaseline` against the competitor's own regularized
-    # one. Named as a candidate, because it has not been isolated.
+    # WHAT IT WAS. At 90 rows two cells read below the floor by
+    # more than the 0.01 tolerance - linear seed 2 at -0.0104 and
+    # xor seed 0 at -0.0154 - and BOTH held the incumbent, so no
+    # family switch happened and the margin rule could not be the
+    # mechanism. Attributed by substitution, exactly and with no
+    # residue: the floor equals a direct `LogisticBaseline` fit
+    # and the old small-n path equalled a direct `FAMILIES[-1]`
+    # fit, on every cell. Two different logistic regressions.
+    #
+    # AND THE OLD PATH WAS NOT INFERIOR, which is why the fix is
+    # about the CLAIM rather than about quality: on curved seed 1
+    # it BEAT the floor, 0.5677 against 0.5625. It simply was not
+    # the floor, and the result also depended on whether
+    # scikit-learn happened to be installed.
+    #
+    # Below the selection threshold there is no contest to run, so
+    # the floor is returned and the delta is EXACTLY zero by
+    # construction. Asserted as exact rather than within a
+    # tolerance: a tolerance here would pass on the old behaviour
+    # at the curved cell.
     _t_f, _t_m, _t_chose = arm("xor", 0, n=90)
-    check("at 90 rows the never-worse-than-the-floor claim is "
-          "VIOLATED by {:+.4f} and the competitor HELD the "
-          "incumbent ({!r}) - so no switch happened and the margin "
-          "rule cannot be the fix. ARM ME when it is fixed"
-          .format(_t_m - _t_f, _t_chose),
-          (_t_m - _t_f) < -0.01 and "logistic" in str(_t_chose))
+    # THE LABEL PRINTS BOTH VALUES, not one. The first version
+    # formatted the floor twice and read "ties exactly (0.4615
+    # both)" - which under the mutation that breaks it was simply
+    # false, and a failing check whose own message hides the gap
+    # cannot be acted on.
+    check("at 90 rows - below the selection threshold, where no "
+          "contest can be run - the competitor TIES the floor "
+          "exactly (floor {:.4f}, competitor {:.4f}) and records "
+          "the floor as its choice ({!r}), so "
+          "never-worse-than-the-floor is true by construction "
+          "rather than nearly true"
+          .format(_t_f, _t_m, _t_chose),
+          abs(_t_m - _t_f) < 1e-12 and "floor" in str(_t_chose))
     # THIS CHECK WAS WRITTEN AS A LITERAL `True` and left
     # that way for one run - a placeholder that reads as
     # coverage, which is the exact fault this project
