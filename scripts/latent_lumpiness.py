@@ -74,7 +74,7 @@ def gmm_heldout(codes, groups, k, seed=0):
     than no number.
     """
     try:
-        from sklearn.mixture import GaussianMixture
+        import latent_challenger as LC
     except ImportError:
         return None
     g = np.asarray(groups)
@@ -91,9 +91,10 @@ def gmm_heldout(codes, groups, k, seed=0):
     if k > len(tr):
         return None
     try:
-        gm = GaussianMixture(n_components=k, covariance_type="full",
-                             reg_covar=1e-4, random_state=seed)
-        gm.fit(tr)
+        gm = LC._mixture(tr, k, seed,
+                         np.maximum(tr.std(axis=0), 1e-6))
+        if not hasattr(gm, "score"):
+            return None
         return float(gm.score(ho))
     except Exception:                                 # noqa: BLE001
         return None

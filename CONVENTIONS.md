@@ -3,6 +3,54 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE REAL LATENT CLOUD IS LUMPY ON ALL THREE OF THE CLOUDS THE
+  ENGINE FITS, SO DP's RECORDED MIXTURE COST APPLIES TO THIS
+  EXTRACT (2026-12-07, phase2_800).** DP-3 measured the price of
+  replacing the latent mixture with a single noisy Gaussian and
+  left one thing owed: whether the real cloud is lumpy enough for
+  that cost to matter, the fixture having been built lumpy on
+  purpose. Measured on the extract through the engine's own
+  encoder, split BY PATIENT, every figure read back SPELLED by the
+  machine:
+      cloud     pts x dims  grp    k=1    best      gain  floor
+      rows      55,428 x 32 800  +35.47  +56.84 k10 +21.37  3.22
+      centres      800 x 32 800  +49.90  +56.63 k5   +6.72  0.94
+      dev       55,428 x 32 800  +42.26  +56.64 k8  +14.38  3.59
+  **Every gain is at least six times its own split-to-split
+  floor, and on the rows cloud twenty-one nats against a floor of
+  three.** So a single Gaussian loses structure this cloud has,
+  the loss is the MODEL CLASS rather than the noise, and the
+  recorded epsilon-independence means more budget cannot buy it
+  back. The 55,428 rows and 800 groups are the provenance guard's
+  own numbers, which is what confirms the right extract.
+- **AND THE ENGINE'S OWN COMPONENT COUNTS ARE AT THE OPTIMUM ON
+  TWO OF THE THREE, which nobody had checked.** The best k
+  measured IS the engine's own on the rows cloud (10) and on the
+  deviations (8); only the centres differ, where it fits 8 and 5
+  reads best by **0.45** - +56.63 against +56.18, inside spreads
+  of 0.94 and 1.41, so the two are not distinguishable. That
+  margin was CHECKED rather than asserted: I had written "inside
+  the spread" into this file before reading the engine's own k=8
+  value, which is the shape of claim this project does not leave
+  standing. So the mixture the
+  engine actually fits is not over- or under-componented here -
+  a reading that is only available because the measure includes
+  the engine's own k rather than a round number somebody picked.
+- **SO THE WEIGHTS-ONLY DP POSTURE IS STRENGTHENED RATHER THAN
+  SOFTENED.** The honest alternative was live: a UNIMODAL reading
+  would have meant the fixture's 20x gap must not be quoted about
+  this extract and that DP's mixture replacement is free HERE.
+  It is not free. What the posture rests on is now a measurement
+  on the cohort rather than an argument from a fixture - and the
+  measure can say UNIMODAL, which is asserted on a single
+  Gaussian so the LUMPY reading is worth something.
+- **AND THE RUN COST ABOUT TWO HOURS, OF WHICH THE MIXTURES WERE
+  MOST OF IT.** Roughly half an hour of engine fit - visible as
+  the resident memory falling from 1.48 GB to 803 MB when the
+  encode and train arrays were released - and then thirty
+  held-out mixture fits on 55,428 points by 32 dimensions.
+  Worth knowing before anybody queues it behind something else.
+
 - **THE FIRST REAL RUN REFUSED RATHER THAN REPORTING A NUMBER,
   AND THE THING IT REFUSED OVER WAS VERIFIED AT 300 ROWS
   (2026-12-07).** The lumpiness tool read the per-row patient
@@ -15659,6 +15707,67 @@ what follows is what came out wrong anyway.
   nobody will use.
 
 ## Talking to the data machine
+- **`tasklist /nh` RENDERS WHERE THE DEFAULT FORM RENDERS ONLY ITS
+  HEADER, AND THE MEMORY COLUMN IS THE PROGRESS SIGNAL
+  (2026-12-07).** Polling a long fit, `tasklist /fi "imagename eq
+  python.exe"` came back as **the header line alone** - no rows -
+  which reads as a table whose contents did not cross. Adding
+  `/nh` (no header) rendered the row in full:
+      python.exe 25028 Console 1 1,480,212 K
+  **One process at 1.48 GB is unambiguously the real fit** and not
+  one of my own `python -c` probes, which run in tens of
+  megabytes. Twenty minutes later the same PID read 803,136 K -
+  the encode and train arrays released - so the memory FALLING is
+  how a buffered run says it has left the fit and entered the next
+  phase. That is the only progress signal available while stdout
+  is block-buffered, and it is better than the log size, which
+  sits at 8 bytes throughout.
+- **AND I HAD TO BUILD A CONTROL BEFORE READING THE HEADER AS
+  EVIDENCE.** With the rows not rendering, the question was
+  whether the header prints when NOTHING matches. Filtering on an
+  image name that cannot exist answers it: `tasklist /fi
+  "imagename eq nosuchprog.exe"` prints **"INFO: No tasks are
+  running which match the specified criteria."** and no header at
+  all. So the header genuinely means a match - established by a
+  control rather than assumed, which matters because the
+  alternative reading was that a finished job was still alive.
+- **AND AN 8-BYTE LOG IS NOT ALWAYS A FAILED LAUNCH.** This file
+  records "an 8-byte log is a failed launch, not a slow start",
+  from a case where a nested redirect broke. Python
+  BLOCK-BUFFERS a redirected stdout, so a healthy long run also
+  sits at 8 bytes for its whole duration and then flushes at
+  exit - measured twice tonight, where the log went 8 -> 2902
+  only when the process ended. The two are told apart by the
+  PROCESS, not by the log: `/nh` plus the memory column
+  distinguishes them in one command, where the log size cannot.
+- **AND `Move-Item` INTO AN EXISTING DIRECTORY NESTS RATHER THAN
+  RENAMES.** Moving an extracted zipball to `sk_z` put it at
+  `sk_z\OWNER-REPO-<sha7>` because `sk_z` already
+  existed, so the tool was one level deeper than every path I
+  then probed and read as absent. The `for /d %i in (sk*)`
+  listing that convinced me the name was free had been TRUNCATED
+  by the screen to four entries; a python glob showed dozens.
+  **AND THE PERSONAL SCAN REFUSED THIS VERY ENTRY.** Writing
+  that path out put the staging repo's OWNER HANDLE into a
+  tracked file - it is embedded in every zipball's extracted
+  directory name - and `smoke_no_personal` failed the net by
+  file and line before the push. `docs/WINDOWS.md` bans that
+  handle from tracked files because a tracked file reaches the
+  enterprise mirror, and the placeholder form is what belongs
+  in a note. The guard earning its place on the author of the
+  entry describing the guard.
+  **A listing that fits the screen is not a complete listing**,
+  and the fix is to ask ONE unambiguous question - does this
+  exact path exist, answered as a word - rather than to read a
+  directory.
+- **AND THE DESTRUCTIVE GUARD REFUSED A FORCED RECURSIVE DELETE ON
+  THE MACHINE THAT HOLDS THE EXTRACT, WHICH IS IT WORKING.**
+  `Remove-Item -Recurse -Force` was refused by name with
+  `--i-understand` offered. That override was NOT taken: a forced
+  recursive delete there is exactly the action that should need a
+  human, and the delete was unnecessary anyway - I had assumed a
+  directory existed that did not need clearing.
+
 - **THE FOCUS GUARD DID NOT REFUSE OVER A MESSAGING WINDOW, AND I
   SENT THREE COMMANDS INTO IT (2026-12-07).** `status` read
   `reachable=True keyboard_online=True busy=False awake=True`, no

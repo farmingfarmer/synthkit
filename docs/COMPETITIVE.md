@@ -510,9 +510,22 @@ I did not find another tool documenting this.
    **What remains is a decision, not a build**: none of these
    is on by default, because the measured prices say DP is
    affordable on the weights and expensive on everything else
-   at the cohort sizes we have. Whether the real latent cloud
-   is lumpy enough for the mixture cost to matter is unmeasured
-   and needs a run on the machine that holds the extract.
+   at the cohort sizes we have. ~~Whether the real latent
+   cloud is lumpy enough for the mixture cost to matter is
+   unmeasured and needs a run on the machine that holds the
+   extract.~~ **MEASURED 2026-12-07 on the extract, and it IS
+   lumpy** - on all three of the clouds the engine fits a
+   mixture to (the row codes, the patient centres and the
+   within-patient deviations), split BY PATIENT, held-out
+   likelihood: gains over one Gaussian of +21.37, +6.72 and
+   +14.38 nats against split-noise floors of 3.22, 0.94 and
+   3.59, so every gain is at least six times its own floor.
+   DP's mixture cost therefore applies to this cohort, it is
+   a shape cost more epsilon cannot buy off, and the
+   weights-only posture rests on a measurement rather than on
+   a fixture built lumpy on purpose. The measure CAN say
+   unimodal - asserted on a single Gaussian - which is what
+   makes the reading worth something.
 2. ~~**Patient trajectory in the neural engine.**~~
    **BUILT 2026-11-07 (DYN-1)**, and built the way this item
    asked — the literature's framing, that flattening loses

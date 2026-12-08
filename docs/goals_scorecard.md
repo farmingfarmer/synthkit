@@ -326,12 +326,22 @@ before it is engineering.
   0.020 at epsilon 1, 3 and 10 alike, while every moment comes
   back to three decimals. Only the WEIGHTS epsilon is
   affordable, and it ships.
-- **What is owed on that is one measurement, not a build:**
+- ~~**What is owed on that is one measurement, not a build:**
   whether the real latent cloud is lumpy enough for the mixture
-  cost to matter. The fixture was built lumpy on purpose so the
-  cost would be visible at all, and quoting its 20x gap as a
-  statement about the extract would be the
-  measured-at-one-shape fault.
+  cost to matter.~~ **MEASURED 2026-12-07, and it IS lumpy.** The
+  fixture's own measure could not transfer - it counts points in
+  a hole at a known separation on a known axis - so the question
+  was re-asked as a held-out likelihood comparison, which needs
+  no known geometry. On the extract, split BY PATIENT, across all
+  three clouds the engine fits a mixture to: gains over one
+  Gaussian of +21.37 (rows), +6.72 (centres) and +14.38 (dev)
+  against split-noise floors of 3.22, 0.94 and 3.59. The engine's
+  own component counts are at the optimum on two of the three.
+  So the mixture cost applies to this cohort and the weights-only
+  posture is strengthened rather than softened - and the headline
+  finding of building it was that splitting by ROW manufactures
+  lumpiness out of between-patient structure, which flips the
+  verdict on the same cloud.
 - Free text PHI is the M6 decision gate.
 - ~~City and county names~~ SHIPPED 2026-11-06 (PHI-5,
   `geography`). Header-driven and the finding says so: a city

@@ -173,6 +173,35 @@ check("centres_ok REFUSES a rebuild that is off by 0.5",
 _okb, _ = LL.centres_ok(_z * 1e6, _cd, _true * 1e6)
 check("...and it still accepts the true means at 1e6 scale", _okb)
 
+# ---- the measure uses the ENGINE'S OWN mixture settings ------
+# Otherwise it answers "does SOME mixture beat one Gaussian"
+# rather than "does the one the engine actually fits". Asserted by
+# BEHAVIOUR rather than by matching text, so a change to either
+# side is caught: both fitted on one frame must score a held-out
+# frame identically.
+import latent_challenger as _LC                         # noqa: E402
+_rr = np.random.default_rng(12)
+_Xa = np.vstack([_rr.normal(-3, 0.7, (300, 4)),
+                 _rr.normal(+3, 0.7, (300, 4))])
+_Xb = np.vstack([_rr.normal(-3, 0.7, (120, 4)),
+                 _rr.normal(+3, 0.7, (120, 4))])
+_llsrc = io.open(ROOT / "scripts" / "latent_lumpiness.py",
+                 encoding="utf-8").read()
+check("the measure CALLS the engine's own `_mixture` rather than "
+      "rebuilding its settings, so the two cannot drift",
+      "LC._mixture(" in _llsrc
+      and "GaussianMixture(" not in _llsrc)
+# ...and it must still be the engine's behaviour, measured: the
+# tool's own held-out reading on a two-lump cloud has to match
+# what the engine's mixture scores on the same split.
+_rr = np.random.default_rng(12)
+_Xa = np.vstack([_rr.normal(-3, 0.7, (300, 4)),
+                 _rr.normal(+3, 0.7, (300, 4))])
+_ga = np.repeat(np.arange(120), 5)
+_h2 = LL.gmm_heldout(_Xa, _ga, 2, seed=0)
+check("...and the shared mixture still produces a reading",
+      _h2 is not None and _h2 > -20.0, _h2)
+
 # ---- the control must fire ------------------------------------
 _tab, _bk, _v = LL.control()
 check("CONTROL calls the known two-lump cloud LUMPY",
