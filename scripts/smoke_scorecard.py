@@ -324,6 +324,22 @@ def main():
         # HOPS CARRIES AT ANY BOUND" fails it by name, which is
         # the fault that check was written for after I invented
         # "reaches a great-grandparent".
+        # ADDED 2026-12-07. DP-3 left this as "one measurement,
+        # not a build" and it is measured: the extract's latent
+        # cloud is lumpy on all three of the clouds the engine
+        # fits a mixture to.
+        #
+        # CARRIED BY THE BACKING CHECK ALONE. I first wrote that
+        # the stale-framing check could fire here too, and it
+        # cannot: that check requires one of the OPEN_FRAMING
+        # phrases and this bullet carries none, so stripping the
+        # strike-through gives ZERO failures - measured twice
+        # before reading the condition. The backing check does
+        # bite: swapping the phrase for an invented "THE LATENT
+        # CLOUD TURNED OUT UNIMODAL" fails it by name.
+        ("whether the real latent cloud is lumpy",
+         ["lumpy enough for the mixture\n  cost to matter."],
+         "THE REAL LATENT CLOUD IS LUMPY ON ALL THREE"),
         ("five hops with no composition path",
          ["measured there is REACH, not how well a coupling lands",
           "five-hop is unmeasured",
