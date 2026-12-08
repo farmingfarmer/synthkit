@@ -3,6 +3,48 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **I GREPPED `--help` FOR THE FLAGS I EXPECTED AND MISSED WHAT
+  THE SCRIPT DOES BY DEFAULT, WHICH COST ABOUT FOUR AND A HALF
+  HOURS OF MACHINE TIME (2026-12-08).** Launching a three-seed
+  close-bar sweep on the real extract I read `run_discovery.py
+  --help` through `grep -E "^\s+--(src|out|group-by|seeds|k|
+  revalue|max-rows|max-tokens)"` - the flags I already had in
+  mind - and never asked whether generation was the default. It
+  is not: `--generate` is opt-in ("also write synthetic rows and
+  compare them"). All three arms ran discovery, wrote an 809 KB
+  `catalogue.json`, and stopped. `m0_gate` then refused each one
+  by name - **"no fidelity.json in ...\cg_s11 - run `synthkit
+  fit` with --generate first"** - and the three gate logs were
+  94 bytes each, which is what gave it away: a gate report is
+  thousands of bytes, so a 94-byte one is an error however it
+  renders.
+- **THE RULE THIS BREAKS IS ALREADY HERE AND I BROKE IT ONE LEVEL
+  DOWN.** "Read the contract, do not remember it" has cost this
+  project thirteen recorded wrong-key faults, and the prescribed
+  fix is to read rather than recall. A GREP of the contract is a
+  recollection wearing a command: it can only return the flags I
+  already thought of, so it is structurally unable to tell me
+  what I did not know to ask. The same mistake took down four
+  arms of a different sweep when an import was anchored above a
+  `sys.path.insert`. Read the whole `--help` of a command before
+  spending hours on it; it is thirty lines.
+- **AND THE CATALOGUES CANNOT BE REUSED, which is what makes the
+  cost unrecoverable.** There is no `--reuse` or `--catalogue`
+  flag, so discovery - the expensive half, about an hour per arm
+  on 55,428 rows by 138 searched columns - has to run again.
+  Feeding the catalogue through `blueprint.build` plus `generate`
+  by hand would skip the CLI's own orchestration, and
+  `--revalue-copied` is applied in that orchestration, so the
+  measurement would no longer be of the shipped path - which this
+  file calls not a measurement at all.
+- **THE FIX IS A FIVE-MINUTE VALIDATION BEFORE A FOUR-HOUR RUN,
+  and it is cheap enough that there is no excuse.** The relaunch
+  was checked on a `--max-rows 3000` slice first: discovery
+  completed at 230s, the blueprint built, and generation was
+  narrating by 392s - so the invocation was confirmed end to end
+  before the night was committed to it. Five minutes against four
+  and a half hours, and the first attempt skipped it.
+
 - **"MAKING THE SET SIZE CONDITIONAL IS THE NEXT LAYER" IS
   REFUTED FOR THE RULES ENGINE, AND THE CEILING IS THE
   REARRANGEMENT (2026-12-07).** The record names the size draw as
