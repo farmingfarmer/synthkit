@@ -332,7 +332,30 @@ def main():
         t = io.open(str(f), encoding="utf-8").read()
         if "argparse" in t:
             continue
-        if "in sys.argv" not in t and "sys.argv[1]" not in t:
+        # THE FILTER IS THE BEHAVIOUR, NOT A SPELLING. It used to
+        # be `"in sys.argv" or "sys.argv[1]"`, and
+        # `close_gap.py` writes `sys.argv[1:]` then dispatches on
+        # membership in the LOCAL list - same fault class, outside
+        # the filter. Measured when that hole was found: FIVE
+        # scripts dispatch on membership and were skipped, and in
+        # them `real_pattern_check.py --help` CRASHED with a
+        # FileNotFoundError while `close_gap.py --help` answered
+        # "no fidelity.json in --help" and `vendor_exam.py --help`
+        # exited 2. `dial_matrix.py`'s own recorded fix for this
+        # exact fault was unguarded.
+        #
+        # The record left this gap open on the grounds that a
+        # wider rule "would flag every `build_*` script that
+        # legitimately takes no arguments, and that is a decision
+        # rather than a bug fix". Keying on the DISPATCH rather
+        # than on having `sys.argv` at all makes it a predicate
+        # instead of a judgment: of 22 uncovered scripts only
+        # those 5 dispatch, and the other 17 stay exempt.
+        _dispatches = _re.search(r'if\s+"[-\w]+"\s+in\s+\w+', t)
+        if ("in sys.argv" not in t and "sys.argv[1]" not in t
+                and not _dispatches):
+            continue
+        if "sys.argv" not in t:
             continue
         _hand.append(f.name)
         _t0 = _tm.time()

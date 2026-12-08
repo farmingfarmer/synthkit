@@ -3,6 +3,55 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE STANDING `--help` AUDIT HAD A BLIND SPOT, AND ONE SCRIPT
+  IN IT CRASHED (2026-12-08).** The audit catches a script that
+  dispatches on `sys.argv` without a parser - written after
+  `latent_challenger.py --help` fitted a fixture and
+  `shape_sweep.py --help` ran a 23-shape sweep. Its filter was
+  `"in sys.argv" in t or "sys.argv[1]" in t`, which is a
+  SPELLING: `close_gap.py` writes `sys.argv[1:]` and dispatches on
+  membership in the LOCAL list, so it fell outside. Found by
+  asking that tool for help while waiting for a run:
+      close_gap.py --help         exit 1  "STOP: no fidelity.json
+                                          in --help"
+      real_pattern_check.py       exit 1  FileNotFoundError
+                                          TRACEBACK
+      vendor_exam.py --help       exit 2  prints usage
+      dial_matrix.py --help       exit 0  (already fixed, and
+                                          UNGUARDED)
+  **Five scripts dispatch on membership and were skipped; one
+  crashes on a help request and would have begun READING A RUN if
+  the file had existed**, which is the whole fault the audit
+  exists for. And `dial_matrix.py`'s own recorded fix for this
+  exact fault had no check holding it.
+- **THE RECORD LEFT THE GAP OPEN AS A JUDGMENT AND IT IS A
+  PREDICATE.** The reason given was that "a wider rule would flag
+  every `build_*` script that legitimately takes no arguments,
+  and that is a decision rather than a bug fix" - true of
+  widening to "has `sys.argv` at all". Keying on the DISPATCH
+  instead makes it precise: measured, 22 non-argparse scripts use
+  `sys.argv` and only FIVE dispatch on membership, so the other
+  seventeen stay exempt for the recorded reason. The audited set
+  goes 5 to 10 and reads `unguarded: none`.
+- **AND THE AUDIT'S OWN LESSON APPLIED TO THE AUDIT: assert the
+  behaviour, not the text.** Its comment already says "ASSERT THE
+  DECISION, NOT THE MESSAGE" about an earlier version that
+  grepped for the word "STOPPED" - and the selection rule above
+  it was still a text match. A filter is as capable of being a
+  wrong predicate as a check is, which is the
+  predicate-does-not-match-the-thing fault one level up.
+- **AND MY FIX CRASHED THE SUITE RATHER THAN FAILING IT, in the
+  file about refusing properly.** `smoke_lint` imports `re` as
+  `_re`, I wrote `re.search`, and the suite died with a NameError
+  after its passing checks and emitted no `FAIL:` line. Read the
+  module's own import alias; this file records the same shape for
+  `_root` against `ROOT`.
+- **THE MUTATION BITES BY NAME.** Removing the help branch from
+  `real_pattern_check.py` turns it red reading `unguarded:
+  ['real_pattern_check.py (--help exits 1)']`, so the widening is
+  load-bearing for the newly covered scripts rather than a larger
+  number with nothing behind it.
+
 - **PREDICTION FOR THE THREE-SEED CLOSE-BAR SWEEP, ON RECORD
   BEFORE IT LANDS (2026-12-08, cg_s11 / cg_s37 / cg_s731).** Three
   fresh fits and generates of the CURRENT engine on the real

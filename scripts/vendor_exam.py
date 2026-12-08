@@ -407,6 +407,21 @@ def grade(run, scores_csv, score_col=None, bar=None):
 
 
 def main(argv):
+    # A HELP REQUEST IS NOT A RUN. This script dispatches on
+    # MEMBERSHIP in its argument list, so there is no parser to
+    # refuse for it and it has to refuse for itself: exit ZERO
+    # for --help, and WITHOUT doing any of the work. The standing
+    # audit in `smoke_lint` exists for this class and its filter
+    # keyed on the spelling `in sys.argv`, so a script taking
+    # `sys.argv[1:]` and dispatching on the local list fell
+    # outside it.
+    if any(a in ("--help", "-h", "/?") for a in argv):
+        print(__doc__ or "")
+        print("usage:")
+        print("  vendor_exam.py set RUNDIR --effects "
+              "\"col=+0.8\" [--prevalence P]")
+        print("  vendor_exam.py grade RUNDIR --scores FILE.csv")
+        return 0
     if len(argv) < 2:
         print(__doc__)
         print("usage:")

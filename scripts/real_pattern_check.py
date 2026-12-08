@@ -216,6 +216,18 @@ def _drift(txt, total=False):
 
 
 def main(argv):
+    # A HELP REQUEST IS NOT A RUN. This script dispatches on
+    # MEMBERSHIP in its argument list, so there is no parser to
+    # refuse for it and it has to refuse for itself: exit ZERO
+    # for --help, and WITHOUT doing any of the work. The standing
+    # audit in `smoke_lint` exists for this class and its filter
+    # keyed on the spelling `in sys.argv`, so a script taking
+    # `sys.argv[1:]` and dispatching on the local list fell
+    # outside it.
+    if any(a in ("--help", "-h", "/?") for a in argv):
+        print(__doc__ or "")
+        print("usage: real_pattern_check.py [RUNDIR]")
+        return 0
     # FLAGS ARE NOT THE PATH. The first version took argv[0]
     # as the run directory, so calling it with the flag alone
     # - which is how it was invoked on the data machine -

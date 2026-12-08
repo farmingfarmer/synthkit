@@ -860,6 +860,21 @@ def pair_diff(run, src_path):
 
 
 def main(argv):
+    # A HELP REQUEST IS NOT A RUN. This script dispatches on
+    # MEMBERSHIP in its argument list, so there is no parser to
+    # refuse for it and it has to refuse for itself: exit ZERO
+    # for --help, and WITHOUT doing any of the work. The standing
+    # audit in `smoke_lint` exists for this class and its filter
+    # keyed on the spelling `in sys.argv`, so a script taking
+    # `sys.argv[1:]` and dispatching on the local list fell
+    # outside it.
+    if any(a in ("--help", "-h", "/?") for a in argv):
+        print(__doc__ or "")
+        print("usage: close_gap.py RUNDIR")
+        print("       close_gap.py RUNDIR --surface SRC.csv")
+        print("       close_gap.py RUNDIR --pairs SRC.csv")
+        print("       close_gap.py RUNDIR --declared SRC.csv")
+        return 0
     if not argv:
         print(__doc__)
         print("usage: close_gap.py RUNDIR")
