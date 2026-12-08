@@ -3,6 +3,110 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE RESEARCHER-FACING CLOSE MISSES CONCENTRATE ON THE COPIED
+  COLUMN PAIR, AND THAT IS THE BEST-AIMED STATEMENT THIS ITEM HAS
+  PRODUCED (2026-12-08, cg_s11).** The gap decomposes to exactly
+  five ordinary numeric misses on every seed. Three of the five
+  are in the run's own ten-worst list and all three are named:
+      procedure_quantity <- span_days
+      procedure_quantity <- active_drug_count
+      procedure_count    <- mean_arterial_pressure...
+  **Every one involves `procedure_quantity` or `procedure_count`**
+  - the pair carried by an `==` constraint, where the quantity is
+  COPIED from the count. So the researcher-facing half of the
+  close gap is substantially ONE COLUMN FAMILY rather than a
+  diffuse fidelity problem.
+- **AND THIS FILE ALREADY HOLDS THE MECHANISM, which is why the
+  finding is worth more than three names.** Recorded for that
+  column: it is never drawn from its own published marginal
+  because it is copied; the refinement sweep SKIPS it for "no
+  marginal draw was kept for it"; it sat 0.4002 from its own
+  source marginal until `--revalue-copied` took it to 0.0398; and
+  the `==` holds between a column present on 100% of rows and one
+  present on 19%, so copying hands the sparse column the dense
+  one's distribution and a presence mask then selects different
+  rows than the source's did. `procedure_quantity <-
+  active_drug_count` is also the exact pair recorded at source
+  +0.497 against a generated -0.106 - the inversion that cost the
+  copy-presence tier its default.
+- **SO THE TARGET IS NAMED RATHER THAN A COUNT.** "Five
+  researcher-facing pairs" was already better than "improve token
+  placement"; "the copied column pair, whose mechanism is on
+  record" is better again, and it points at the copy and presence
+  path rather than at `_informative_sets`. It also explains why
+  four token-placement arms were near zero-sum: they were not
+  aimed at this.
+- **WHAT IS NOT ESTABLISHED, NAMED: the other two of the five.**
+  Only the ten worst are listed per run and three of the five fall
+  inside it, so two are unnamed. The full per-pair list is not in
+  `fidelity.json` - `relationships` is a summary dict whose
+  per-pair detail is a `worst` list capped at ten - so naming them
+  needs the deck's gate-issues table or a drift listing, which is
+  a read rather than a build. Said plainly because "all five are
+  the copied column" would be the obvious overclaim and three of
+  five does not support it.
+- **AND I GUESSED THAT RECORD'S SHAPE TWICE BEFORE READING IT.**
+  `fidelity.json`'s `relationships` is a DICT of counts, not a
+  list of pairs: iterating it yields key STRINGS, so
+  `r.get("child")` raised `'str' object has no attribute 'get'`.
+  My second guess was that it held every pair; it holds ten. The
+  prescribed fix is the one this file gives for thirteen
+  wrong-key faults - print a SAMPLE beside any count taken
+  through a field name - and doing that is what ended it.
+
+- **THE CURVE AND SURFACE CENSUSES REPRODUCE EXACTLY ON A FRESH
+  RUN OF THE CURRENT ENGINE, WHICH IS WHAT CARRIES EVERY
+  CONCLUSION DRAWN FROM THEM (2026-12-08, cg_s11).** The recorded
+  censuses come from `run_vr_off`, generated 2026-11-23 on an
+  engine that PREDATES the separator fix, and a trace needs the
+  run's own seed - which the deliverable does not record, so it
+  could never be traced at all. `cg_s11` records seed 11. Traced,
+  every figure read back SPELLED:
+      curves traced            278    recorded 278
+        carried                114    recorded 114
+        never-applied          135    recorded 135
+        reversed                23    recorded 23
+        dropped                  6    recorded 6
+        not-measurable           0    recorded 0
+      surfaces traced           64    recorded 64
+        carried                 34    recorded 34
+        never-applied           22    recorded 22
+        dropped                  8    recorded 8
+        own-column               7    recorded 7
+          carried 3, dropped 3, never-applied 1   identical
+  **Identical on every term, on both objects.** So the separator
+  fix did not move the curve or surface picture, and the recorded
+  readings are statements about the engine that ships rather than
+  about a superseded build.
+- **AND THE PUBLICATION IDENTITY BALANCES: 75 published surfaces =
+  64 traced + 0 not-a-parent + 0 absent + 11 thin.** Zero on both
+  of the middle terms, which is the same result the record has for
+  this blueprint - a pair member trimmed out of the parents does
+  not arise here, so the trim is not what costs the surfaces.
+- **WHAT THIS CARRIES FORWARD, said plainly because it is the
+  value of the exercise.** "158 of 164 curve misses happen inside
+  the DRAW and only SIX are taken by a later pass" now holds for
+  the current engine rather than for a November build. So does
+  "all eight dropped surfaces are at after-masks and all eight are
+  the probe's own sample collapsing", and so does the conclusion
+  that the curve and surface work belongs in `_apply_numeric` and
+  the presence mask rather than in any pass. None of that had to
+  be re-argued; it had to be re-run, and it was.
+- **AND THE NAMED OWN-COLUMN LOSSES INCLUDE THE PRESSURE FAMILY
+  AGAIN.** Among the surfaces that did not carry:
+  `787_2 <- 789_8 x 4544_3` DROPPED at after-masks, and
+  `diastolic_blood_pressure <- mean_arterial_pressure...` DROPPED -
+  the family this file has chased through a refuted ring ceiling,
+  a NOT READABLE screen and a sample-collapse account. It is still
+  there on the current engine, which is worth knowing before
+  anybody treats it as closed.
+- **AND A CENSUS THAT REPRODUCES IS THE ONLY REASON THE REST IS
+  READABLE.** An instrument that did not reproduce its baseline is
+  measuring something else, which this file says about the surface
+  trace's own 278-curve check. Two censuses matching across an
+  engine change and a different run directory is a stronger
+  version of the same guarantee.
+
 - **THE UNREPAIRED ENGINE DOES NOT REACH THE CLOSE BAR ON ANY OF
   THREE SEEDS, AND THE ANSWER IS A RANGE RATHER THAN THE POINT THE
   BOARD CARRIED (2026-12-08, cg_s11 / cg_s37 / cg_s731).** Three
