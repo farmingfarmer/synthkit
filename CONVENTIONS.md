@@ -3,6 +3,42 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **PREDICTION FOR THE THREE-SEED CLOSE-BAR SWEEP, ON RECORD
+  BEFORE IT LANDS (2026-12-08, cg_s11 / cg_s37 / cg_s731).** Three
+  fresh fits and generates of the CURRENT engine on the real
+  extract, `--revalue-copied --generate`, gated. This has never
+  been done: the recorded 130/148 = 87.84% is the OLD engine's
+  output re-scored with today's measurement code (the deliverable
+  was generated at 203c4ae), and the recorded 127/151 = 84.1%
+  predates the separator fix. So the current engine's close
+  reading is unknown, and the item asks whether it clears 87.9%
+  unrepaired.
+- **WHAT IS PREDICTED, AND IT FOLLOWS FROM THE PERMUTATION-LOAD
+  FINDING RATHER THAN FROM A HUNCH.** Measured on a fixture, a
+  deterministic cross-column implication lands at 94% against TWO
+  competing routed tokens and 51% against FOUR, because
+  `_informative_sets` must satisfy every token relationship with
+  ONE permutation. The extract's set columns are modelled at up
+  to `EXPAND_CAP` indicators each, so each `sets_informed` entry
+  should carry FAR more than four children - which predicts the
+  cross-set token pairs stay the dominant close-miss group, and
+  that close lands nearer the 84% reading than the 87.8% one.
+- **WHAT IS NOT PREDICTED: the number.** Three readings on this
+  criterion have spanned 84.1% to 87.8% across builds and seeds,
+  and the recorded same-build seed spread is about four points -
+  so anything in that band is the draw rather than a finding, and
+  the RANGE across the three seeds is the result rather than any
+  one arm. Nor is it predicted that close clears the bar: if it
+  does on some seed and not others, the honest answer to the item
+  is that the engine reaches it by draw and not on its own.
+- **AND WHAT WOULD REFUTE THE PERMUTATION-LOAD ACCOUNT: close
+  misses that are NOT concentrated on token pairs.** The record's
+  own re-measured split put 14 of 21 on set tokens. If the fresh
+  runs put most of the gap on ordinary numeric pairs instead, the
+  fixture finding does not transfer and the account is wrong -
+  which is the branch worth looking for, since a prediction that
+  cannot fail is not one.
+
 - **I GREPPED `--help` FOR THE FLAGS I EXPECTED AND MISSED WHAT
   THE SCRIPT DOES BY DEFAULT, WHICH COST ABOUT FOUR AND A HALF
   HOURS OF MACHINE TIME (2026-12-08).** Launching a three-seed
