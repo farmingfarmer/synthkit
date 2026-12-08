@@ -3,6 +3,62 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE UNREPAIRED ENGINE DOES NOT REACH THE CLOSE BAR ON ANY OF
+  THREE SEEDS, AND THE ANSWER IS A RANGE RATHER THAN THE POINT THE
+  BOARD CARRIED (2026-12-08, cg_s11 / cg_s37 / cg_s731).** Three
+  fresh fits and generates of the shipped engine on
+  `phase2_800\tidy_visits.csv`, `--revalue-copied --generate`,
+  each gated. Every figure read back SPELLED by the machine:
+      seed        close            direction        own INV
+      11       128/151  84.8%    137/151  90.7%       0
+      37       117/141  83.0%    129/141  91.5%       0
+      20260731 122/148  82.4%    135/148  91.2%       0
+      bar               87.9%             93.9%   absolute
+  **Close runs 82.4% to 84.8% against 87.9% - five, seven and nine
+  pairs short - so the item is ANSWERED and the answer is no.**
+  Direction runs 90.7% to 91.5% against 93.9% and fails on all
+  three too. The DENOMINATORS differ by seed because discovery
+  relates different numbers of pairs, which is why the
+  percentages are the comparable thing here and the counts are
+  not - the reverse of a paired arm.
+- **AND THE ABSOLUTE STOP IS CLEAR ON ALL THREE, UNREPAIRED, which
+  the deliverable needed a reordered column to reach.** Zero
+  own-column inversions on every seed. That is the one verdict
+  this project calls STOP, and the current engine clears it on its
+  own where the shipped artifact did not.
+- **THE RESEARCHER-FACING GROUP IS EXACTLY FIVE ON EVERY SEED, AND
+  THAT IS NOT ENOUGH ON TWO OF THEM.** Each run's misses
+  decompose, and every row sums to its own total:
+      seed  cross  tok-plain  numeric  scaf  faded  over  total
+      11      10       6         5       2    22     1     23
+      37      14       4         5       1    23     1     24
+      731     13       6         5       2    24     2     26
+  Five ordinary numeric misses on all three draws - a stable
+  number, which is worth more than any single reading. But the
+  gap is five, seven and nine, so closing that group clears the
+  bar on seed 11 and leaves seed 37 at 86.5% and seed 20260731
+  at 85.8%. **I recorded the seed-11 coincidence as though it
+  were a property of the engine and it is not**; the honest
+  statement is that the group is consistently five and
+  consistently insufficient on most draws.
+- **AND THE TOKEN GROUPS CARRY SIXTEEN TO NINETEEN OF THE MISSES,
+  WHICH IS THE PREDICTION HOLDING ON THREE DRAWS.** cross-set plus
+  token-against-plain reads 16, 18 and 19 - the dominant group
+  every time, as the permutation-load account said it would be.
+  Fades dominate overshoots 22:1, 23:1 and 24:2, so this is
+  structure being LOST rather than invented, which is the better
+  half of the two.
+- **WHAT THIS SETTLES FOR THE BOARD.** "The unrepaired engine
+  reaching the close bar on its own" has been carried as open for
+  weeks against a reading of 87.84% that belongs to a build 182
+  commits old, re-scored. Measured on the engine that ships, it
+  is three to five and a half points short on every seed. The
+  target is not "improve token placement" generally: it is five
+  researcher-facing pairs plus two to four from the token groups,
+  depending on the draw - and four recorded arms say a
+  rearrangement of token placement is near zero-sum, so the
+  five are where a fix should aim first.
+
 - **THE CURRENT ENGINE'S FIRST FRESH GATE READING ON THE EXTRACT,
   AND THE BAR IS FIVE PAIRS AWAY (2026-12-08, cg_s11, seed 11 -
   ONE ARM, the range still pending).** A fit and generate of the
@@ -30,11 +86,15 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
       other scaffolding              2   worst drift +0.353
   The four sum to 23 exactly. Sixteen of the twenty-three involve
   set tokens, so the record's "most of the close gap is
-  scaffolding" survives re-measurement a third time - and **the
+  scaffolding" survives re-measurement a third time - and the
   bar is five pairs away while the ordinary numeric group is
-  exactly five**, so closing the researcher-facing misses alone
-  would clear it at 133/151 = 88.1%. That is a far smaller target
-  than "improve token placement".
+  exactly five, so closing the researcher-facing misses alone
+  would clear it at 133/151 = 88.1%. ~~That is a far smaller
+  target than "improve token placement".~~ **THAT COINCIDENCE IS
+  SEED 11's ALONE - see the three-seed entry at the head of this
+  file.** The numeric group is five on every seed and the GAP is
+  five, seven and nine, so closing it clears the bar on this seed
+  and on neither of the others.
 - **AND THE PERMUTATION-LOAD ACCOUNT TRANSFERS, MEASURED ON THE
   EXTRACT'S OWN REPORT.** The fixture measured a deterministic
   implication landing at 94% against TWO competing routed tokens
