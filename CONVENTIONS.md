@@ -3,6 +3,141 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **I RECORDED THE LEVERAGE ON THE WRONG COLUMN, AND THE
+  ARITHMETIC THAT REFUTES IT WAS ALREADY ON THIS FILE
+  (2026-12-09).** Last night's conclusion reads "SO THE LEVERAGE
+  IS ON THE DENSE COLUMN, NOT THE SPARSE ONE. Improve
+  `procedure_count <- span_days` and the copy follows for free
+  through the rank map." That rests on the copy inheriting the
+  count's arrangement, which is true, and never checks HOW MUCH of
+  the copy's gap the count's own loss can account for - which is
+  arithmetic on figures already recorded, not a new run. The
+  revalue is a monotone remap of the count's ranks and Spearman is
+  invariant under one, so the copy's rho on its rows IS the
+  count's rho restricted to those rows, and the difference between
+  the restricted and the all-rows reading is the ENRICHMENT the
+  mask is choosing:
+      restricting to the present rows, SOURCE      +0.188
+      restricting to the present rows, GENERATED   -0.063
+      ---------------------------------------------------
+      total copy gap          +0.331   100%
+      the COUNT's own loss    +0.080    24%
+      the ENRICHMENT lost     +0.251    76%
+  **THE RESTRICTION EFFECT FLIPS SIGN.** In the source, narrowing
+  to the copy's rows STRENGTHENS the relationship; in the output
+  it weakens it. So three quarters of the copy's gap is the mask's
+  row choice and one quarter is the count - and fixing the dense
+  column outright, mask held, puts the copy at about **+0.208
+  against a published +0.459**, still a miss of 0.251 against a
+  0.2 bar.
+- **AND MY OWN CANDIDATE EXPLANATION FOR THE RESIDUAL IS REFUTED
+  AT TWO ORDERS OF MAGNITUDE.** The identity is exact only up to
+  TIES, and `argsort(argsort(cur))` breaks the count's ties by
+  POSITION - arbitrary against the parent - before assigning
+  values whose own tie structure comes from the draw. The
+  generated rows reading 0.063 BELOW the all-rows value is exactly
+  the size that could be. Measured on the extract's coordinates,
+  four draw shapes x three seeds:
+      same point mass   -0.0015      heavy-tailed   -0.0023
+      smoother count    -0.0028      continuous     -0.0031
+  **0.0015 to 0.0031**, worst case a continuous draw against an
+  inherited column whose modal value holds 22% of rows. So the
+  revalue's rank map costs essentially nothing, the identity holds
+  to within 0.003, and the decomposition stands.
+- **AND NO REARRANGEMENT CAN CLOSE IT, FOR A STRUCTURAL REASON
+  RATHER THAN BECAUSE IT GAINS NOTHING.** `span_days` is 98.38%
+  zero, so on a flat 19% mask only about 1.7% of the copy's
+  present rows have a span that varies at all - and the reachable
+  |Spearman| is then bounded by that tie structure however the
+  values are arranged. Measured on three seeds:
+      seed        present rows   span nonzero   ceiling   ask
+      11                10,497    178 (1.70%)   +0.2063  0.459
+      37                10,629    155 (1.46%)   +0.2251  0.459
+      20260731          10,406    175 (1.68%)   +0.2057  0.459
+  **The ask is outside the band by a factor of two on every
+  seed.** What the source's rows must have for +0.459 to be
+  reachable at all, swept: nonzero span on 1.62% gives a ceiling
+  of +0.219, 5% gives +0.379, and **10% gives +0.488** - the first
+  cell that reaches the ask. So the source's present rows are
+  enriched roughly SIX-FOLD in the PARENT's own variability, which
+  is clinically unsurprising: a procedure quantity is recorded on
+  admissions with procedures, and those are the longer stays.
+- **WHICH SHARPENS WHAT THE MASK HAS TO DO, and it is not what
+  the prototype's criterion says.** The presence solve ranked rows
+  by the residual from a binned conditional mean of the DRAWN
+  values - a criterion about the CHILD. The band says the binding
+  constraint is the PARENT: any mechanism that lands +0.459
+  against a 98.4%-tied column MUST choose rows where that column
+  varies. The two may coincide on the extract and that is
+  unmeasured, so the prototype is EXPLAINED rather than
+  contradicted - what its degree of freedom actually buys is
+  parent-varying rows.
+- **AND LAST NIGHT'S REARRANGEMENT REFUTATION RESTS ON A FIXTURE
+  THAT COULD NOT REACH THE CONDITION, WHICH THE RECORD NAMES
+  ITSELF.** That arm used the SOURCE's own present rows, where
+  "the copy's order is already right" and the shipped revalue
+  already lands the published correlation - so there was nothing
+  to gain and the measurement is of its own premise. The record
+  says so in as many words ("it reproduces neither the 71%
+  degradation nor the mask's row choice"). What is new is that the
+  route is now refused at the extract's shape for a reason the
+  fixture could not produce, and a structural refusal is worth
+  more than a null result: the band does not move with a better
+  solve.
+- **PREDICTION, ON RECORD BEFORE THE READ, AND IT COSTS ONE
+  COMMAND.** The share of `procedure_quantity`-present rows whose
+  `span_days` is nonzero, measured on the SOURCE, should be about
+  **10%** against **1.62%** over all rows. No fit and no generate -
+  it is a two-column read of the extract. If it comes back near
+  1.6% the enrichment is NOT in the parent and the band argument
+  does not explain the source's +0.459, which would mean one of
+  the recorded figures describes something else; if it comes back
+  near 10% the mask's job is named precisely for the first time.
+
+- **THE SHARED SOLVE REPORTS AN ASK THAT TIES MAKE IMPOSSIBLE AS
+  REACHABLE, IN A MODULE WITH FOUR CALLERS (2026-12-09).**
+  `solve_weights` guards `b'Rb <= 1` - the asks needing more
+  variance than one arrangement has - and `rearrange.py`'s own
+  docstring records that case as "the one place that scaled back
+  in silence". That bounds the SCORE, which is continuous. The
+  CHILD is then sorted onto it, and its achieved correlation is
+  bounded by the two columns' own TIE STRUCTURES however well the
+  score is weighted. A single ask of 0.459 costs 0.21 of the
+  variance budget, so it sails through. Measured through
+  `arrange` on the shipping stack, three seeds:
+      asked +0.4590   achieved +0.2058   reachable=True  scaled_by=1.0
+      asked +0.4590   achieved +0.2241   reachable=True  scaled_by=1.0
+      asked +0.4590   achieved +0.2052   reachable=True  scaled_by=1.0
+  **The achieved value sits within 0.001 of the ceiling every
+  time, so the solve was not failing - it was returning the
+  maximum any arrangement can and calling it a landing**, with no
+  `why` and nothing a caller could read. Same fault as the joint
+  case, different cause, unguarded.
+- **`partner_band` REPORTS IT, EITHER WAY, AND DOES NOT OVERLOAD
+  `reachable`.** Two impossibilities that take two different
+  fixes get two fields: the joint budget keeps exactly the meaning
+  four callers already read, and `partner_bands` /
+  `asks_outside_partner_band` carry the per-partner ceiling. An
+  in-band ask reports an EMPTY LIST rather than omitting the
+  field, because a field written only on failure cannot be told
+  from one nobody wrote. REPORTED, NEVER GATED - the joint case
+  scales back and reports, the dials print the band and say when
+  the ask sat outside it, and refusing here would make a caller
+  silently unable to rearrange.
+- **BOTH ENDS ARE COMPUTED, because a tie structure does not bound
+  the two directions equally.** Measured [-0.2037, +0.2063] on
+  seed 11 - asymmetric, and this file already records an
+  asymmetric band (+0.445 up against -0.395 down) found after only
+  the floor had been checked. The mutation that assumes symmetry
+  turns that check red and would miss an ask below the floor.
+- **AND THE CONTROL IS WHAT MAKES THE NARROW BAND MEAN ANYTHING.**
+  A continuous partner bands at **[-1.0, +1.0]** and an in-band
+  ask of +0.15 against the SAME coarse partner reports nothing -
+  so ties are the mechanism rather than the measure being narrow
+  on everything. Three mutations bite: the fix reverted gives four
+  red, computing the band and not reporting it gives three, and
+  assuming symmetry gives one on its own target.
+
 - **BOTH CANDIDATE FIXES FOR THE COPIED COLUMN ARE NOW REFUTED BY
   MEASUREMENT, AND THE COPY TURNS OUT TO BE A PASSENGER
   (2026-12-08).** The copy's pair, its marginal and its identity

@@ -68,6 +68,59 @@ def rank_z(values, live=None) -> np.ndarray:
     return out
 
 
+def _rho(a, b) -> float:
+    """Spearman with proper mid-ranks, which is what the gate
+    computes - so a band and a verdict cannot disagree about what
+    a rank correlation IS."""
+    import pandas as pd
+
+    ra = pd.Series(np.asarray(a, dtype=float)).rank().to_numpy()
+    rb = pd.Series(np.asarray(b, dtype=float)).rank().to_numpy()
+    ra = ra - ra.mean()
+    rb = rb - rb.mean()
+    d = float(np.sqrt(float((ra * ra).sum()) * float((rb * rb).sum())))
+    return float((ra * rb).sum() / d) if d > 0 else 0.0
+
+
+def partner_band(held, p) -> Tuple[float, float]:
+    """The band ANY arrangement of `held` can reach against `p`.
+
+    WHY THIS IS NOT THE JOINT BUDGET. `solve_weights` guards
+    `b'Rb <= 1`: the asks needing more variance than one
+    arrangement has. That is a statement about the SCORE, which is
+    continuous. The CHILD is then sorted onto that score, and its
+    achieved correlation against a partner is bounded by the two
+    columns' own TIE STRUCTURES however good the score is - so a
+    coarse partner caps an ask that the joint budget waves
+    through.
+
+    MEASURED ON THE EXTRACT'S COORDINATES. `span_days` is 98.38%
+    zero, so on a flat 19% mask only about 1.7% of the copied
+    column's present rows have a span that varies at all. Asked
+    for the published +0.459 against it, the solve reported
+    `reachable=True, scaled_by=1.0`, no `why`, and delivered
+    +0.2052 to +0.2241 on three seeds - within 0.001 of this
+    ceiling every time. So the solve was not failing; it was
+    returning the maximum any arrangement can and calling it a
+    landing. The module's own docstring already names the joint
+    case as "the one place that scaled back in silence"; this is
+    a second instance of the same fault with a different cause.
+
+    BOTH ENDS, because a tie structure does not bound the two
+    directions equally - the record measures an asymmetric band
+    (+0.445 up against -0.395 down) for a coarse column elsewhere
+    and only the floor had been checked.
+    """
+    h = np.sort(np.asarray(held, dtype=float))
+    pv = np.asarray(p, dtype=float)
+    order = np.argsort(pv, kind="stable")
+    hi = np.empty(len(h))
+    hi[order] = h
+    lo = np.empty(len(h))
+    lo[order] = h[::-1]
+    return _rho(lo, pv), _rho(hi, pv)
+
+
 def solve_weights(P: np.ndarray, rhos: Sequence[float],
                   ridge: float = 1e-3
                   ) -> Optional[Tuple[np.ndarray, float, float]]:
@@ -162,6 +215,32 @@ def arrange(child, partners: List, rhos: Sequence[float],
     z = P @ b + np.sqrt(max(1.0 - v, 0.0)) * rng.normal(0, 1, m)
     live_pos = np.flatnonzero(live)
     held = cv.to_numpy(dtype=float)[live]
+    if report is not None:
+        # THE PER-PARTNER BAND IS A SECOND AND DIFFERENT
+        # IMPOSSIBILITY from the joint budget above, so it gets
+        # its own fields rather than overloading `reachable` -
+        # two causes that take two different fixes. Reported
+        # EITHER WAY, because a field written only on failure
+        # cannot be told from one nobody wrote.
+        bands, outside = [], []
+        for j in range(P.shape[1]):
+            lo, hi = partner_band(held, P[:, j])
+            bands.append([round(lo, 4), round(hi, 4)])
+            ask = float(rhos[j])
+            if ask > hi or ask < lo:
+                outside.append({"partner": j,
+                                "asked": round(ask, 4),
+                                "band": [round(lo, 4), round(hi, 4)]})
+        report["partner_bands"] = bands
+        report["asks_outside_partner_band"] = outside
+        if outside:
+            report["band_why"] = (
+                "%d ask(s) are outside what the two columns' own "
+                "tie structures allow, so no arrangement reaches "
+                "them however the score is weighted - this is a "
+                "DIFFERENT impossibility from the joint variance "
+                "budget and the achieved value will sit at the "
+                "band edge rather than at the ask" % len(outside))
     order = np.argsort(held, kind="stable")
     vals = np.sort(held)
     zi = z.argsort()

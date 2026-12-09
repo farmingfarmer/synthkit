@@ -163,6 +163,93 @@ check("the solve REFUSES rather than raising where it cannot be "
       "than one left alone",
       RA.arrange(base[:5], [part[:5]], [0.5],
                  np.random.default_rng(3)) is None)
+
+# ---- A COARSE PARTNER CAPS AN ASK THE JOINT BUDGET WAVES THROUGH
+#
+# `solve_weights` guards `b'Rb <= 1` - the asks needing more
+# variance than one arrangement has. That bounds the SCORE, which
+# is continuous. The CHILD is then sorted onto it, and its
+# achieved correlation is bounded by the two columns' own TIE
+# structures however well the score is weighted.
+#
+# MEASURED AT THE EXTRACT'S COORDINATES: `span_days` is 98.38%
+# zero, so on a flat 19% mask about 1.7% of the copied column's
+# present rows have a span that varies. Asked for the published
+# +0.459 against it, the shipped solve reported reachable=True,
+# scaled_by=1.0, no `why`, and delivered +0.2052 to +0.2241 on
+# three seeds - within 0.001 of the ceiling every time. It was
+# not failing; it was returning the maximum any arrangement can
+# and calling it a landing.
+print("-- a coarse partner caps the ask, and the solve says so --")
+_N, _SZ = 10497, 0.9838
+
+
+def _coarse(seed):
+    r = np.random.default_rng(seed)
+    sp = np.zeros(_N)
+    nz = r.random(_N) > _SZ
+    sp[nz] = r.integers(1, 41, nz.sum())
+    return sp, np.round(r.gamma(2.0, 3.0, _N)).astype(float)
+
+
+# THE CONTROL FIRST, because a band that is narrow on everything
+# measures nothing. Ties must be the mechanism.
+_cr = np.random.default_rng(3)
+_clo, _chi = RA.partner_band(_cr.normal(0, 1, 2000),
+                             _cr.normal(0, 1, 2000))
+check("a CONTINUOUS partner bands at about [-1, +1] - ties bind "
+      "nothing there, so the narrow band below is the tie "
+      "structure and not the measure (%.3f to %.3f)"
+      % (_clo, _chi), _clo <= -0.98 and _chi >= 0.98)
+
+_sp, _ch = _coarse(11)
+_blo, _bhi = RA.partner_band(_ch, _sp)
+check("a partner that is %.2f%% one value bands far narrower "
+      "(%.4f to %.4f)" % (100 * _SZ, _blo, _bhi),
+      -0.35 < _blo < -0.10 and 0.10 < _bhi < 0.35)
+check("and BOTH ends are computed - a tie structure does not "
+      "bound the two directions equally, and the record has an "
+      "asymmetric band elsewhere where only the floor was checked",
+      abs(abs(_blo) - abs(_bhi)) > 1e-6)
+
+_rep = {}
+_nv, _ = RA.arrange(_ch, [_sp], [0.459],
+                    np.random.default_rng(11), report=_rep)
+_ach = sp(_nv, _sp)
+check("the ask +0.459 is NAMED as outside the partner's own "
+      "band rather than reported as landed",
+      len(_rep.get("asks_outside_partner_band", [])) == 1)
+check("and the achieved value sits at the BAND EDGE (%.4f against "
+      "a band top of %.4f), so the solve was returning the "
+      "maximum and mislabelling it" % (_ach, _bhi),
+      abs(_ach - _bhi) < 0.01)
+check("the band carries its own sentence, so a reader is not left "
+      "to infer the cause from a number",
+      "tie structures" in _rep.get("band_why", ""))
+check("the JOINT budget keeps its old meaning - two different "
+      "impossibilities with two different fixes, so the per-"
+      "partner band does not overload `reachable`",
+      _rep.get("reachable") is True and _rep.get("scaled_by") == 1.0)
+
+# REPORTED EITHER WAY. A field written only on failure cannot be
+# told from one nobody wrote.
+_rep2 = {}
+RA.arrange(_ch, [_sp], [0.15], np.random.default_rng(11),
+           report=_rep2)
+check("an ask INSIDE the band reports an EMPTY list rather than "
+      "omitting the field - and the band itself is still stated",
+      _rep2.get("asks_outside_partner_band") == []
+      and len(_rep2.get("partner_bands", [])) == 1)
+check("so the field does not fire on everything, which would make "
+      "it say nothing",
+      "band_why" not in _rep2)
+
+# AN ASK BELOW THE FLOOR, which a hi-only band would miss.
+_rep3 = {}
+RA.arrange(_ch, [_sp], [-0.459], np.random.default_rng(11),
+           report=_rep3)
+check("an ask below the band FLOOR is caught too",
+      len(_rep3.get("asks_outside_partner_band", [])) == 1)
 src_txt = (ROOT / "scripts" / "repair_inversions.py").read_text()
 check("the inversion repair CALLS the shared solve rather than "
       "carrying its own copy - two halves that each decide what "
