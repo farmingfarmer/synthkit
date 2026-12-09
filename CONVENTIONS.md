@@ -3,6 +3,49 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **BOTH CANDIDATE FIXES FOR THE COPIED COLUMN ARE NOW REFUTED BY
+  MEASUREMENT, AND THE COPY TURNS OUT TO BE A PASSENGER
+  (2026-12-08).** The copy's pair, its marginal and its identity
+  all hang off one degree of freedom, so the question was which
+  second freedom to spend. Both were priced with the project's
+  own functions - the gate's `_tightness` and
+  `rearrange.arrange`, never a second copy of either - on three
+  seeds:
+      route                     pair        cost
+      choose the PRESENT ROWS   lands it    marginal TVD
+                                            0.06 -> 0.30-0.39
+      REARRANGE the revalued    gains        identity tightness
+      values                    NOTHING     0.92 -> 0.01
+  **The rearrangement collapses the identity from "computed from
+  its parent" to "unrelated" - 0.9159, 0.9370, 0.9128 falling to
+  0.0106, 0.0150, 0.0090 - and buys nothing**, because on a
+  fixture where the copy's order is already right the shipped
+  revalue ALREADY lands the published correlation (+0.394 against
+  a target +0.393, +0.412 against +0.412, +0.410 against +0.409).
+  The multiset is identical on both arms, asserted, so the
+  marginal is not what moves.
+- **WHICH LOCATES THE EXTRACT'S LOSS SOMEWHERE ELSE ENTIRELY, and
+  that is the useful part.** If the inherited order satisfies the
+  published correlation whenever the count's own relationship is
+  intact, then the copy's +0.128 against +0.459 is not the
+  arrangement being spent wrongly - it is the COUNT's own loss
+  propagating through the rank map, plus whatever the mask's row
+  choice costs. The count retains 71% (+0.271 -> +0.191), and
+  the copy inherits that ceiling by construction.
+- **SO THE LEVERAGE IS ON THE DENSE COLUMN, NOT THE SPARSE ONE.**
+  Improve `procedure_count <- span_days` and the copy follows for
+  free through the rank map, with no new tier, no trade against
+  the marginal and no risk to the identity. Four of the five
+  researcher-facing misses are this family, and three sessions
+  of tiers have been aimed at the passenger.
+- **WHAT THE FIXTURE CANNOT SAY, named rather than implied.** It
+  holds the count's values at source strength and uses the
+  source's own present rows, so it reproduces neither the 71%
+  degradation nor the mask's row choice - which is why arm A
+  lands its target here and reads +0.128 on the extract. What it
+  establishes is the one thing it was built for: that
+  rearranging costs the identity and gains nothing where the
+  order is already right.
 - **CORRECTION, SAME NIGHT: "FOR NO STATED REASON" IS WRONG - THE
   REASON IS IN THE COMMENT ABOVE THE LINE, AND THE ORDER IS
   LOAD-BEARING (2026-12-08).** I wrote that the revalue spends
