@@ -3,6 +3,53 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A COPIED CYCLIC COLUMN IS RE-RANKED BY NEITHER PASS, AND BOTH
+  PASSES ARE LOCALLY CORRECT (2026-12-08, gf_s11).** The copied
+  family's close gap is localised to the copy rather than its
+  source - 28% retained against 71% on the one parent where both
+  are graded - and the mechanism is now confirmed from TWO SIDES
+  rather than reasoned about, each in the engine's own words:
+      peek rerank, procedure_quantity
+        coverage 0.19, relationship child YES, presence model
+        YES, excluded: "CYCLIC - the refinement sweep already
+        owns it"
+      the sweep's own refinement_skipped, same column
+        "COPIED from procedure_count by an == constraint, so it
+        is never drawn and has no marginal of its own to
+        re-rank onto"
+  **The acyclic re-rank defers to the sweep and the sweep
+  declines for want of a marginal draw, so the column falls
+  between them** - and neither report is wrong, which is why
+  nothing flagged it. This is the capability-present-in-one-
+  branch fault with no branch owning the case at all.
+- **AND IT EXPLAINS WHY THE COLUMN IS A RELATIONSHIP CHILD WITH A
+  PRESENCE MODEL AND STILL LOSES ITS PAIRS.** Both of the things
+  that would qualify it for the re-rank are present - the
+  `peek rerank` row reads `yes yes` - so the exclusion is purely
+  the cyclic deferral. A reader of either report alone would
+  conclude the other pass has it.
+- **THE FIX IS NAMED WITH THE INVARIANT IT PRESERVES, which is
+  what makes it different from the three tiers already refuted.**
+  The quantity equals the count wherever it is present, so the
+  free variable is WHICH ROWS are present, not which values they
+  carry - and every present row still carries the copied value,
+  so the `==` identity holds BY CONSTRUCTION however the subset
+  is chosen. That is the degree of freedom
+  `--copy-coverage-guard` spends the identity to get (0.994 to
+  0.248) and that `--copy-presence-model` aimed at the wrong
+  target: it selects the subset to match the SOURCE's presence
+  rule, and the measurement says that rule is not what the pair
+  needs (0.013, inside this file's own noise band and slightly
+  the wrong way). Choosing the subset to land the copied
+  column's own published RELATIONSHIPS - a solve, the
+  draw-measure-adjust shape `_token_weights` already uses - is
+  the mechanism nothing has tried.
+- **NOT BUILT, AND NOT CLAIMED. A design with a reason is not a
+  measurement**, and this file records four fidelity gains a
+  control arm later overturned. What is established is where the
+  loss is, that no shipped tier reaches it, and that the obvious
+  objection - breaking the identity - does not apply to this
+  particular degree of freedom.
 - **THE COPY LOSES 2.5x MORE OF THE SAME RELATIONSHIP THAN ITS
   SOURCE DOES, AND THAT IS THE FIRST READING THAT LOCALISES THE
   FAMILY'S GAP (2026-12-08, gf_s11).** Four of the five
