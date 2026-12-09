@@ -3,6 +3,72 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE SECOND DEGREE OF FREEDOM IS ALREADY IN THE REVALUE, AND
+  IT IS SPENT INHERITING THE COPY'S ORDER FOR NO STATED REASON
+  (2026-12-08).** The presence-subset route is a dead end and the
+  measurement says why: choosing WHICH ROWS a copied column is
+  present on lands the pair - +0.400 to +0.439 against targets
+  +0.413 to +0.434 on three seeds, even with the dense column
+  degraded to 53-57% the way the extract's is - and it moves the
+  copy's OWN marginal from **TVD 0.06 to 0.30-0.39** while the
+  MEAN stays at 11.94 against a source 11.98. The mean is exact
+  and the SHAPE is wrecked, which is the fault class this file
+  records for a zero-inflated count whose mean was right while
+  seven points of mass sat in the wrong place. That column is
+  already the worst marginal on the real file, so a tier adding
+  0.3 of TVD would undo `--revalue-copied` entirely.
+- **SO ALL THREE TIERS SPEND ONE DEGREE OF FREEDOM ON THREE
+  PROPERTIES, which is why each lands one thing and loses
+  another.** The copy's pair, its marginal and its `==` identity
+  all depend on the same choice of rows:
+      --copy-presence-model   aims at the SOURCE's presence rule;
+                              costs a direction pair, worsens the
+                              marginal, does not fix the pair
+      --copy-coverage-guard   restores the marginal by REFUSING
+                              the copy; identity 0.994 -> 0.248
+      the presence solve      lands the pair, keeps the identity,
+                              wrecks the marginal (0.06 -> 0.35)
+- **AND THE WAY OUT IS THE SHAPE MT-6 ALREADY RECORDS: the second
+  degree of freedom was sitting in a function that already
+  exists.** `--revalue-copied` - the SHIPPING default on these
+  runs - draws the copied column from its own published grid and
+  places the values with
+  `np.sort(draw[ok])[np.argsort(np.argsort(cur[ok]))]`. That is a
+  RANK MAP: the multiset becomes the published one and the
+  ARRANGEMENT is inherited from the copy, which is to say from
+  `procedure_count`. So the copy's pairs are exactly the count's
+  pairs on those rows, which is what +0.128 against the count's
+  degraded +0.191 measures.
+- **THE VALUES AND THE ARRANGEMENT ARE INDEPENDENT, AND ONLY THE
+  VALUES ARE BEING USED.** Re-ranking those same drawn values to
+  satisfy the column's own published relationships among the
+  surviving rows is a PERMUTATION of `draw[ok]`, so the marginal
+  `--revalue-copied` just fixed is preserved EXACTLY - its
+  recorded 0.4002 to 0.0398 cannot move - and the identity is
+  already given up by the revalue, so nothing new is traded. The
+  instrument is `rearrange.arrange`, the one joint solve this
+  project extracted for exactly this reuse, and `ok` already
+  restricts to the pending mask so the surviving-rows
+  restriction is in place.
+- **AND THE SWEEP'S OWN OBJECTION IS AN ORDERING FACT RATHER THAN
+  A PROPERTY OF THE COLUMN.** It skips on `c not in marg_draw`
+  and reports "COPIED ... never drawn and has no marginal of its
+  own to re-rank onto" - true where it runs, at line ~3855, and
+  the revalue that GIVES the column a marginal runs at ~4107,
+  after the sweep, after the acyclic re-rank and after the final
+  synchronized pass. So the column acquires exactly the thing
+  every re-rank wanted, and acquires it after the last one has
+  declined.
+- **NOT BUILT YET, AND THE PREDICTION IS ON RECORD FIRST.** The
+  pair should move from +0.128 toward its published +0.459, the
+  copied column's marginal should be BYTE-IDENTICAL to the
+  revalue-only arm because a permutation cannot move a multiset,
+  and the `==` identity should be unchanged from the revalue-only
+  arm because the revalue already broke it. What is NOT predicted
+  is that the pair closes: the arrangement can only satisfy the
+  relationships the published record carries, and this column's
+  other pairs compete for the same single ordering - the
+  rank-one tension MT-6 measures for a different object.
 - **THE COPY'S PRESENCE IS A SOLVABLE DEGREE OF FREEDOM, AND THE
   PROTOTYPE LANDS IT ON THREE SEEDS - BUT IT IS A PROTOTYPE OF A
   MECHANISM AND NOT A MEASUREMENT OF THE ENGINE (2026-12-08).**
