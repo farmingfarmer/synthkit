@@ -1135,6 +1135,101 @@ def main():
           G.copy_presence_p({}, _sparse_m, _vals, 0.5) is None)
 
     print()
+    # ---- CHARACTERIZATION: THE COPIED COLUMN'S PAIR DRIFT ----
+    # ARM ME. This asserts the defect is STILL HERE, so the shared
+    # net stays green while the limit is documented - and whoever
+    # fixes it must come back and rewrite the record, which is the
+    # point. Flip the two `> 0.2` tests to `< 0.2` when it lands.
+    #
+    # WHY THIS SHAPE. The three named researcher-facing close
+    # misses on the real extract all involve `procedure_quantity`
+    # or `procedure_count` - the pair carried by an `==`
+    # constraint where the quantity is COPIED from the count.
+    # There were fixtures for that column's MARGINAL drift and
+    # none for its PAIR drift, which is what `close` counts.
+    _cr = np.random.default_rng(0)
+    _np_, _nv_ = 200, 6
+    _n_ = _np_ * _nv_
+    _spn = _cr.gamma(2.0, 3.0, _n_)
+    _cnt = np.maximum(0, np.round(0.45 * _spn
+                                  + _cr.normal(0, 1.2, _n_))
+                      ).astype(int)
+    _drg = np.maximum(0, np.round(0.30 * _spn
+                                  + _cr.normal(0, 1.5, _n_))
+                      ).astype(int)
+    _qty = _cnt.astype(float).copy()
+    # recorded on a MINORITY of visits and informatively - a
+    # quantity is written down when there were procedures
+    _keep = _cr.random(_n_) < np.clip(0.30 * (1 + 0.8 * (_cnt > 0)),
+                                      0, 1)
+    _qty[~_keep] = np.nan
+    _cf = pd.DataFrame({
+        "person_id": np.repeat(np.arange(_np_), _nv_),
+        "span_days": _spn, "procedure_count": _cnt,
+        "active_drug_count": _drg, "procedure_quantity": _qty})
+
+    def _cspear(_f, _a, _b):
+        _m = _f[[_a, _b]].dropna()
+        return (None if len(_m) < 40
+                else float(_m[_a].rank().corr(_m[_b].rank())))
+
+    import warnings as _cw
+    from synthkit import discover as _cD
+    from synthkit import blueprint as _cB
+    with _cw.catch_warnings():
+        _cw.simplefilter("ignore")
+        _ccat = _cD.discover(_cf, group_by="person_id")
+        _cbp = _cB.build(_cf, _ccat, group_by="person_id")
+    _csrc = _cspear(_cf, "procedure_quantity", "active_drug_count")
+    _cprev = G.COPY_PRESENCE_MODEL
+    _cres = {}
+    try:
+        for _flag in (False, True):
+            G.COPY_PRESENCE_MODEL = _flag
+            _crep = {}
+            with _cw.catch_warnings():
+                _cw.simplefilter("ignore")
+                _cg = G.generate(_cbp, len(_cf), seed=3,
+                                 report=_crep)
+            _cgen = _cspear(_cg, "procedure_quantity",
+                            "active_drug_count")
+            _cres[_flag] = (
+                None if (_csrc is None or _cgen is None)
+                else abs(_csrc - _cgen),
+                bool(_crep.get("copy_presence_model_used")))
+    finally:
+        G.COPY_PRESENCE_MODEL = _cprev
+
+    _doff, _foff = _cres[False]
+    _don, _fon = _cres[True]
+    check("ARM ME - the copied column's PAIR still drifts past "
+          "close: quantity~active_drug_count source {:+.3f}, drift "
+          "{:.3f} against a 0.2 cut. Flip this to `< 0.2` when it "
+          "is fixed".format(_csrc, _doff), _doff > 0.2)
+    # the tier must FIRE, or the check below is two arms agreeing
+    # about nothing. The report key is `copy_presence_model_used`
+    # and NOT `copy_presence_modeled`, which belongs to the
+    # density-ratio tier and records no parent - reading the wrong
+    # one makes a firing tier look inert, which is exactly what
+    # happened while this was being written.
+    #
+    # THIS OVERLAPS EXISTING COVERAGE AND IS KEPT ANYWAY, said
+    # rather than left to look independent: two checks above
+    # already assert the tier fires, on THEIR fixture. This one
+    # is the local vacuity guard for the two readings below -
+    # without it, a tier that stopped firing would leave them
+    # passing on an unchanged drift while claiming the tier does
+    # not close the gap. Measured: disabling the tier turns all
+    # three red, this one reading `off False, on False`.
+    check("...and `--copy-presence-model` FIRES on this shape "
+          "(off {}, on {}), so the reading below is not vacuous"
+          .format(_foff, _fon), _fon and not _foff)
+    check("...and it does NOT close the gap: drift {:.3f} with the "
+          "flag against {:.3f} without, which is inside this "
+          "file's own 0.02 noise band for the measure"
+          .format(_don, _doff),
+          _don > 0.2 and abs(_don - _doff) < 0.05)
+
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

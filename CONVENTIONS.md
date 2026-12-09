@@ -3,6 +3,63 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE COPIED COLUMN'S PAIR DRIFT HAS A FIXTURE AT LAST, AND THE
+  TIER QUEUED FOR IT BUYS NOTHING THERE (2026-12-08).** The three
+  named researcher-facing close misses all involve
+  `procedure_quantity` or `procedure_count`, and this file had
+  fixtures for that column's MARGINAL drift and none for its PAIR
+  drift - which is what `close` counts. Built from the extract's
+  own coordinates: a count present on 100% of rows, a quantity
+  `==` the count where recorded and present on about a third, and
+  a span driving both. Measured through `pipeline.compare`, the
+  gate's own function:
+      pair                              source  generated  drift
+      quantity ~ span_days              +0.7991  +0.9017   0.103
+      quantity ~ active_drug_count      +0.4772  +0.2260   0.251
+      count    ~ span_days              +0.7883  +0.9042   0.116
+  **`quantity ~ active_drug_count` drifts 0.251 and MISSES close**
+  - the same pair and the same direction, a FADE, as on the
+  extract. The first fixture to reproduce the fault the close bar
+  actually turns on, and the prerequisite for testing a fix
+  without spending extract runs.
+- **AND `--copy-presence-model` FIRES ON IT AND MOVES THE PAIR BY
+  0.013, WHICH IS NOISE BY THIS FILE'S OWN BAND.** Three arms, one
+  frame, one seed, the flag the only difference:
+      arm              qty~span  qty~drug  cnt~span  identity
+      off                0.103     0.251     0.116     0.994
+      presence-model     0.107     0.264     0.116     0.993
+      coverage-guard     0.051     0.216     0.116     0.248
+  The tier's own prediction said "a move of less than 0.02 would
+  be noise and should be read as no effect"; it reads 0.013 and
+  slightly the WRONG way. So on this shape the source's own
+  measured presence rule is not what the pair needs - which is a
+  real prediction for the arm now running on the extract rather
+  than a reason not to run it.
+- **AND THE COVERAGE GUARD REPRODUCES THE RECORDED TRADE EXACTLY.**
+  It reaches the mechanism, improves the pairs a little (0.251 to
+  0.216, still a miss) and takes the declared identity from 0.994
+  to **0.248** - restoring distribution by refusing the copy,
+  which is what the record measured on the extract. Two
+  independent routes to one conclusion.
+- **AND I READ THE WRONG REPORT KEY AND NEARLY FILED A FIRING TIER
+  AS INERT.** `generate` writes `copy_presence_model_used` for the
+  presence-MODEL tier, recording the column, its source and its
+  PARENT - and `copy_presence_modeled` for the density-RATIO
+  tier's pending map, recording no parent. Two different
+  mechanisms whose report keys differ by one word. I checked the
+  second, got nothing, and wrote "fired False" against an arm that
+  had fired. **The rescue was printing every report key containing
+  "cop" rather than asking for the one I expected** - the
+  print-a-sample rule this file gives for thirteen wrong-key
+  faults, and the fifth time this session that guessing a contract
+  shape cost a wrong reading. Two tiers one word apart is worth a
+  rename the next time either is touched.
+- **AND THE ENGINE ALREADY REPORTS THE MISMATCH ITSELF.**
+  `copies_coverage_mismatch` carries `coverage_rhs 0.314` against
+  `coverage_lhs 1.0` for that column, so the condition the whole
+  family turns on is in the run's own record rather than needing
+  to be derived.
+
 - **THE RESEARCHER-FACING CLOSE MISSES CONCENTRATE ON THE COPIED
   COLUMN PAIR, AND THAT IS THE BEST-AIMED STATEMENT THIS ITEM HAS
   PRODUCED (2026-12-08, cg_s11).** The gap decomposes to exactly
