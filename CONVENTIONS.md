@@ -3,6 +3,45 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE SURFACE DIAL'S BOUNDARY NOTE CANNOT BE REACHED BY MAKING
+  THE SURFACE STRONGER, AND NOW THE REASON IS MEASURED RATHER
+  THAN NAMED (2026-12-08).** That note fires when the chosen arm
+  sits at the LAST scale in the search, meaning the result was
+  bounded by the SEARCH rather than by the data. It has fired
+  once, on the real extract's `787_2` surface, and the record
+  says no fixture here reaches it - so the branch is untested,
+  which this project does not leave unexplained. MT-7's lesson is
+  how to reach a boundary: build the fixture at the strength the
+  mechanism needs. Tried, on a pure interaction asked down to
+  nothing:
+      coef  noise   gain@0   gain@24  gain@200
+       1.0    1.0   0.2752    0.0601    0.0602
+       3.0    1.0   0.2823    0.0579    0.0580
+       8.0    1.0   0.3261    0.0568    0.0568
+      20.0    1.0   0.3709    0.0566    0.0566
+       8.0    0.2   0.3725    0.0563    0.0562
+  **The grid's top scale of 24 already achieves everything a
+  scale of 200 would, to four decimals, on every shape tried** -
+  so the grid is NOT the binding constraint and no ask can be
+  bounded by it.
+- **THE FLOOR IS THE CELL-MEAN NOISE, WHICH IS WHY STRENGTH
+  CANNOT REACH IT.** At a large scale the arrangement is
+  essentially random, and nine cell means of a randomly arranged
+  column still depart from additivity by their own sampling
+  noise. Measured: 0.0861 at 1,000 rows, 0.0383 at 4,000, about
+  0.01 at 16,000 - falling with rows in the 1/sqrt(n) direction.
+  No fitted constant is quoted, because that is ONE seed per cell
+  and this file's oldest rule forbids reading a law off a single
+  draw.
+- **SO WHAT WOULD REACH THE NOTE IS NARROWED RATHER THAN FOUND:
+  a DRIFT-BAR interaction, not a strength question.** The arm
+  that wins must qualify on main-effect drift first, so the last
+  scale becomes the chosen one when every lower scale FAILS the
+  drift bar - which is a statement about the surface's relation
+  to its main effects, not about how strong it is. Recorded as a
+  measured negative with the next hypothesis named, rather than
+  left as "no fixture reaches it".
+
 - **A MEAN CONVERGES; A MAX OR A RANGE DOES NOT - AND THAT IS
   WHAT SEPARATES THE SOUND NOISE FLOORS HERE FROM THE TWO THAT
   UNDERSTATED (2026-12-08).** Having found the dial matrix's
