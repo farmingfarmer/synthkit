@@ -3,6 +3,362 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE KEY ASSIGNMENT OVERSHOT EVERY WEAK CROSS-TABLE COUPLING,
+  IN SHIPPED CODE, AND THE SEARCH GRID'S OWN FLOOR WAS THE CAUSE
+  (2026-12-08, MT-7).** Found by asking what the new value
+  coupling does on a REALISTIC shape rather than the strong one
+  that justified it - the record's own OMOP read says that
+  extract's surviving cross-table pairs "sit near the 0.1 floor",
+  and the fixture behind the pass plants couplings near +0.9.
+  Measured on a visit/measurement shape with the
+  destroyed-coupling arm beside every reading:
+      source    assigned   (destroyed arm +0.0137 throughout)
+      +0.0795   +0.0145    not detected, correctly inert
+      +0.1155   +0.4055
+      +0.1426   +0.4055
+      +0.2327   +0.4053
+      +0.3678   +0.4046
+  **The assignment landed about +0.405 WHATEVER the source was**,
+  while responding correctly to whether a coupling existed at
+  all. This is `relate` without any new flag.
+- **AND AN OVERSHOOT IS THE HALF THIS PROJECT CALLS WORSE THAN A
+  FADE**, because an invented correlation reads as a finding. The
+  band it bites in is exactly the band the real extract has.
+- **THE CAUSE IS THAT A SEARCH GRID'S FLOOR IS A HARD CEILING ON
+  WHAT CAN BE LANDED.** The assignment jitters the child's ranks
+  by `scale * n / 6` and takes the scale whose achieved
+  correlation is closest to the target, so the REACHABLE
+  correlations are exactly the set the grid produces. Measured at
+  12,000 child rows:
+      scale  0.00 -> +1.0000      scale  2.00 -> +0.6559
+      scale  0.50 -> +0.9638      scale  3.50 -> +0.4301
+      scale  1.20 -> +0.8338      scale  6.00 -> +0.2671
+  The joint path's grid stopped at **4.0** and the single-target
+  path's at 6.0, so their floors were about +0.40 and +0.27 - and
+  every weaker target was approached as closely as the grid
+  allowed and then reported as landed. **The report was honest
+  about the number** (`target 0.1155, achieved 0.4055` rides in
+  `relate.json`); what nothing said was that the target had never
+  been reachable.
+- **THE FIX IS THE ENGINE'S OWN INSTRUMENT: DRAW THE NOISE ONCE
+  AND SEARCH ON THE MEASURED RESULT.** With a fresh draw per
+  candidate the achieved correlation is a noisy function of the
+  scale and only a grid can be searched; on ONE noise vector it
+  is strictly MONOTONE - 1.0000, 0.9904, 0.9643, 0.8771, 0.6614,
+  0.3915, 0.2029, 0.0993, 0.0464, 0.0197 at scales 0 to 64 - so
+  the scale that lands a reachable target can be found exactly.
+  `generate`'s own `corr_at` has bisected rather than gridded for
+  exactly this reason. Measured against the same targets, the
+  grid lands within 0.012 to 0.037 and a bisection within
+  **0.0001**.
+- **THE SINGLE-TARGET PATH BISECTS AND THE JOINT PATH TERNARY-
+  SEARCHES, and the difference is a reason rather than an
+  inconsistency.** One target gives a monotone error, which a
+  bisection solves. Several targets give an error SUMMED over
+  them, which is not monotone in one scale - but every entry of
+  `got` scales together with the single score correlation the
+  pick achieves, so the squared error is a QUADRATIC in that
+  scalar and therefore unimodal, which a ternary search solves.
+  The best-seen pick is kept regardless, so the result can never
+  be worse than any point the search evaluated.
+- **AFTER: the assignment lands every one of them.**
+      source    assigned    was
+      +0.1155   +0.1155    +0.4055
+      +0.1426   +0.1427    +0.4055
+      +0.2327   +0.2324    +0.4053
+      +0.3678   +0.3687    +0.4046
+  Within 0.001 of source throughout, the destroyed arm unchanged
+  at +0.0137, and the strong diagonal case IMPROVED as well -
+  the enforced pair now lands +0.9832 against a source +0.9832
+  where it read +0.9856. The mutation back to a top scale of 4.0
+  gives three red with the overshoot reproduced at +0.3776
+  against a source +0.1061.
+- **AND THE CONTROL ARM IS IN THE SUITE, because a pass that
+  simply weakened everything would read as this fix.** With no
+  coupling in the source the assignment manufactures none
+  (+0.0132).
+- **AND THE FAN-OUT DOES NOT CAP A STRONG TARGET, which is a
+  clean negative worth recording because it was the obvious
+  second suspect.** Many children per parent means many children
+  share one parent VALUE, so ties could in principle bound the
+  achievable correlation below the source's. Measured at a source
+  near +0.94, fan-out 1 / 2 / 4 / 10 / 30: the gap reads -0.0015,
+  -0.0015, -0.0005, +0.0009, +0.0008. No ceiling, so no
+  unreachable-ask flag is owed on the assignment and the only
+  defect was the search's own floor.
+- **THE LESSON IS THE SHAPE OF THE FIXTURE, not the arithmetic.**
+  Everything about this pass had been measured at couplings near
+  +0.9, where the grid's floor is nowhere near binding, and the
+  defect is invisible there. The record's own sentence about the
+  real extract - couplings near the 0.1 floor - was on this file
+  the whole time and is what chose the fixture. **Build the
+  fixture at the strength the data has, not at the strength that
+  makes the mechanism easy to see.**
+
+- **RED-TEAMING MY OWN GREEN WORK FOUND A CHAIN-ORDER DEFECT, AND
+  THE REPORT WAS STALE AS WELL AS WRONG (2026-12-08).** With 57
+  checks passing I attacked the new cross-table pass rather than
+  admiring it, which is what this file records finding five
+  faults in already-green work. `couple_values` iterated
+  `sorted(by_col)` - ALPHABETICAL - and `assign_keys` had to
+  become topological for a neighbouring reason. Here the reason
+  is different: re-ranking a MIDDLE table's values changes what
+  its own child INHERITS, so a leaf coupled before its parent was
+  re-ranked is coupled against values that no longer exist.
+  Measured on a three-table chain whose names make alphabetical
+  the wrong order - the leaf is `aaa_leaf` and its parent
+  `zzz_mid`:
+      arm                leaf~mid
+      source              +0.9946
+      assignment only     +0.9963
+      coupled, child-first +0.9688   <- WORSE than the assignment
+      coupled, parent-first +0.9938
+  **The pass made that pair worse while reporting a gain**: the
+  leaf reported landing +0.9936 and the finished set held
+  +0.9688, so the number a reader would quote was taken before
+  the parent moved. Parent-first it is +0.9938 and every reported
+  landing AGREES with the finished set.
+- **AND THE OBVIOUS CHECK COULD NOT SEE IT.** "The leaf's
+  coupling lands near source" at a 0.05 tolerance passes BOTH
+  ways - 0.0008 fixed against 0.0258 broken - so at that bar the
+  row was decoration for the fault it is named after. This
+  fixture's couplings are strong enough that the damage is small
+  in absolute terms, which is exactly when a loose bar stops
+  separating a mechanism from its absence. Tightened to 0.02 the
+  mutation gives THREE red where it gave two.
+- **AND THE FIXTURE HAD TO BE NAMED TO REACH IT.** A chain whose
+  tables sort parent-first passes under either ordering, so the
+  arm would have been green while testing nothing. Naming the
+  leaf `aaa_leaf` is the only arrangement where alphabetical and
+  topological disagree - the fixture-must-contain-the-thing rule,
+  where the thing is an ORDER rather than a value.
+
+- **THE 3-SEED FLOOR MOVES NO VERDICT ON THE FIXTURE, WHICH
+  NARROWS MY OWN FINDING RATHER THAN CONFIRMING IT
+  (2026-12-08).** Having measured that a 3-seed per-property
+  floor runs up to six times too low, the obvious next question
+  is whether any recorded verdict turns on it - and the only
+  place that can be asked without the extract is the instrument
+  that produced the finding. Ten dials, the same fixture, at one,
+  three and twelve noise seeds:
+      every verdict IDENTICAL at ns = 1, 3 and 12
+  CLEAN stays CLEAN, `x.shift@3sd` stays LEAKED at all three, the
+  SHORT and NO-OP rows do not move. **So the recorded fixture
+  verdicts stand and the suite's pinned ones are at a seed count
+  that does not matter here.** The finding is about what a
+  3-seed floor can be TRUSTED to say in general, and about the
+  extract's +0.74-against-+0.17 specifically, not about these
+  rows - and saying otherwise would have been the
+  generalise-from-one-shape fault in the entry correcting that
+  very fault.
+- **AND `x.shift@3sd` LEAKING SURVIVES A TWELVE-SEED FLOOR**,
+  which strengthens the recorded pandas-3 correction: that row was
+  the one I previously "corrected" to CLEAN from a measurement
+  taken on the wrong library stack, and it is now LEAKED against
+  a floor four times better estimated than the one it was first
+  judged on.
+- **AND THE RIDGE CLAIM IS MEASURED FOR THE SHARED SOLVE RATHER
+  THAN CARRIED OVER.** Its docstring states the record's ridge
+  finding, which was measured at a DIFFERENT call site, and a
+  comment asserting a behaviour nobody checked is worse than no
+  comment because it retires the question. Achieved against the
+  first of two partners, asking +0.70/+0.30, six seeds a cell:
+      partner |r|   ridge 0   ridge 1e-3   ridge 1e-1
+         0.00        0.7073     0.7066       0.6403
+         0.60        0.7077     0.7069       0.6360
+         0.95        0.5854     0.5903       0.5507
+         0.999       0.1035     0.1701       0.4741
+         0.99999     0.0834     0.5002       0.4718
+         1.00000        nan     0.4965       0.4718
+  **Immaterial to within 0.001 where the partners are not twins,
+  LOAD-BEARING at 0.99999 where the unridged solve collapses to
+  0.08, and the only one that returns an arrangement at all on an
+  exact duplicate** - where unridged the solve correctly REFUSES
+  rather than inventing one. And 1e-1 costs real accuracy at the
+  ordinary end, so the value is a measured choice rather than a
+  round number. Four checks pin it.
+
+- **THE SHARED SOLVE WAS SCALING AN IMPOSSIBLE ASK BACK IN
+  SILENCE, AND THAT EXPLAINS A RECORDED DIAL SHORTFALL
+  (2026-12-08).** Chasing whether the analytic solve lands what it
+  is asked for, the one-partner case came back essentially
+  UNBIASED - worst bias +0.0115 and mean |bias| 0.0059 over
+  eleven targets at six seeds each - which retires my own
+  suspicion: the 0.7714-against-0.65 I had read an hour earlier
+  was a SINGLE SEED at 400 rows, not a bias, which is this file's
+  oldest rule committed by its author inside the entry about it.
+  The two-partner case is different and it is not noise. Partners
+  correlated at 0.6, asking +0.70 and -0.40:
+      v = b'Rb     1.533
+      so b is scaled by   0.808
+      predicted landing   +0.565 / -0.323
+      measured            +0.585 / -0.287
+  **`v` above one means the ask needs more than one unit of
+  variance and ONE ARRANGEMENT HAS ONE**, so the targets are not
+  jointly reachable at all - and the solve detected it, took the
+  closest direction, scaled EVERY target by the same factor, and
+  reported them as landed.
+- **A UNIFORM SCALING READS AS A SAMPLER SHORTFALL, WHICH IS
+  WHERE A READER THEN LOOKS.** This project already NAMES an ask
+  outside the reachable band in two other places - the pattern
+  dials print the band and whether the ask sat outside it, and a
+  set token's band is bounded by its own share - and the shared
+  solve was the one place that scaled back without saying so.
+  `arrange` reports `variance_asked`, `reachable` and `scaled_by`
+  EITHER WAY, because a field that appears only on failure cannot
+  be told from one nobody wrote.
+- **AND IT IMMEDIATELY EXPLAINED A NUMBER ALREADY ON THIS FILE.**
+  The recorded `hold_others` arm - asking a dialled pair for -0.40
+  while pinning its neighbours - lands -0.176, and the record
+  attributes that to the geometry in words: "where a common
+  driver feeds two children, their couplings to it are linked,
+  and no arrangement satisfies an arbitrary value for one while
+  holding the other." It now has the NUMBER: that ask needs
+  **3.31 units of variance** and is scaled by 0.549, and
+  -0.40 x 0.549 = -0.220 against a measured -0.176. The
+  qualitative note was right and the quantity was never
+  measured.
+- **AND IT IS PURELY ADDITIVE, PROVEN BY DIGEST.** The three arms
+  of a real repair stay BYTE-IDENTICAL on the frame and on
+  `taken_from`; only the note STRING gains the reason. A report
+  that changed the output would be a different claim needing a
+  different check.
+
+- **A NOISE FLOOR TAKEN AT THREE SEEDS IS ITSELF A DRAW, AND THAT
+  SETTLES ONE OF THE THREE CANDIDATES GOAL 4 LEFT OPEN
+  (2026-12-08).** The record leaves the dial matrix's worst
+  unresolved item in as many words: `procedure_count.spread`
+  moved +0.74 and +0.51 under the two sample-changing dials
+  against a column dismissed earlier at a floor of +0.17, and
+  "either the floor differs at three seeds, or the blueprint
+  differs, or it was never noise - unresolved, and named as
+  unresolved rather than taken either way." **The first of the
+  three is a property of the ESTIMATOR and needs no extract at
+  all.** The floor is the MAXIMUM over the undialled
+  repetitions, and a maximum GROWS with the number of draws, so a
+  small count understates it - which is the direction that writes
+  the seed up as a defect. Measured on the matrix's own fixture,
+  the per-property floor against its own 24-seed value:
+      from  3 seeds   median x1.89   worst x6.29
+      from  6 seeds   median x1.31   worst x2.82
+      from  8 seeds   median x1.19   worst x2.82
+      from 12 seeds   median x1.09   worst x1.71
+  **At three seeds a floor can be six times too low.** The
+  extract's own ratio - +0.74 against +0.17 - is 4.4 and sits
+  INSIDE that range, so the recorded reading cannot settle it in
+  either direction and the resolution is a re-run at more seeds
+  rather than an argument.
+- **WHAT IS NOT CLAIMED: that the extract's leak IS noise.** The
+  growth factor is measured on a fixture, and multiplying an
+  extract's floor by it would be the measured-at-one-shape fault
+  this file records repeatedly. What is established is that the
+  recorded floor is not a floor at that seed count.
+- **AND THE WORST-OVER-PROPERTIES FLOOR SETTLES FAR EARLIER,
+  WHICH IS WHY THE DISTINCTION MATTERS.** Taken as a single
+  number over every property it reads 0.177 at six seeds against
+  0.181 at twenty-four - x1.02, converged. The matrix applies the
+  floor **PER PROPERTY**, so it is the per-property number a
+  verdict rests on, and that is the noisy one. A reader who
+  checked the global figure would have concluded the floor was
+  stable.
+- **SO THE THRESHOLD IS REPORTED AND NOT GATED.** `floor_caveat`
+  names what a LEAKED verdict's floor rests on below twelve
+  seeds, and says NO FLOOR WAS MEASURED - a different fact, and
+  the DEFAULT, since `noise_seeds` is 1 - rather than folding the
+  two together. Withholding the verdict instead would make the
+  detector silently unable to fire, which is the fault the floor
+  itself exists to avoid pointed the other way.
+- **AND MY FIRST FIVE CHECKS FOR IT ASSERTED THE PREDICATE AND
+  NOT THE WIRING, so the mutation that stopped the caveat ever
+  reaching the verdict line broke NOTHING.** A report whose whole
+  content is the branch it chose must have the branch asserted as
+  a function AND the function asserted as reaching the page -
+  this file records the first half three times and the second is
+  its mirror. The checks now read the notes of a real 3-seed run
+  and a real unfloored one, and the same mutation gives two red.
+
+- **THE RANK-ONE CEILING IS A PROPERTY OF THE ASSIGNMENT, NOT OF
+  THE LINK - AND THE SECOND DEGREE OF FREEDOM WAS SITTING IN A
+  FUNCTION THAT ALREADY EXISTED (2026-12-08, MT-6).** Goal 1/M3
+  carried two remainders side by side: the rank-one ceiling,
+  recorded as "arithmetic rather than a gap to close", and
+  **"a child's VALUES are never re-drawn from its parent - only
+  which parent it points at."** Both are true and they are about
+  different things. Attaching a child row to a parent is ONE
+  choice per row, so the structure the ASSIGNMENT can carry has
+  rank one - but once a child is attached its parent's column is
+  ON its row, which is exactly what `with_inherited` has
+  materialised since MT-3, so each child COLUMN can be permuted
+  against it independently. k columns give k degrees of freedom.
+  Measured on the diagonal shape the module already REFUSES, two
+  child columns riding DIFFERENT parent columns:
+      arm                  va~pa     vb~pb     va~vb
+      source              +0.8229   +0.8026   +0.2348
+      assignment only     +0.8302   +0.0157   +0.0190
+      values coupled      +0.8229   +0.8102   +0.2192
+  **The pair the assignment names unreachable lands, and the
+  within-child correlation is RECOVERED rather than merely
+  spared** - it joins the same solve as a held partner, so
+  +0.0190 comes back to +0.2192 against a source +0.2348.
+- **AND IT LANDS THE TARGET RATHER THAN +1.000, which is the
+  difference between a fix and a manufactured relationship.** My
+  first version sorted the child's values straight onto the
+  parent's rank and read **+1.0000 against a source +0.8229** on
+  both columns - an overshoot, which this project calls worse
+  than a missing finding. The blended score with the whitened
+  weights lands the published rho instead, and the mutation back
+  to the plain sort turns FOUR checks red.
+- **THE SOLVE IS ONE MODULE NOW, AND THE EXTRACTION IS PROVEN BY
+  DIGEST RATHER THAN ARGUED.** `repair_inversions.repair` held
+  the only joint rearrangement, and a second copy in the package
+  is how two callers come to disagree about what landing a set of
+  rank correlations means - which this file records for token
+  screening, the scaffolding predicate and both categorical draw
+  paths. `synthkit/rearrange.py` holds it; the repair CALLS it.
+  Three arms of a real repair - plain, dialled target, and
+  `hold_others=False` - come out **BYTE-IDENTICAL** to the
+  pre-extraction baseline, `taken_from` hashes included, which is
+  the only form that claim can take on the one function that
+  rewrites a deliverable.
+- **AND THE SHARING IS ASSERTED BY ROUTING, because a text check
+  cannot see a dead path.** Swapping `rearrange.arrange` for a
+  stub must change BOTH callers' output; a copy carrying its own
+  arithmetic would be unaffected. The text check is kept beside
+  it and catches the other half - the repair still naming it.
+- **AND A COLUMN'S COUPLINGS MUST SHARE ONE SOLVE, WHICH THE
+  WRITTEN-FILE CHECK CAUGHT AND NO IN-MEMORY ARM DID.** My first
+  version grouped per (child, PARENT COLUMN), so a child column
+  with two couplings was re-ranked once per coupling and **each
+  pass threw away the last**. A 400-parent fixture throws up a
+  spurious third coupling at rho **+0.103**, just over the 0.1
+  floor, and through the real CLI `va ~ pa` landed +0.983 and
+  came out **+0.0047 in the written file**. The 500-parent
+  fixture does not produce that third coupling and could not
+  reach the fault at all, so the suite pins 400 - a fixture must
+  contain the thing the check is about, and "two couplings" was
+  not specific enough. Grouped per child COLUMN all three land:
+  +0.982, +0.103 exact, +0.984. One conditioner at a time
+  under-covers, which this file already measures for the token
+  quotas.
+- **AND IT COSTS NOTHING ON THE ORDINARY SHAPE, which is the arm
+  that decides whether it can be offered.** One coupling per link
+  is rank one and the assignment already lands it: +0.9809
+  against a source +0.9832, and the pass reads +0.9835. A
+  negative coupling keeps its sign (-0.9836 source, -0.9839 out).
+  With no coupling detected the whole set is **BYTE-IDENTICAL**,
+  asserted as a digest. A column with no coupling is untouched,
+  the KEYS are not touched at all - so the referential integrity
+  the assignment built cannot move, and the written files agree
+  to the digit on every marginal, mean and sd.
+- **OFF BY DEFAULT, because no real multi-table arm has measured
+  it.** `--couple-values` carries the fixture numbers in its own
+  help text. The real OMOP read already on this file says the
+  clinical cross-table structure there is WEAK once the
+  identifiers are screened out - the surviving pairs sit near the
+  0.1 floor - so nobody should quote the fixture gain as a
+  statement about that extract. What is established is that the
+  ceiling is breakable and where the degree of freedom lives.
+
 - **THE COPIED COLUMN'S PAIR DRIFT HAS A FIXTURE AT LAST, AND THE
   TIER QUEUED FOR IT BUYS NOTHING THERE (2026-12-08).** The three
   named researcher-facing close misses all involve

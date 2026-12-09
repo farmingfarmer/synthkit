@@ -59,6 +59,59 @@ TOL = {"centre": 0.10, "spread": 0.10, "coverage": 0.03,
        "missing_clustering": 0.10, "patients": 0.10}
 
 
+# HOW MANY SEEDS A FLOOR NEEDS, MEASURED RATHER THAN CHOSEN.
+# The floor is a MAXIMUM over undialled repetitions and a maximum
+# has no asymptote, so the question is not "has it converged" but
+# "how far below its own longer-run value does it sit". Measured
+# on this fixture against a 24-seed floor, per property:
+#
+#     from 3 seeds    median x1.89, worst x6.29
+#     from 6 seeds    median x1.31, worst x2.82
+#     from 8 seeds    median x1.19, worst x2.82
+#     from 12 seeds   median x1.09, worst x1.71
+#
+# Twelve is where the per-property floor sits within about a
+# tenth of its own longer run. The WORST-over-properties floor
+# settles far earlier - 0.177 at six seeds against 0.181 at
+# twenty-four - but the matrix applies the floor PER PROPERTY, so
+# it is the per-property number that a verdict rests on.
+#
+# THIS IS A REPORTING THRESHOLD AND NOT A GATE. Withholding a
+# LEAKED verdict below it would make the detector silently unable
+# to fire, which is the fault this whole floor exists to avoid
+# pointed the other way.
+FLOOR_MIN_SEEDS = 12
+
+
+def floor_caveat(noise_seeds):
+    """What a LEAKED verdict's floor rests on, or None.
+
+    A LEAK IS ONLY READABLE AGAINST A FLOOR, AND A FLOOR TAKEN AT
+    TOO FEW SEEDS IS ITSELF A DRAW. The floor is the MAXIMUM over
+    the undialled repetitions, and a maximum grows with the number
+    of draws - so a small count UNDERSTATES it, which is the
+    direction that writes the seed up as a defect. The measured
+    growth is in FLOOR_MIN_SEEDS above.
+
+    THREE CASES AND THEY ARE DIFFERENT FACTS. No floor at all is
+    not a weak floor - nothing was absorbed, so every move is
+    reported and the reader should know no floor was measured.
+    A floor from too few seeds may be several times too low. A
+    floor at or above the threshold gets no caveat, because a
+    caveat that prints on every row is one nobody reads.
+    """
+    if noise_seeds is None or noise_seeds < 2:
+        return ("NO FLOOR WAS MEASURED - pass --noise-seeds to "
+                "find out whether a move this size is what "
+                "re-seeding produces on its own")
+    if noise_seeds < FLOOR_MIN_SEEDS:
+        return ("FLOOR RESTS ON %d SEED(S) - at that count the "
+                "per-property floor measures up to 6x too low "
+                "(median 1.9x at three), so this may be the seed "
+                "rather than a leak" % noise_seeds)
+    return None
+
+
 def fixture(seed=3, n_pat=260, n_vis=8):
     """Carries every property a dial can move.
 
@@ -686,6 +739,9 @@ def run(seed=7, n_pat=260, blueprint=None,
             verdict, note = "SHORT", short
         elif leaks:
             verdict, note = "LEAKED", ", ".join(leaks[:4])
+            cav = floor_caveat(noise_seeds)
+            if cav:
+                note += "; " + cav
         else:
             verdict, note = "CLEAN", "-"
         # ORDERING: the propagation note has to be folded in

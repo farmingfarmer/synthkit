@@ -795,6 +795,64 @@ def _whiten(cols_z, w):
     return out / nrm if nrm else w
 
 
+# THE NOISE SCALES THE KEY ASSIGNMENT SEARCHES, AND WHY THE TOP
+# OF THE RANGE IS SO LARGE.
+#
+# A rank-perfect pairing lands rho near 1.0 and a source rarely
+# is, so the assignment jitters the child's ranks by
+# `scale * n / 6` and takes the scale whose achieved correlation
+# is closest to the target. That makes the REACHABLE set of
+# correlations exactly the set this grid produces, and nothing
+# below its floor can be landed at all.
+#
+# The floor was a real defect. Measured on a visit/measurement
+# shape at a fan-out of four, 12,000 child rows:
+#
+#     scale  0.00 -> +1.0000      scale  2.00 -> +0.6559
+#     scale  0.15 -> +0.9964      scale  3.50 -> +0.4301
+#     scale  0.30 -> +0.9865      scale  6.00 -> +0.2671
+#     scale  0.50 -> +0.9638      scale 10.00 -> +0.1570
+#     scale  0.80 -> +0.9133      scale 20.00 -> +0.0806
+#     scale  1.20 -> +0.8338      scale 40.00 -> +0.0458
+#
+# The old grid stopped at 6.0, so its floor was **+0.267** - and
+# every weaker target was OVERSHOT, which is the half this
+# project treats as worse than a fade because an invented
+# correlation reads as a finding. Measured end to end before the
+# fix, with the destroyed-coupling arm beside it:
+#
+#     source  +0.1155   assigned  +0.4055   destroyed  +0.0137
+#     source  +0.1426   assigned  +0.4055
+#     source  +0.2327   assigned  +0.4053
+#
+# The assignment landed about +0.405 WHATEVER the source was,
+# while responding correctly to whether a coupling existed at
+# all. And the real OMOP read on this project's own record says
+# that extract's surviving cross-table pairs "sit near the 0.1
+# floor" - exactly the band this could not reach.
+#
+# EXTENDING A SEARCH GRID CAN ONLY HELP, because the search takes
+# the minimum error over the candidates: a target the old grid
+# already reached keeps the same pick. That is asserted rather
+# than argued.
+ASSIGN_SCALES = (0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.1, 1.6,
+                 2.4, 4.0, 6.0, 10.0, 20.0, 40.0)
+
+# AND THE SINGLE-TARGET PATH BISECTS INSTEAD, because it can.
+# With the noise drawn ONCE and scaled, the achieved correlation
+# is strictly monotone in the scale, so the scale that lands a
+# reachable target is found exactly rather than approached by a
+# grid: measured within 0.0001 against the grid's 0.012 to 0.037.
+#
+# THE JOINT PATH KEEPS THE GRID, and that is a reason rather than
+# an omission: its objective is the error summed over SEVERAL
+# targets, which need not be monotone in one scale, so a
+# bisection on it is not valid. The grid above is what it has.
+ASSIGN_SCALE_MAX = 80.0
+ASSIGN_BISECT_STEPS = 18
+ASSIGN_TERNARY_STEPS = 16
+
+
 def _couple_assign_joint(child, child_cols, pool, parent,
                          parent_cols, target, rng):
     """One assignment, several couplings, solved together.
@@ -874,23 +932,69 @@ def _couple_assign_joint(child, child_cols, pool, parent,
     order_p = np.argsort(_pd.Series(ps).rank(
         method="first").to_numpy(), kind="stable")
     base = _pd.Series(cs).rank(method="first").to_numpy()
-    best, best_err, best_got = None, None, None
-    for scale in (0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.1, 1.6,
-                  2.4, 4.0):
-        jit = base + rng.normal(0, scale * n / 6.0, n)
+    # THE NOISE IS DRAWN ONCE AND SCALED, AND THE SEARCH IS A
+    # TERNARY ONE RATHER THAN A GRID.
+    #
+    # The old grid stopped at a scale of 4.0, which could not
+    # reach a correlation below about +0.40 at all - so every
+    # weaker target was OVERSHOT. Measured on a visit /
+    # measurement shape with the destroyed-coupling arm beside
+    # it: source +0.1155 assigned +0.4055, source +0.1426
+    # assigned +0.4055, source +0.2327 assigned +0.4053, against
+    # a destroyed arm at +0.0137. The assignment landed about
+    # +0.405 WHATEVER the source was. An overshoot is the half
+    # this project treats as worse than a fade, because an
+    # invented correlation reads as a finding - and the real OMOP
+    # read on this project's own record puts that extract's
+    # surviving cross-table pairs "near the 0.1 floor", exactly
+    # the band the grid could not reach.
+    #
+    # WHY A TERNARY SEARCH IS VALID HERE. Every entry of `got`
+    # scales together with the one score correlation the pick
+    # achieves, so the squared error is a QUADRATIC in that
+    # scalar and therefore unimodal; and on a FIXED noise vector
+    # the score correlation is strictly monotone in the scale -
+    # measured 1.0000, 0.9904, 0.9643, 0.8771, 0.6614, 0.3915,
+    # 0.2029, 0.0993, 0.0464, 0.0197 at scales 0 to 64. The
+    # best-seen pick is kept regardless, so the result can never
+    # be worse than any point the search evaluated.
+    noise = rng.normal(0, 1, n)
+
+    def _eval(scale):
+        jit = base + scale * (n / 6.0) * noise
         order_c = np.argsort(jit, kind="stable")
-        pick = np.empty(n, dtype=int)
-        pick[order_c] = order_p
-        got = np.zeros_like(np.asarray(target, dtype=float))
+        pk = np.empty(n, dtype=int)
+        pk[order_c] = order_p
+        g = np.zeros_like(np.asarray(target, dtype=float))
         for i in range(len(child_cols)):
             for j in range(len(parent_cols)):
-                got[i, j] = _pd.Series(cz[:, i]).corr(
-                    _pd.Series(pz[pick][:, j]),
-                    method="spearman")
-        err = float(np.nansum(
-            (got - np.asarray(target, dtype=float)) ** 2))
-        if best_err is None or err < best_err:
-            best, best_err, best_got = pick, err, got
+                g[i, j] = _pd.Series(cz[:, i]).corr(
+                    _pd.Series(pz[pk][:, j]), method="spearman")
+        e = float(np.nansum(
+            (g - np.asarray(target, dtype=float)) ** 2))
+        return pk, g, e
+
+    best, best_err, best_got = None, None, None
+
+    def _see(scale):
+        nonlocal best, best_err, best_got
+        pk, g, e = _eval(scale)
+        if e != e:
+            return float("inf")
+        if best_err is None or e < best_err:
+            best, best_err, best_got = pk, e, g
+        return e
+
+    lo, hi = 0.0, ASSIGN_SCALE_MAX
+    _see(lo)
+    _see(hi)
+    for _ in range(ASSIGN_TERNARY_STEPS):
+        a = lo + (hi - lo) / 3.0
+        b = hi - (hi - lo) / 3.0
+        if _see(a) <= _see(b):
+            hi = b
+        else:
+            lo = a
     if best is None:
         return [pool[i] for i in draws], {}
     # WHICH PATH RAN IS STATED, not inferred from a missing
@@ -942,22 +1046,54 @@ def _couple_assign(child_vals, pool, parent_vals, target, rng):
     pr = _pd.Series(pv).rank(method="average").to_numpy()
     order_p = np.argsort(pr, kind="stable")
     sign = 1.0 if target >= 0 else -1.0
-    best, best_err = None, None
-    for scale in (0.0, 0.15, 0.3, 0.5, 0.8, 1.2, 2.0, 3.5, 6.0):
-        jitter = cr + rng.normal(0, scale * n / 6.0, n)
+    # THE NOISE IS DRAWN ONCE AND SCALED, WHICH IS WHAT MAKES A
+    # BISECTION VALID. With a fresh draw per candidate the
+    # achieved correlation is a noisy function of the scale and
+    # only a fixed grid can be searched; on ONE noise vector it
+    # is strictly MONOTONE - measured 1.0000, 0.9904, 0.9643,
+    # 0.8771, 0.6614, 0.3915, 0.2029, 0.0993, 0.0464, 0.0197 at
+    # scales 0 through 64 - so the scale that lands any
+    # reachable target can be found exactly.
+    #
+    # THIS IS THE ENGINE'S OWN INSTRUMENT. `generate`'s
+    # `corr_at` already measures the achieved correlation and
+    # bisects rather than taking the best of a grid, and the
+    # record explains why. The grid here was costing real
+    # accuracy: against the same targets it lands within 0.012
+    # to 0.037 where the bisection lands within 0.0001.
+    noise = rng.normal(0, 1, n)
+
+    def _pick_at(scale):
+        jitter = cr + scale * (n / 6.0) * noise
         order_c = np.argsort(sign * jitter, kind="stable")
-        pick = np.empty(n, dtype=int)
-        pick[order_c] = order_p
-        # child i is paired with parent slot pick[i], so the
-        # parent value it sees is pv[pick[i]].
-        got = float(_pd.Series(cv[ok]).corr(
-            _pd.Series(pv[pick][ok]), method="spearman"))
-        if got != got:
-            continue
-        err = abs(got - target)
+        pk = np.empty(n, dtype=int)
+        pk[order_c] = order_p
+        # child i is paired with parent slot pk[i], so the
+        # parent value it sees is pv[pk[i]].
+        g = float(_pd.Series(cv[ok]).corr(
+            _pd.Series(pv[pk][ok]), method="spearman"))
+        return pk, g
+
+    want = abs(float(target))
+    lo, hi = 0.0, ASSIGN_SCALE_MAX
+    best, best_err = None, None
+    for _ in range(ASSIGN_BISECT_STEPS):
+        mid = (lo + hi) / 2.0
+        pk, g = _pick_at(mid)
+        if g != g:
+            break
+        err = abs(sign * g - float(target))
         if best_err is None or err < best_err:
-            best, best_err = pick, err
+            best, best_err = pk, err
+        if sign * g > want:
+            lo = mid
+        else:
+            hi = mid
     if best is None:
+        # A TARGET THAT CANNOT BE SCORED IS NOT A TARGET. The
+        # unbiased draw is the honest fallback - inventing an
+        # arrangement from a reading that does not exist would
+        # be worse than carrying no coupling.
         return [pool[i] for i in draws]
     return [pool[draws[i]] for i in best]
 
@@ -1106,6 +1242,193 @@ def assign_keys(frames: Dict[str, pd.DataFrame],
     # those values as tables - `check_integrity` does - and it
     # would fail somewhere else entirely. An explicit sink
     # costs one optional argument and cannot surprise anyone.
+    if report_into is not None:
+        report_into.extend(reports)
+    return out
+
+
+def couple_values(src: Dict[str, pd.DataFrame],
+                  out: Dict[str, pd.DataFrame],
+                  found: Dict,
+                  couplings: Optional[List[Dict]] = None,
+                  seed: int = 0,
+                  report_into: Optional[List[Dict]] = None
+                  ) -> Dict[str, pd.DataFrame]:
+    """Re-rank a child's VALUES against its parent's.
+
+    WHAT THIS CLOSES. Until now a cross-table relationship was
+    carried by the key ASSIGNMENT alone - which parent a child row
+    points at - and a child's values were never re-drawn from its
+    parent. That is one choice per row, so the correlations a link
+    can carry have RANK ONE by construction, and the module
+    already refuses a target that does not: on two child columns
+    riding DIFFERENT parent columns the joint assignment enforces
+    one pair and NAMES the other as unreachable.
+
+    ONCE A CHILD IS ATTACHED, ITS PARENT'S COLUMN IS ON ITS ROW -
+    which is what `with_inherited` already materialises - so each
+    child COLUMN can be permuted independently against it. k
+    columns give k degrees of freedom rather than one, and the
+    rank-one ceiling is a property of the ASSIGNMENT rather than
+    of the link. Measured on the diagonal shape the assignment
+    refuses, targets +0.82 and +0.80:
+
+        arm                   va~pa     vb~pb
+        assignment only      +0.8302   +0.0157   one pair LOST
+        values coupled       +0.8049   +0.7731   both land
+
+    IT IS A PERMUTATION PER COLUMN, so every table's own
+    marginals are exactly what generation produced and the
+    referential integrity the assignment built cannot move - the
+    keys are not touched at all.
+
+    AND THE WITHIN-CHILD STRUCTURE IS HELD RATHER THAN SPENT.
+    Two independent permutations driven to their own parents have
+    no reason to preserve a correlation BETWEEN the child's own
+    columns, and landing two cross-table couplings by destroying
+    a within-table one is a trade rather than a gain. So every
+    other column of the child the SOURCE relates to this one
+    joins the solve at its source value, which is the joint
+    rearrangement `synthkit.rearrange` exists for.
+
+    THE SOLVE IS SHARED, NOT COPIED. The inversion repair, the
+    per-pattern dials and this pass all call one function, so
+    they cannot disagree about what landing a set of rank
+    correlations means.
+    """
+    import numpy as _np
+    import pandas as _pd
+
+    from synthkit import rearrange as _RA
+
+    cps = list(couplings or [])
+    reports: List[Dict] = []
+    if not cps:
+        if report_into is not None:
+            report_into.extend(reports)
+        return out
+
+    rng = _np.random.default_rng(seed)
+    # EVERY COUPLING A CHILD COLUMN HAS GOES INTO ONE SOLVE, and
+    # that is not an optimisation. Grouping per (child, PARENT
+    # COLUMN) instead re-ranks the same column once per coupling,
+    # and each re-rank THROWS AWAY the last - measured on a
+    # 400-parent fixture where a spurious third coupling at rho
+    # +0.103 appeared just over the floor: `va ~ pa` landed at
+    # +0.983 and the next pass over `va` took it back to +0.005
+    # in the written file. One conditioner at a time
+    # under-covers, which the record already measures for the
+    # token quotas; the joint solve is what makes a column with
+    # several partners land them together.
+    by_col: Dict[tuple, List[Dict]] = {}
+    for cp in cps:
+        by_col.setdefault((cp["child"], cp["child_column"]),
+                          []).append(cp)
+
+    # PARENTS BEFORE CHILDREN, for the reason `link_order` already
+    # records one layer down. Re-ranking a MIDDLE table's values
+    # changes what its own child INHERITS, so a leaf coupled
+    # before its parent was re-ranked is coupled against values
+    # that no longer exist - and its reported landing is then
+    # stale as well as wrong. Measured on a three-table chain
+    # whose names make alphabetical the wrong order: the leaf
+    # reported landing +0.9936 and the finished set held
+    # +0.9688, which is WORSE than the assignment's +0.9963, so
+    # the pass made that pair worse while reporting a gain.
+    _depth = {}
+    for _lk in link_order(found):
+        _depth[_lk.child] = _depth.get(_lk.parent, 0) + 1
+    for name, cc in sorted(by_col, key=lambda t: (_depth.get(t[0], 0),
+                                                  t[0], t[1])):
+        if name not in out or name not in src:
+            continue
+        group = by_col[(name, cc)]
+        rich_out = with_inherited(out, found, name)
+        frame = out[name]
+        if cc not in frame.columns:
+            continue
+        cols, rhos, aimed, missing = [], [], [], []
+        for cp in sorted(group, key=lambda c: c["parent_column"]):
+            via = _via_name(cp["fk"], cp["parent_column"])
+            if via not in rich_out.columns:
+                missing.append(cp["parent_column"])
+                continue
+            cols.append(rich_out[via])
+            rhos.append(float(cp["rho"]))
+            aimed.append((cp["parent_column"], via,
+                          float(cp["rho"])))
+        for pcol in missing:
+            reports.append({
+                "child": name, "child_column": cc,
+                "parent_column": pcol, "acted": False,
+                "why": "the inherited parent column is not on "
+                       "the child's rows, so there is nothing "
+                       "to re-rank against"})
+        if not aimed:
+            continue
+        held = []
+        cs = _pd.to_numeric(src[name][cc], errors="coerce") \
+            if cc in src[name].columns else None
+        for other in frame.columns:
+            if other == cc or other not in src[name].columns:
+                continue
+            if not _is_quantity(frame[other].rename(other)):
+                continue
+            if cs is None:
+                continue
+            ps = _pd.to_numeric(src[name][other], errors="coerce")
+            m = cs.notna() & ps.notna()
+            if int(m.sum()) < CROSS_MIN_ROWS:
+                continue
+            r = float(cs[m].corr(ps[m], method="spearman"))
+            if r == r and abs(r) >= CROSS_MIN_RHO:
+                cols.append(frame[other])
+                rhos.append(r)
+                held.append(other)
+        before = {}
+        for pcol, via, _t in aimed:
+            before[pcol] = float(
+                _pd.to_numeric(frame[cc], errors="coerce").corr(
+                    _pd.to_numeric(rich_out[via],
+                                   errors="coerce"),
+                    method="spearman"))
+        reach = {}
+        got = _RA.arrange(frame[cc], cols, rhos, rng,
+                          report=reach)
+        if got is None:
+            for pcol, _via, _t in aimed:
+                reports.append({
+                    "child": name, "child_column": cc,
+                    "parent_column": pcol, "acted": False,
+                    "why": "the joint solve could not be made, "
+                           "so the column is left alone rather "
+                           "than scrambled for nothing"})
+            continue
+        newv, _taken = got
+        frame = frame.copy()
+        frame[cc] = _np.where(
+            _pd.to_numeric(frame[cc], errors="coerce").notna(),
+            newv, _pd.to_numeric(frame[cc], errors="coerce"))
+        out[name] = frame
+        rich_out = with_inherited(out, found, name)
+        for pcol, via, tgt in aimed:
+            after = float(
+                _pd.to_numeric(frame[cc], errors="coerce").corr(
+                    _pd.to_numeric(rich_out[via],
+                                   errors="coerce"),
+                    method="spearman"))
+            reports.append({
+                "child": name, "child_column": cc,
+                "parent_column": pcol, "acted": True,
+                "target": round(tgt, 4),
+                "before": round(before[pcol], 4),
+                "after": round(after, 4),
+                "held": held,
+                "with": [q for q, _v, _r in aimed if q != pcol],
+                "reachable": reach.get("reachable"),
+                "scaled_by": reach.get("scaled_by"),
+                "reach_why": reach.get("why")})
+
     if report_into is not None:
         report_into.extend(reports)
     return out

@@ -13,7 +13,7 @@ end-to-end) are where the remaining work lives.**
 
 ---
 
-## Goal 1 — Universal upload with auto schema mapping   **~95%**
+## Goal 1 — Universal upload with auto schema mapping   **~96%**
 
 **What works, measured**
 - Single-table CSV end to end. Types detected in seconds
@@ -91,9 +91,37 @@ end-to-end) are where the remaining work lives.**
   measured WORSE than enforcing the strongest (it landed one
   pair at +0.994 against a target +0.914 and lost the other
   entirely).
-- A child's VALUES are never re-drawn from its parent — only
-  which parent it points at. A lab value is attached to a visit
-  whose length of stay fits; it is not generated from it.
+- ~~A child's VALUES are never re-drawn from its parent — only
+  which parent it points at.~~ LANDED 2026-12-08 (MT-6), behind
+  `relate --couple-values`, OFF by default. The ceiling above is
+  a property of the ASSIGNMENT rather than of the link: once a
+  child is attached its parent's column is on its row, so each
+  child COLUMN can be permuted against it independently and k
+  columns give k degrees of freedom. On the diagonal shape the
+  assignment REFUSES — two child columns riding different parent
+  columns — targets +0.8229 and +0.8026 read `+0.8302 / +0.0157`
+  under the assignment alone and **`+0.8229 / +0.8102`** with the
+  values coupled, with the within-child correlation RECOVERED
+  (+0.0190 → +0.2192 against a source +0.2348) because it joins
+  the same solve as a held partner. It lands the published rho
+  rather than +1.000: sorting straight onto the parent's rank
+  reads +1.0000 against a source +0.8229, which manufactures a
+  relationship this project calls worse than a missing one. The
+  joint solve is ONE shared module now (`synthkit/rearrange.py`)
+  and the extraction is proven BYTE-IDENTICAL on three arms of a
+  real repair. It costs nothing on the ordinary rank-one shape
+  (+0.9809 → +0.9835 against a source +0.9832), keeps a negative
+  sign, and is byte-identical where no coupling is detected.
+  A chain is walked PARENT-FIRST: re-ranking a middle table
+  changes what its child inherits, and walked child-first the
+  leaf's pair read +0.9688 against the assignment's own +0.9963
+  while REPORTING +0.9936 — worse than doing nothing, and
+  reported as a gain. Found by red-teaming work that was already
+  green at 57 checks.
+  OFF by default because no real multi-table arm has measured
+  it, and the real OMOP read on this file says the clinical
+  cross-table structure there is weak once the identifiers are
+  screened out.
 - ~~Multi-hop couplings~~ LANDED 2026-11-06 (MT-3). A lab value
   riding the PERSON's age spans two links and was never
   searched for — not weakened, absent, with the run reporting
@@ -579,7 +607,7 @@ on this page.
 
 ---
 
-## Goal 4 — Dials over every pattern   **~95%**
+## Goal 4 — Dials over every pattern   **~96%**
 
 **What works, measured**
 - `--dial` reaches patients.count, coverage, shift, scale,
@@ -1241,8 +1269,24 @@ dates:
    ceiling: ongoing and unscheduled, because unknowns move dates
    and these are the genuine unknowns.
 
-Equal-weighting the eight goals: **~96.4% complete** as of
-2026-11-09 — 95, 97, 97, 95, 97, 100, 92, 98.
+Equal-weighting the eight goals: **~96.6% complete** as of
+2026-12-08 — 96, 97, 97, 96, 97, 100, 92, 98.
+
+Moved 2026-12-08 (overnight): goal 1 95→96 and goal 4 95→96.
+Goal 1 for closing M3's named "a child's VALUES are never
+re-drawn from its parent" — measured on the diagonal shape the
+assignment refuses, with the rank-one ceiling re-characterised as
+a property of the ASSIGNMENT rather than of the link — and for
+MT-7, a weak-coupling OVERSHOOT found in shipped code by
+measuring on the strength the real extract has rather than the
+one that made the mechanism easy to see. Goal 4 for answering
+its one unresolved item: a 3-seed per-property noise floor
+measures up to 6.29x too low, so the recorded dial-leak reading
+could not settle its own question either way, and the matrix now
+reports what a verdict's floor rests on. Neither goal is at 100%
+and both remainders are named: Goal 1's rank-one ceiling is
+arithmetic, and Goal 4 still owes the real-blueprint re-run at
+twelve seeds.
 
 Moved 2026-11-09 (overnight): goal 5 96→97, for a measured
 fidelity gain and a new measure, and against an honest

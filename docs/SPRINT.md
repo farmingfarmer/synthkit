@@ -724,6 +724,70 @@ now a VERDICT: `carried` says in advance how much of a target
 one assignment can hold, and below the bar the solve enforces
 the strongest and NAMES what cannot come with it.
 
+**MT-7 — the assignment overshot every weak coupling, in
+shipped code.** Found by asking what MT-6 does on a REALISTIC
+shape rather than the strong one that justified it. The
+assignment jitters the child's ranks and takes the scale whose
+achieved correlation is closest to the target, so the reachable
+correlations are exactly what its search grid produces — and the
+joint path's grid stopped at a scale of 4.0, a floor of about
++0.40. Measured with the destroyed-coupling arm beside every
+reading:
+
+    source    assigned   (destroyed +0.0137 throughout)
+    +0.1155   +0.4055
+    +0.1426   +0.4055
+    +0.2327   +0.4053
+    +0.3678   +0.4046
+
+About +0.405 WHATEVER the source was. An overshoot is the half
+this project calls worse than a fade, and the real OMOP read on
+this record puts that extract's surviving cross-table pairs
+"near the 0.1 floor" — exactly the band the grid could not
+reach. The report was honest about the NUMBER; nothing said the
+target had never been reachable. Fixed with the engine's own
+instrument: draw the noise ONCE so the achieved correlation is
+strictly monotone in the scale, then search on the measured
+result — a bisection where there is one target and a ternary
+search where there are several, since all entries scale together
+and the squared error is then a quadratic. After: +0.1155,
++0.1427, +0.2324, +0.3687 — within 0.001 of source throughout,
+with the strong diagonal case improved too. Three red on the
+mutation back to a top scale of 4.0.
+
+**MT-6 — the rank-one ceiling is the ASSIGNMENT's, not the
+link's.** MT-2 named the ceiling and refused the targets it
+cannot reach, and Goal 1/M3 carried the other half beside it: a
+child's VALUES are never re-drawn from its parent, only which
+parent it points at. Those are two statements about different
+things. Attaching a child row is one choice per row, but once it
+is attached the parent's column is ON its row — which MT-3
+already materialises — so each child COLUMN can be permuted
+against it independently and k columns give k degrees of freedom.
+Measured on the diagonal shape MT-2 refuses, targets +0.8229 and
++0.8026:
+
+    arm                  va~pa     vb~pb     va~vb
+    source              +0.8229   +0.8026   +0.2348
+    assignment only     +0.8302   +0.0157   +0.0190
+    values coupled      +0.8229   +0.8102   +0.2192
+
+The pair named unreachable lands, and the within-child
+correlation is RECOVERED rather than merely spared, because it
+joins the same solve as a held partner. It lands the published
+rho rather than +1.000 — sorting straight onto the parent's rank
+reads +1.0000 against a source +0.8229, which manufactures a
+relationship. The joint solve is now ONE module both the
+inversion repair and this pass call, extracted BYTE-IDENTICALLY
+on three arms of a real repair. And a child column's couplings
+must share ONE solve: grouping per parent column re-ranked the
+same column once per coupling and each pass threw away the last,
+which the WRITTEN-FILE check caught at +0.983 → **+0.0047** on a
+400-parent fixture that a 500-parent one could not reach.
+`--couple-values`, OFF by default — no real multi-table arm has
+measured it, and the real OMOP read says that extract's
+cross-table structure is weak once identifiers are screened out.
+
 **MT-3 — two hops, which were never searched for.**
 `cross_couplings` iterates the links, so it only compared a
 child against its DIRECT parent. A lab value riding the
@@ -734,9 +798,9 @@ visit is attached to a person that visit ROW carries the
 person's age: the inherited columns are materialised onto the
 parent frame and a two-hop coupling becomes an ordinary one on a
 `__via__` column. Now **+0.981**, with `--no-couple` still
-reading −0.000. Three or more hops are NOT measured, and the
-rank-one limit compounds along a chain, so that is named rather
-than assumed cheap.
+reading −0.000. (Three or more hops were named unmeasured here
+and are not: MT-4 measured them and MT-5 carried four hops at
+93% of source, with the bound reading `depth <= hops + 1`.)
 
 **`synthkit relate` — and the fault underneath it.** After
 improving the joint solve I asked what calls it: **nothing**.
@@ -848,7 +912,22 @@ working on it — this file already says that twice, about a
 presence/count defect that did not reproduce and a pandas
 warning that intervening work had removed.
 
-## The bench explains itself to someone who already knows how it works (added 2026-11-19) — 2 Sp
+## ~~The bench explains itself to someone who already knows how it works~~ LANDED (added 2026-11-19, done by 2026-12-08) — 2 Sp
+
+**All three EXIT clauses are met**, verified against the
+tree rather than from memory: every one of the gate's nine
+criteria has a `PLAIN_NAME` and an `EXPLAIN` entry; the
+checker is in the net as `smoke_plainlang` at 25 checks,
+scanning `gate.EXPLAIN`, `gate.PLAIN_NAME` AND
+`explain.as_json()` - all 153 reader-facing strings rather
+than the gate alone; and the pre-rewrite text is recorded
+as having read **4 of 9 rules RED**. The item's own counts
+("21 criteria", "46 explain entries") were loose - the
+gate has nine criteria and `explain` carries 49 terms -
+so they are corrected here rather than left to read as a
+shortfall. A board that lists a finished item as open
+sends the next person at work that is done.
+
 
 Found while writing the Yesha walkthrough, not by any check. The
 speaker notes had to be rewritten end to end because the source

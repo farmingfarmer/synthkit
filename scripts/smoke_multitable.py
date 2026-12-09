@@ -1672,6 +1672,110 @@ def main():
           _ks3 == _ks4)
     MT.VIA_HOPS = _saved_hops
 
+    # ---- A WEAK COUPLING MUST NOT BE OVERSHOT
+    # The assignment jitters the child's ranks and takes the
+    # scale whose achieved correlation is closest to the target,
+    # so the REACHABLE set of correlations is exactly what the
+    # search can produce. The old grid stopped at a scale of 4.0,
+    # which cannot reach a correlation below about +0.40 at all -
+    # so every weaker target was overshot and the search reported
+    # the closest it could get as if it had landed. Measured on a
+    # visit/measurement shape, source against assigned:
+    #     +0.1155 -> +0.4055      +0.2327 -> +0.4053
+    #     +0.1426 -> +0.4055      +0.3678 -> +0.4046
+    # about +0.405 WHATEVER the source was, against a
+    # destroyed-coupling arm at +0.0137. An OVERSHOOT is the half
+    # this project calls worse than a fade, because an invented
+    # correlation reads as a finding - and the real OMOP read on
+    # this project's own record puts that extract's surviving
+    # cross-table pairs near the 0.1 floor, exactly the band the
+    # grid could not reach.
+    print()
+    _rngw = np.random.default_rng(5)
+    _nv = 2000
+    _vis = pd.DataFrame({
+        "visit_id": ["V%06d" % i for i in range(_nv)],
+        "los_days": _rngw.gamma(2.0, 2.0, _nv).round(1)})
+    _m = _nv * 4
+    _pk = _rngw.integers(0, _nv, _m)
+    _los = _vis["los_days"].to_numpy()[_pk]
+    _lz = (_los - _los.mean()) / _los.std()
+    for _want in (0.12, 0.25):
+        _meas = pd.DataFrame({
+            "measurement_id": ["M%07d" % i for i in range(_m)],
+            "visit_id_fk": _vis["visit_id"].to_numpy()[_pk],
+            "value_as_number": (
+                _want * _lz + np.sqrt(1 - _want ** 2)
+                * _rngw.normal(0, 1, _m)).round(3)})
+        _sw = {"visit": _vis, "measurement": _meas}
+        _fw = MT.detect(_sw)
+        _cw = MT.cross_couplings(_sw, _fw)
+
+        def _rho(fr):
+            j = fr["measurement"].merge(
+                fr["visit"], left_on="visit_id_fk",
+                right_on="visit_id", suffixes=("", "_p"))
+            return float(pd.Series(j["value_as_number"]).rank().corr(
+                pd.Series(j["los_days"]).rank()))
+
+        _rr = np.random.default_rng(99)
+        _gw = {}
+        for _nm, _f in _sw.items():
+            _g = _f.copy()
+            for _c in _g.columns:
+                if _c.endswith("_id") or _c.endswith("_fk"):
+                    continue
+                _g[_c] = _g[_c].to_numpy()[_rr.permutation(len(_g))]
+            _gw[_nm] = _g
+        check("a weak coupling of about %.2f is DETECTED at all - "
+              "without that this arm cannot fail" % _want,
+              bool(_cw))
+        _aw = MT.assign_keys({k: v.copy() for k, v in _gw.items()},
+                             _fw, seed=5, couplings=_cw or None)
+        _src_r, _got_r = _rho(_sw), _rho(_aw)
+        check("and the assignment LANDS it rather than overshooting "
+              "to the floor of its own search (%+.4f against a "
+              "source %+.4f; the old grid read about +0.405 "
+              "whatever the source was)" % (_got_r, _src_r),
+              abs(_got_r - _src_r) < 0.06)
+    # AND THE CONTROL: with no coupling in the source, the
+    # assignment must not manufacture one. Without this arm a
+    # pass that simply weakened everything would read as a fix.
+    _meas0 = pd.DataFrame({
+        "measurement_id": ["M%07d" % i for i in range(_m)],
+        "visit_id_fk": _vis["visit_id"].to_numpy()[_pk],
+        "value_as_number": _rngw.normal(0, 1, _m).round(3)})
+    _s0 = {"visit": _vis, "measurement": _meas0}
+    _f0 = MT.detect(_s0)
+    _c0 = MT.cross_couplings(_s0, _f0)
+    _r0 = np.random.default_rng(99)
+    _g0 = {}
+    for _nm, _f in _s0.items():
+        _g = _f.copy()
+        for _c in _g.columns:
+            if _c.endswith("_id") or _c.endswith("_fk"):
+                continue
+            _g[_c] = _g[_c].to_numpy()[_r0.permutation(len(_g))]
+        _g0[_nm] = _g
+    _a0 = MT.assign_keys({k: v.copy() for k, v in _g0.items()},
+                         _f0, seed=5, couplings=_c0 or None)
+    _j0 = _a0["measurement"].merge(_a0["visit"],
+                                   left_on="visit_id_fk",
+                                   right_on="visit_id",
+                                   suffixes=("", "_p"))
+    _got0 = float(pd.Series(_j0["value_as_number"]).rank().corr(
+        pd.Series(_j0["los_days"]).rank()))
+    check("and with NO coupling in the source it manufactures "
+          "none (%+.4f) - the control, without which a pass that "
+          "weakened everything would read as a fix" % _got0,
+          abs(_got0) < 0.05)
+    check("the search's top scale reaches far enough to express a "
+          "weak correlation at all - a grid whose floor is above "
+          "the target cannot land it however many points it has "
+          "(max %.0f)" % MT.ASSIGN_SCALE_MAX,
+          MT.ASSIGN_SCALE_MAX >= 40.0)
+
+    print()
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

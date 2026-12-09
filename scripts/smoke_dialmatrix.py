@@ -479,6 +479,63 @@ def main():
           "less alarming",
           all("@1.0" not in ln for ln in _noopline))
 
+    # ---- WHAT A LEAK'S FLOOR RESTS ON
+    # Goal 4 left one thing unresolved in as many words: the real
+    # blueprint read `procedure_count.spread` moving +0.74 and
+    # +0.51 against a column dismissed earlier at a floor of
+    # +0.17, and "either the floor differs at three seeds, or the
+    # blueprint differs, or it was never noise". The FIRST of the
+    # three is a property of the ESTIMATOR and needs no extract.
+    # Measured on this fixture, the per-property floor against
+    # its own 24-seed value: from 3 seeds median x1.89 and worst
+    # x6.29, from 6 median x1.31, from 12 median x1.09. So a
+    # 3-seed floor can be six times too low, the extract's ratio
+    # of +0.74 to +0.17 is 4.4 and sits INSIDE that range, and
+    # the recorded reading therefore cannot settle it either way.
+    # A caveat is a REPORT and not a gate: withholding the
+    # verdict would make the detector silently unable to fire.
+    import dial_matrix as DM
+    print()
+    check("a LEAKED verdict below the measured seed threshold "
+          "says what its floor rests on, because a floor from "
+          "too few seeds is itself a draw",
+          "FLOOR RESTS ON" in (DM.floor_caveat(3) or ""))
+    check("and NO floor measured is its own answer rather than a "
+          "weak floor - nothing was absorbed, so the reader has "
+          "to be told none was taken",
+          "NO FLOOR" in (DM.floor_caveat(1) or ""))
+    check("at or above the threshold there is no caveat, because "
+          "one that prints on every row is one nobody reads",
+          DM.floor_caveat(DM.FLOOR_MIN_SEEDS) is None
+          and DM.floor_caveat(DM.FLOOR_MIN_SEEDS + 50) is None)
+    check("the threshold is the measured one (%d), not a round "
+          "number somebody picked" % DM.FLOOR_MIN_SEEDS,
+          DM.FLOOR_MIN_SEEDS == 12)
+    # AND THE PREDICATE BEING RIGHT DOES NOT PROVE IT REACHES THE
+    # PAGE. The first cut of these checks asserted `floor_caveat`
+    # alone, and a mutation that stopped the caveat ever reaching
+    # the verdict line broke NOTHING - a report whose whole
+    # content is the branch it chose must have the WIRING
+    # asserted too, which this project records in both
+    # directions. `_nrows` is a real 3-seed run and `_rows` a
+    # real unfloored one, so these are the printed notes.
+    _leak3 = [r for r in _nrows if r["verdict"] == "LEAKED"]
+    _leak1 = [r for r in _rows if r["verdict"] == "LEAKED"]
+    check("the 3-seed run produces a LEAKED verdict at all - "
+          "without one this arm cannot fail", bool(_leak3))
+    check("and EVERY one of its LEAKED notes carries what its "
+          "floor rests on, so the caveat is wired to the line "
+          "and not merely to a predicate",
+          bool(_leak3) and all("FLOOR RESTS ON" in r["note"]
+                               for r in _leak3))
+    check("the UNFLOORED run's leaks say no floor was measured, "
+          "which is the stronger caveat and a different fact",
+          not _leak1 or all("NO FLOOR" in r["note"]
+                            for r in _leak1))
+    check("and the default run takes NO floor, so its own "
+          "unfloored verdicts carry the stronger caveat",
+          "NO FLOOR" in (DM.floor_caveat(1) or ""))
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))

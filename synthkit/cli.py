@@ -1094,7 +1094,8 @@ def cmd_relate(args) -> int:
     from .generate import generate
     from .intake import IntakeError, read_table
     from .multitable import (assign_keys, check_integrity,
-                             cross_couplings, detect, integrity)
+                             couple_values, cross_couplings,
+                             detect, integrity)
     frames = {}
     for f in args.files:
         path = Path(f)
@@ -1191,6 +1192,15 @@ def cmd_relate(args) -> int:
     rep = []
     out = assign_keys(gen, found, seed=args.seed,
                       couplings=cps or None, report_into=rep)
+    vrep = []
+    if args.couple_values and cps:
+        # THE SECOND DEGREE OF FREEDOM. The assignment above is
+        # one choice per row and therefore rank one; re-ranking
+        # each child COLUMN against its inherited parent column
+        # is one choice per column, which is what lands a target
+        # the assignment has just named unreachable.
+        out = couple_values(frames, out, found, cps,
+                            seed=args.seed, report_into=vrep)
 
     print("")
     for r in rep:
@@ -1215,6 +1225,58 @@ def cmd_relate(args) -> int:
                           pr["child_column"],
                           pr["parent_column"],
                           pr["target"], pr["achieved"]))
+
+    if args.couple_values:
+        print("")
+        if not cps:
+            # ABSENT IS NOT THE SAME FACT AS INERT. A reader who
+            # asked for the pass and sees nothing cannot tell a
+            # schema with no couplings from a pass that failed to
+            # run, and this project records that distinction
+            # costing a whole measurement.
+            print("values coupled: NOTHING TO COUPLE - no "
+                  "cross-table coupling was detected, so the "
+                  "pass had no target and changed nothing")
+        else:
+            print("values coupled (one degree of freedom per "
+                  "column, where the assignment has one for the "
+                  "whole link):")
+            for r in vrep:
+                if not r.get("acted"):
+                    print("  {}.{} ~ {}: NOT COUPLED - {}".format(
+                        r.get("child", "?"), r.get("child_column"),
+                        r.get("parent_column"), r.get("why", "")))
+                    continue
+                print("  {}.{} ~ {}: asked {:+.3f}, was {:+.3f}, "
+                      "landed {:+.3f}".format(
+                          r["child"], r["child_column"],
+                          r["parent_column"], r["target"],
+                          r["before"], r["after"]))
+                if r.get("reachable") is False:
+                    # NOT REACHABLE IS NOT THE SAME AS MISSED,
+                    # and a shortfall reported without it sends
+                    # the reader after the sampler.
+                    print("    NOT JOINTLY REACHABLE: {}".format(
+                        r.get("reach_why", "")))
+                if r.get("with"):
+                    # WHICH COUPLINGS SHARED THE SOLVE, because
+                    # one at a time threw the previous one away:
+                    # a column re-ranked per coupling lands only
+                    # the last, measured at +0.983 -> +0.005 in
+                    # the written file.
+                    print("    solved together with {}, so this "
+                          "column's couplings do not overwrite "
+                          "one another".format(
+                              ", ".join(r["with"])))
+                if r.get("held"):
+                    print("    holding {} at its source value, so "
+                          "the cross-table coupling is not bought "
+                          "by spending a within-table one".format(
+                              ", ".join(r["held"])))
+            print("  every table's own marginals are untouched - "
+                  "this is a permutation per column - and the "
+                  "keys are not touched at all, so the integrity "
+                  "below is the assignment's")
 
     gen_integ = check_integrity(out, found)
     src_by = dict((d["child"] + "." + d["column"], d)
@@ -1348,6 +1410,17 @@ def cmd_relate(args) -> int:
                       for lk in found["links"]],
             "couplings": cps,
             "coupling_report": rep,
+            # AND THE VALUE COUPLING TRAVELS WITH THE SET TOO. A
+            # diagnostic that only prints to a terminal on the
+            # machine holding the data is not readable at all,
+            # which this project records costing a whole
+            # measurement. The BOOL is what disambiguates an
+            # empty report: false means the pass was not asked
+            # for, true with an empty list means it ran and had
+            # nothing to couple, and absent is not the same fact
+            # as either.
+            "values_coupled": bool(args.couple_values),
+            "value_coupling_report": vrep,
             "integrity_source": src_integ,
             "integrity_generated": gen_integ,
             "k": args.k, "seed": args.seed,
@@ -2803,6 +2876,20 @@ def main(argv=None) -> int:
                         "cross-table couplings - the control "
                         "arm, for measuring what the "
                         "enforcement is worth")
+    p.add_argument("--couple-values", action="store_true",
+                   help="ALSO re-rank each child's VALUES "
+                        "against its parent's. The key "
+                        "assignment is one choice per row, so "
+                        "the correlations it can carry have "
+                        "rank one; on two child columns riding "
+                        "different parent columns it enforces "
+                        "one and names the other unreachable. "
+                        "Re-ranking values gives one degree of "
+                        "freedom PER COLUMN and lands both "
+                        "(+0.0157 -> +0.7731 on the lost pair, "
+                        "fixture). OFF by default: it moves "
+                        "generated values, and no real "
+                        "multi-table arm has measured it yet")
     p.set_defaults(fn=cmd_relate)
 
     p = sub.add_parser("determination",

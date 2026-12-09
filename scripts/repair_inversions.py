@@ -46,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # above this line resolves only where the package is
 # installed - which the data machine's zipball flow is not.
 from synthkit.measured import measured  # noqa: E402
+from synthkit import rearrange as _RA  # noqa: E402
 
 # Only partners the SOURCE relates at least this strongly are
 # solved for. The gate counts a pair as related at 0.1, so a
@@ -307,48 +308,27 @@ def repair(src, gen, pairs, seed=0, floor=COUPLING_FLOOR,
                 notes.append((child, parent, "too few live rows",
                               m3, 0.0, 0.0))
                 continue
-        cols, rhos = [], []
-        for col, r in part:
-            pv = pd.to_numeric(out[col], errors="coerce")[live]
-            z = np.zeros(m3)
-            pm = pv.notna()
-            if int(pm.sum()) >= 2:
-                rk = pv[pm].rank(method="average").to_numpy()
-                z[pm.to_numpy()] = (rk - rk.mean()) / (rk.std() or 1.0)
-            cols.append(z)
-            rhos.append(r)
-        P = np.column_stack(cols)
-        R = np.atleast_2d(np.corrcoef(P, rowvar=False))
-        try:
-            b = np.linalg.solve(R + 1e-3 * np.eye(len(rhos)),
-                                np.array(rhos))
-        except Exception:
+        # ONE JOINT REARRANGEMENT, SHARED. `synthkit.rearrange`
+        # holds the solve so this repair, the per-pattern dials
+        # and the cross-table value coupling cannot come to
+        # disagree about what landing a set of rank correlations
+        # means. The live mask and its sparse-sibling fallback
+        # stay HERE, because the reasoning behind them is about
+        # this caller's data rather than about the arithmetic.
+        cols = [out[c] for c, _r in part]
+        rhos = [r for _c, r in part]
+        reach = {}
+        got = _RA.arrange(cg, cols, rhos, rng, live=live.to_numpy(),
+                          prev=(record or {}).get(child),
+                          report=reach)
+        if got is None:
             notes.append((child, parent, "solve failed", m3, 0.0, 0.0))
             continue
-        v = float(b @ R @ b)
-        if v > 1.0:
-            b /= np.sqrt(v)
-            v = 1.0
-        z = P @ b + np.sqrt(max(1.0 - v, 0.0)) * rng.normal(0, 1, m3)
+        newfull, taken = got
         live_pos = np.flatnonzero(live.to_numpy())
-        order = np.argsort(cg[live].to_numpy(), kind="stable")
-        vals = np.sort(cg[live].to_numpy())
-        newv = np.empty(m3)
-        zi = z.argsort()
-        newv[zi] = vals
+        newv = newfull[live_pos]
         if record is not None:
-            # WHICH ROW EACH VALUE CAME FROM. zi[r] is the live
-            # row RECEIVING the r-th smallest value and order[r]
-            # is the live row that HELD it; rows outside the
-            # rearrangement map to themselves. Composed onto any
-            # arrangement this column already carries, so a
-            # column dialled twice has one record of the round
-            # trip rather than only the last step.
-            tf = np.arange(len(out))
-            tf[live_pos[zi]] = live_pos[order]
-            prev = record.get(child)
-            record[child] = (tf if prev is None
-                             else np.asarray(prev)[tf])
+            record[child] = taken
         before = float(cg[live].corr(
             pd.to_numeric(out[parent], errors="coerce")[live],
             method="spearman")) if parent in out.columns else float("nan")
@@ -360,7 +340,23 @@ def repair(src, gen, pairs, seed=0, floor=COUPLING_FLOOR,
                                           errors="coerce")[live],
                             method="spearman")) \
             if parent in out.columns else float("nan")
-        notes.append((child, parent, "repaired", m3, before, after))
+        # AN ASK THAT WAS NOT REACHABLE IS A DIFFERENT FACT FROM
+        # ONE THAT WAS MISSED, and the solve already knows which.
+        # Where a child's partners are correlated, two opposed
+        # targets can need more than one unit of variance and no
+        # arrangement delivers them - every achieved correlation
+        # then comes back scaled by the same factor, which reads
+        # as a uniform shortfall rather than as an impossible
+        # ask. `hold_others` above records the same geometry for
+        # one named pattern; this is its general form.
+        stat = "repaired"
+        if reach.get("reachable") is False:
+            stat = ("repaired (the targets needed %.2f units of "
+                    "variance, so every one is scaled by %.3f - "
+                    "they are not jointly reachable)"
+                    % (reach.get("variance_asked", float("nan")),
+                       reach.get("scaled_by", float("nan"))))
+        notes.append((child, parent, stat, m3, before, after))
     return out, notes
 
 
