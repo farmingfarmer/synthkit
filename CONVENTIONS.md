@@ -3,6 +3,53 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE COPY LOSES 2.5x MORE OF THE SAME RELATIONSHIP THAN ITS
+  SOURCE DOES, AND THAT IS THE FIRST READING THAT LOCALISES THE
+  FAMILY'S GAP (2026-12-08, gf_s11).** Four of the five
+  researcher-facing close misses are `procedure_count` /
+  `procedure_quantity`, and the record names the mechanism - the
+  quantity is COPIED from the count by an `==` constraint and is
+  present on about a fifth of rows - without ever separating the
+  copy from the column it is copied from. Read off the run's own
+  per-pair record:
+      parent              quantity kept   count kept
+      span_days           +0.459 -> +0.128   28%   +0.271 -> +0.191   71%
+      active_drug_count   +0.497 -> +0.038    8%   not graded
+      conditions__n       +0.342 -> +0.002    1%   not graded
+  **On the one parent where BOTH are graded the dense source
+  retains 71% and the sparse copy 28%** - the same relationship,
+  the same parent, the same run. So the loss is in the COPY and
+  its presence mask rather than in the column the copy comes
+  from.
+- **SAID WITH ITS NARROWNESS: that is ONE pair.** The other two
+  parents have no graded count counterpart, so they cannot be
+  compared and the 8% and 1% are not evidence about the copy as
+  against its source - only that the copy keeps almost nothing.
+  A single comparison is a direction, not a magnitude, which is
+  this file's oldest rule.
+- **AND ALL THREE BUILT TIERS ARE NOW EXHAUSTED ON THIS COLUMN,
+  each refuted by measurement rather than by argument.**
+  `--copy-presence-model` was run as a paired real arm and cost a
+  direction pair while making the column's own marginal WORSE
+  (0.03981 against 0.04234). `--copy-coverage-guard` is a
+  measured TRADE: it restores the marginal and takes the declared
+  identity from 0.994 to 0.248 by refusing the copy.
+  `--presence-rerank` CANNOT REACH IT - `peek rerank` on
+  gf_s11's own blueprint reports "the pass would re-rank 0
+  column(s) ... on this blueprint the flag cannot change a single
+  value, so a paired arm would measure only the seed", which is
+  the recorded answer re-measured on the current blueprint rather
+  than carried forward. That read cost one command and saved a
+  forty-minute arm, which is the `peek rerank` precedent for the
+  third time.
+- **SO WHAT REMAINS IS A NEW MECHANISM, AND IT IS NAMED RATHER
+  THAN HALF-BUILT.** The copy hands the sparse column the dense
+  one's values; what is not reproduced is WHICH ROWS are present,
+  and the three tiers above each attack that from a different
+  side without landing it. A design with a reason is not a
+  measurement, so the honest statement is that the
+  researcher-facing close gap is localised to the copy's presence
+  and that nothing shipped reaches it.
 - **THE GRID FIX'S PAIRED REAL ARM: THE TARGET PAIR COMES BACK
   FROM ABSENT, AND THE CLOSE BAR DOES NOT MOVE (2026-12-08,
   gf_s11 against cg_s11).** Same source, same seed 11, same
