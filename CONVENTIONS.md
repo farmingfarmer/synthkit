@@ -3,9 +3,52 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
-- **THE SECOND DEGREE OF FREEDOM IS ALREADY IN THE REVALUE, AND
-  IT IS SPENT INHERITING THE COPY'S ORDER FOR NO STATED REASON
-  (2026-12-08).** The presence-subset route is a dead end and the
+- **CORRECTION, SAME NIGHT: "FOR NO STATED REASON" IS WRONG - THE
+  REASON IS IN THE COMMENT ABOVE THE LINE, AND THE ORDER IS
+  LOAD-BEARING (2026-12-08).** I wrote that the revalue spends
+  the arrangement inheriting the copy's order for no stated
+  reason. The code says otherwise, three lines up: "placing it at
+  the ranks the copy produced keeps the order - and with it the
+  rank relationship to the column it was copied from". And the
+  run bears it out: `deterministic_compared 4, kept 4, loosened
+  0` on gf_s11 WITH the revalue on, so the near-deterministic
+  identities survive precisely because the monotone rank map
+  preserves them. Reading a deliberate choice as an oversight is
+  the fault this file records for a ridge added by analogy and
+  for a `_STATE_HINT` exclusion called dead code - and here I did
+  it to a comment that answers the question directly.
+- **WHAT THE TRADE ACTUALLY IS, measured from the artifacts
+  rather than argued.** The copy's arrangement can serve its
+  relationship to the column it was copied from, or its own
+  published correlations, and not both:
+      kept by the inherited order
+        4 of 4 near-deterministic identities
+        a rank relationship to `procedure_count` that is
+        NOT a published correlation and NOT a graded pair -
+        `PAIRS 0` between the two columns in the gate's own
+        per-pair record
+      forgone
+        5 published correlations on the copy, including
+        span_days +0.4588, active_drug_count +0.4967 and
+        conditions__n +0.3423 - two of them the biggest
+        researcher-facing misses on the file
+  **So the thing the order protects is graded as an IDENTITY and
+  not as a PAIR, and the five it forgoes are graded as pairs.**
+  That is the sharpest statement this chapter has produced and it
+  cuts both ways: a rearrangement would land pairs and risk the
+  identity line, which is a different criterion rather than a
+  free gain.
+- **AND THE QUESTION THAT DECIDES IT IS NOT YET ANSWERED, SO
+  NOTHING IS BUILT.** Whether the quantity-count identity is one
+  of the four kept, and whether a rearrangement among the
+  surviving rows would loosen it, is a measurement on the written
+  file - the identity is a tightness reading over ALL parents,
+  and a monotone map keeps it while an arbitrary permutation need
+  not. Building on the unverified half would be the
+  prototype-is-not-a-measurement fault, so this stops at the
+  trade being named with both sides read off the run.
+- **SUPERSEDED FRAMING, kept because the measurements under it
+  stand:** The presence-subset route is a dead end and the
   measurement says why: choosing WHICH ROWS a copied column is
   present on lands the pair - +0.400 to +0.439 against targets
   +0.413 to +0.434 on three seeds, even with the dense column
