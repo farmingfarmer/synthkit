@@ -3,6 +3,70 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE COPY'S PRESENCE IS A SOLVABLE DEGREE OF FREEDOM, AND THE
+  PROTOTYPE LANDS IT ON THREE SEEDS - BUT IT IS A PROTOTYPE OF A
+  MECHANISM AND NOT A MEASUREMENT OF THE ENGINE (2026-12-08).**
+  The copied family's loss is located at the copy's presence and
+  no shipped tier reaches it, so the question is whether the
+  degree of freedom is real. Built at the extract's OWN
+  coordinates - a dense count correlating about +0.33 with its
+  parent over all rows and a sparse copy present on 19% whose
+  correlation on ITS rows is about +0.43, so the source's present
+  rows are ENRICHED - with the drawn values held fixed so only
+  the mask can move the reading:
+      seed        source   flat   src-rule   solved   asked
+      11          +0.434  +0.350    +0.292   +0.436  +0.434
+      37          +0.427  +0.328    +0.292   +0.422  +0.427
+      20260731    +0.413  +0.306    +0.292   +0.433  +0.413
+  **A flat mask loses 0.08 to 0.11 of the enrichment on every
+  seed, and choosing the subset to land the published rho lands
+  within 0.002 to 0.020 of the ask on every seed.** The range
+  does not cross zero on either comparison, which is this file's
+  standard for reading a direction at all.
+- **AND THE SOURCE'S OWN PRESENCE RULE IS WORSE THAN FLAT ON ALL
+  THREE, which independently reproduces a recorded real-arm
+  refutation.** `--copy-presence-model` selects the subset to
+  match the presence rule measured on the source, and the real
+  extract measured it costing a direction pair and worsening the
+  copied column's own marginal. Here the same idea reads +0.292
+  against a flat +0.306 to +0.350 - it makes the pair WORSE - so
+  a fixture and a real arm now agree about that tier from two
+  directions.
+- **THE IDENTITY IS NEVER AT RISK, WHICH IS WHAT SEPARATES THIS
+  FROM THE COVERAGE GUARD.** The copy carries its source's value
+  on whatever rows are chosen, so `==` holds BY CONSTRUCTION on
+  every arm - where `--copy-coverage-guard` buys the marginal by
+  REFUSING the copy and takes the declared identity from 0.994 to
+  0.248. The free variable is which rows, not which values.
+- **AND THE SOLVE IS NOT CIRCULAR, WHICH THE FIRST VERSION WAS.**
+  It ranked rows by the residual from the TRUE generating
+  function - the quantity that defined presence - so it was
+  selecting on its own answer and landed +0.927 against a +0.927
+  source. The engine has no such thing; what it has is the
+  published curve for the dense column, so the residual is
+  estimated from a binned conditional mean of the DRAWN values,
+  computable at generation time from an artifact that already
+  exists. The first version was also built at +0.93 against the
+  extract's +0.46, which is the
+  build-it-at-the-strength-that-makes-the-mechanism-easy error
+  this file records costing a shipped overshoot - both corrected
+  before the numbers above were read.
+- **AND IT OVERSHOT ON ONE SEED, SAID RATHER THAN ROUNDED.**
+  Seed 20260731 lands +0.433 against an asked +0.413. Twenty
+  thousandths is small and an overshoot is the half this project
+  calls worse than a fade, so a real tier would need a cap at the
+  published value rather than a nearest-match search.
+- **WHAT THIS IS NOT: a measurement of the engine.** It isolates
+  the mask and holds the drawn values fixed, so nothing here says
+  what a wired tier would do end to end - which is exactly the
+  distinction that cost a reverted visit-rhythm build, where a
+  prototype landed five of six targets and the real pass had a
+  window, full occupancy and a linear probe that the simulation
+  did not. The tier would ship OFF behind a flag with a paired
+  real arm deciding it, and the prediction is already narrower
+  than it was: the flat-mask loss is 0.08 to 0.11 on a fixture
+  and the extract's gap on that pair is 0.33, so this mechanism
+  cannot be the whole of it.
 - **A COPIED CYCLIC COLUMN IS RE-RANKED BY NEITHER PASS, AND BOTH
   PASSES ARE LOCALLY CORRECT (2026-12-08, gf_s11).** The copied
   family's close gap is localised to the copy rather than its
