@@ -636,6 +636,17 @@ on this page.
   genuine
   NO-OPs on real data — `span_days.persistence` and
   `span_days<-procedure_count.strength`.
+  **RESOLVED 2026-12-08 by a re-run at TWELVE noise seeds.** Two
+  of those three leaks were the instrument's own floor taken from
+  three draws: `patients.count` moves `procedure_count.spread` by
+  +0.71 against a 12-seed floor of **+0.75**, and
+  `patients.visits_scale` by +0.51 against the same floor — both
+  INSIDE it and reported as noise. The floor for that property
+  read +0.17 in the 3-seed era, a 4.4× understatement. The dial
+  table goes from **4 of 9 clean to 6 of 9**. ONE leak survives a
+  four-times-better floor and is therefore the real one:
+  `systolic_blood_pressure.coverage` moves its OWN column's
+  persistence by +0.12.
 - Per-pattern dials over every pattern KIND the inventory
   names, shipped 2026-11-03: relationship, effect curve,
   identity, set token and interaction surface all reachable

@@ -1167,6 +1167,30 @@ def main(argv=None, args=None):
             "unchanged")
     say("generating")
     rep = {}
+    # AND THE DIALS ARE RE-READ HERE, BECAUSE THE FIRST SNAPSHOT
+    # WAS TAKEN BEFORE THE FLAGS WERE APPLIED.
+    #
+    # `prov["dials"]` is built from the module constants at the
+    # point provenance is WRITTEN, which is above the early
+    # `--no-generate` return - and every CLI flag that sets a
+    # generate dial runs BELOW it. So a run made with
+    # `--copy-presence-model` recorded that dial at its DEFAULT,
+    # and two runs differing in any such flag produced provenance
+    # files that agree. That is exactly the fault the dials block
+    # was added to close, which this project recorded as "a run
+    # made with `--no-identities` and a run without it produced
+    # provenance files that agree to the byte", and the same
+    # ordering fault `smoke_dial_order` already guards one stage
+    # earlier.
+    #
+    # Found on the real extract: a `--copy-presence-model` arm and
+    # its control had IDENTICAL recorded dials while the run's own
+    # generation report showed the tier firing on one of them, so
+    # the pairing had to be established from the report instead of
+    # from the record that exists to establish it.
+    prov["dials"] = _engine_dials()
+    (out / "provenance.json").write_text(
+        json.dumps(prov, indent=1), encoding="utf-8")
     # THE RECORD IS THE CALL. `_gen_args` was built before
     # provenance was written and is splatted in here, so a keyword
     # the engine receives cannot be one the run failed to record.

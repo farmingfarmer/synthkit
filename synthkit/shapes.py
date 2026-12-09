@@ -111,6 +111,43 @@ def _grid_for(s: pd.Series, n_grid: int = N_GRID):
             return tv, "numeric"
         qs = np.linspace(0.02, 0.98, n_grid)
         g = np.unique(np.quantile(v, qs))
+        if len(g) < 2:
+            # AND AN EXTREME POINT MASS COLLAPSES THE GRID THE
+            # SAME WAY A BINARY COLUMN DOES, WHICH THE TWO-VALUE
+            # FALLBACK ABOVE DOES NOT CATCH.
+            #
+            # The grid runs to the 98th percentile, so a column
+            # that is more than 98% one value has EVERY quantile
+            # at that value whatever else it holds - and a column
+            # with 41 distinct values is not binary, so
+            # `two_valued` declines and the collapse stands.
+            #
+            # MEASURED ON THE REAL EXTRACT, which is where this
+            # was found: `span_days` is 98.38% ZERO across 41
+            # distinct values, the grid came back with ONE point,
+            # `effect_curve` returned None, and `discover` skipped
+            # the curve with a bare `continue`. The blueprint then
+            # named `span_days` as the TOP parent of
+            # `procedure_quantity` at importance 0.491 - 17x the
+            # next - with no evidence published for it, so
+            # generation had nothing to apply and the gate read
+            # source +0.459 against a generated -0.003. The same
+            # missing curve hits `procedure_count <- span_days`.
+            #
+            # THE OBSERVED VALUES ARE THE FALLBACK, not an even
+            # split of min to max: a model query at a value the
+            # column never takes is extrapolation, and the whole
+            # reason this uses quantiles is to stay where the data
+            # is. Thinned to `n_grid` by even spacing over the
+            # DISTINCT values, so a heavy tail cannot spend the
+            # grid on itself.
+            u = np.unique(v)
+            if len(u) >= 2:
+                if len(u) > n_grid:
+                    idx = np.unique(np.linspace(
+                        0, len(u) - 1, n_grid).astype(int))
+                    u = u[idx]
+                return [float(x) for x in u], "numeric"
         return [float(x) for x in g], "numeric"
     counts = s.dropna().astype(str).value_counts()
     return [str(x) for x in counts.index[:12]], "categorical"

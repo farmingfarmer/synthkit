@@ -324,10 +324,108 @@ def main():
           and _rng_resp > 1.0)
 
     print()
+    _collapsed_grid_checks()
+
+    print()
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)
     print("All {} checks passed.".format(PASS))
+
+
+def _collapsed_grid_checks():
+    """An EXTREME POINT MASS collapses the grid the same way a
+    binary column does, and the two-value fallback above does not
+    catch it.
+
+    FOUND ON THE REAL EXTRACT, not by any check. `span_days` is
+    98.38% ZERO across 41 distinct values, so every quantile from
+    the 2nd to the 98th percentile is zero and `np.unique`
+    collapsed the grid to ONE point. `effect_curve` returned None,
+    `discover` skipped the curve with a bare `continue`, and the
+    blueprint named `span_days` as the TOP parent of
+    `procedure_quantity` at importance 0.491 - SEVENTEEN TIMES the
+    next - with no evidence published for it. Generation had
+    nothing to apply and the gate read source +0.459 against a
+    generated -0.003: the worst researcher-facing close miss on
+    the run. The same missing curve hits
+    `procedure_count <- span_days`.
+
+    A column with 41 distinct values is not binary, so
+    `two_valued` correctly declines and the collapse stands.
+    """
+    from synthkit.shapes import _grid_for, N_GRID    # noqa: E402
+
+    rng = np.random.default_rng(0)
+    n = 24000
+    v = np.zeros(n)
+    k = int(n * 0.0162)
+    v[:k] = rng.integers(1, 42, k).astype(float)
+    rng.shuffle(v)
+    s = pd.Series(v)
+    check("the fixture has the extract's own shape - over 98%% one "
+          "value AND many distinct values, so `two_valued` cannot "
+          "catch it (zero share %.4f, distinct %d)"
+          % ((s == 0).mean(), s.nunique()),
+          (s == 0).mean() > 0.98 and s.nunique() > 10)
+    g, _k = _grid_for(s, N_GRID)
+    check("and it gets a USABLE grid rather than the single point "
+          "the quantile sweep produces (%d points)" % len(g),
+          len(g) >= 2)
+    check("the grid holds only values the column actually TAKES, "
+          "because a model query at a value the data never reaches "
+          "is extrapolation and quantiles exist to avoid it",
+          all(float(x) in set(v.tolist()) for x in g))
+    check("and it is thinned to the grid size rather than spending "
+          "a point per distinct value", len(g) <= N_GRID)
+
+    # INERT WHERE THE GRID ALREADY WORKED, which is what makes a
+    # change inside every effect curve in the project safe.
+    for tag, col, want in (
+            ("a normal column", rng.normal(0, 1, 9000), N_GRID),
+            ("a skewed column", rng.gamma(2, 2, 9000), N_GRID),
+            ("a binary column",
+             (rng.random(9000) < 0.3).astype(float), 2)):
+        gg, _ = _grid_for(pd.Series(col), N_GRID)
+        check("%s is untouched (%d points)" % (tag, len(gg)),
+              len(gg) == want)
+    gc, _ = _grid_for(pd.Series(np.ones(5000)), N_GRID)
+    check("and a genuinely CONSTANT column still returns one "
+          "point, so `effect_curve` still refuses it - there is no "
+          "curve to publish over a column that does not vary",
+          len(gc) == 1)
+
+    # AND THE CURVE REACHES THE CATALOGUE, because a grid nobody
+    # publishes a curve from fixes nothing.
+    n_pat, n_vis = 400, 12
+    m = n_pat * n_vis
+    sp = np.zeros(m)
+    kk = int(m * 0.0158)
+    sp[:kk] = rng.integers(1, 42, kk).astype(float)
+    rng.shuffle(sp)
+    oth = rng.normal(0, 1, m)
+    df = pd.DataFrame({
+        "person_id": np.repeat(np.arange(n_pat), n_vis),
+        "span_days": sp,
+        "other": oth,
+        "qty": 2.5 * sp + 0.2 * oth + 0.6 * rng.normal(0, 1, m)})
+    cat = discover(df, group_by="person_id", targets=["qty"])
+    cl = [c for c in cat["claims"] if c.get("child") == "qty"]
+    check("the fixture produces a claim at all", bool(cl))
+    if cl:
+        P = cl[0]["predictors"]
+        top = P[0]
+        check("span_days is the DOMINANT predictor (%s at %.2f) - "
+              "without that this arm is not exercising the fault"
+              % (top["column"], top.get("importance", 0.0)),
+              top["column"] == "span_days")
+        check("and the dominant parent carries a PUBLISHED CURVE "
+              "rather than being named with no evidence, which is "
+              "what left the extract's worst researcher-facing "
+              "pair with nothing to apply",
+              "effect" in top)
+
+
 
 
 if __name__ == "__main__":

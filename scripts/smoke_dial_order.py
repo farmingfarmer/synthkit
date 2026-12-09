@@ -122,6 +122,86 @@ def main():
           "EXTRA_KNOTS" in caught)
 
     print()
+    # ---- AND THE RECORD HAS TO DISTINGUISH THE RUNS
+    # The audit above is STATIC: it asserts a dial is assigned
+    # before the stage it configures, which is what makes it take
+    # EFFECT. There is a second stage it has to precede and this
+    # suite did not check it - the PROVENANCE WRITE.
+    #
+    # `prov["dials"]` was built where provenance is written, which
+    # is above the early `--no-generate` return, and every CLI
+    # flag that sets a generate dial runs BELOW it. So a run made
+    # with `--copy-presence-model` recorded that dial at its
+    # DEFAULT and two runs one flag apart produced provenance
+    # files that agreed - the exact fault the dials block was
+    # added to close ("a run made with `--no-identities` and a run
+    # without it produced provenance files that agree to the
+    # byte").
+    #
+    # FOUND ON THE REAL EXTRACT, not by this audit: a
+    # `--copy-presence-model` arm and its control had IDENTICAL
+    # recorded dials while the run's own generation report showed
+    # the tier firing on one of them, so the pairing had to be
+    # established from the report rather than from the record that
+    # exists to establish it.
+    #
+    # ASSERTED AS AN OUTCOME through the real CLI, because a
+    # static check cannot see WHEN a snapshot was taken.
+    print()
+    import json as _json
+    import subprocess as _sp
+    import tempfile as _tf
+
+    import numpy as _np
+    import pandas as _pd
+
+    _r = _np.random.default_rng(4)
+    _np_, _nv = 60, 6
+    _n = _np_ * _nv
+    _d = _r.normal(0, 1, _n)
+    _df = _pd.DataFrame({
+        "person_id": _np.repeat(_np.arange(_np_), _nv),
+        "cnt": _r.integers(0, 9, _n),
+        "val": _d * 1.4 + _r.normal(0, 0.5, _n),
+        "oth": _d * 0.8 + _r.normal(0, 0.6, _n)})
+    _got = {}
+    with _tf.TemporaryDirectory() as _td:
+        _tdp = Path(_td)
+        _src = _tdp / "src.csv"
+        _df.to_csv(_src, index=False)
+        for _tag, _extra in (("off", []),
+                             ("on", ["--copy-presence-model"])):
+            _o = _tdp / ("r_" + _tag)
+            _rr = _sp.run(
+                [sys.executable, str(ROOT / "scripts"
+                                     / "run_discovery.py"),
+                 "--src", str(_src), "--out", str(_o),
+                 "--group-by", "person_id", "--seed", "5",
+                 "--generate"] + _extra,
+                capture_output=True, text=True, cwd=str(ROOT),
+                timeout=1800)
+            _pf = _o / "provenance.json"
+            _got[_tag] = (
+                (_json.loads(_pf.read_text()).get("dials") or {})
+                .get("generate") or {}) if _pf.exists() else None
+    check("both arms produced a provenance record with generate "
+          "dials in it - without that this arm cannot fail",
+          bool(_got.get("off")) and bool(_got.get("on")))
+    if _got.get("off") and _got.get("on"):
+        _a, _b = _got["off"], _got["on"]
+        _diff = [k for k in sorted(set(_a) | set(_b))
+                 if _a.get(k) != _b.get(k)]
+        check("a CLI-set generate dial is recorded as the sampler "
+              "actually held it, so two runs one flag apart do "
+              "NOT agree: COPY_PRESENCE_MODEL off=%r on=%r"
+              % (_a.get("COPY_PRESENCE_MODEL"),
+                 _b.get("COPY_PRESENCE_MODEL")),
+              "COPY_PRESENCE_MODEL" in _diff)
+        check("and ONLY that dial differs (%s), so the two runs "
+              "are a paired arm rather than two readings"
+              % (_diff,), _diff == ["COPY_PRESENCE_MODEL"])
+
+    print()
     if FAIL:
         print("{} FAILED".format(FAIL))
         sys.exit(1)

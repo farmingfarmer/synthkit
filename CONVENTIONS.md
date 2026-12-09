@@ -3,6 +3,305 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE CARRIED-AND-FADING PAIR IS NOT A CONTRADICTION, AND THE
+  CONTROL ARM FOUND A BLIND SPOT INSTEAD (2026-12-08, cg_s11).**
+  The fifth researcher-facing close miss is
+  `body_mass_index_measured <- race`, where the curve trace says
+  CARRIED and the gate's `correlation_ratio` says it fades - and
+  two measurements of one pair disagreeing is this file's alarm.
+  Re-verified on the run's own trace rather than argued, with a
+  fresh marker so the read is known live:
+      bmi <- race            CARRIED   first 0.3542  last 0.1420
+      bmi <- year_of_birth   CARRIED   first 0.5303  last 0.1263
+  **BOTH VERDICTS ARE CARRIED WHILE LOSING 60% AND 76% OF THEIR
+  STRENGTH.** So the two readings are both correct and they are
+  not in conflict: the trace grades DIRECTION ABOVE A FLOOR at
+  the end, the gate grades MAGNITUDE against the source. The
+  mistake was mine - I read CARRIED as a strong statement, and
+  the verdict is binary against a floor while the `first` and
+  `last` beside it carry the actual story. There is no verdict
+  for "followed, but weakly", which is exactly what the gate's
+  fade names.
+- **AND THREE MECHANISMS DIED FIRST, EACH CHEAPLY, BECAUSE IN
+  EVERY ONE THE TWO MEASURES AGREE.** Built on planted data so
+  nothing about the engine could confuse the reading, with the
+  gate's OWN `_eta` called rather than `longshape`'s second copy:
+      arm                            eta        trace rho
+      compress the level separation  0.70->0.05  0.67->0.05
+      partial curve, path CARRIED    0.715->0.749   +0.736
+      partial curve, path LOST       0.715->0.224   +0.201
+  Compression moves both together, so a faded pair reads faded on
+  BOTH. A published curve flatter than the marginal LANDS the
+  marginal rather than fading it, because the output's co-parent
+  carries the category dependence - partial span 0.635 against a
+  marginal 2.861 and eta still landing. And breaking that path
+  fades eta hard and takes the trace down with it. Three
+  hypotheses, three refutations, and the resolution came from
+  re-reading the artifact rather than from a fourth fixture.
+- **AND THE CONTROL ARM FOUND WHAT THE HYPOTHESES DID NOT: THE
+  GATE CANNOT SEE A REVERSED CATEGORICAL PAIR AT ALL.** Permuting
+  every level of the parent leaves the correlation ratio
+  **UNCHANGED at 0.7245 against a source 0.7030** while the trace
+  reads **-0.7366**. `_eta`'s own docstring says why - "unsigned
+  - a category has no direction to invert" - and the criterion
+  that grades these pairs is `generated >= 0.6 * source`, a
+  MAGNITUDE retention test. So an output that assigns the highest
+  child values to the level the source puts lowest passes that
+  criterion by construction.
+- **WHAT IS NOT CLAIMED: that this bites on the extract.** The
+  numeric `inverted` stop is unaffected - `strong` is built from
+  `numeric_rows` only, so the unsigned measures never enter
+  `sign_kept`, which is deliberate and already on this file
+  ("counted SEPARATELY so the numeric numbers keep their old
+  meaning"). What is established is that the categorical
+  criterion has no signed term, and whether any real mixed pair
+  is reversed in LEVEL ORDER while retaining its eta is a
+  measurement on two frames rather than an argument.
+- **THE WORST RESEARCHER-FACING CLOSE MISS IS A COLLAPSED
+  QUANTILE GRID, AND THE CHAIN IS MEASURED END TO END
+  (2026-12-08, cg_s11).** Having named all five misses, the next
+  question is what the engine did with them - and the run's own
+  artifacts answer it without another generate. Every link read
+  back from the machine:
+      span_days, in the SOURCE      98.38% zero, 41 distinct
+      _grid_for on that column      ONE point
+      effect_curve                  None (len(grid) < 2)
+      discover                      skips with a bare `continue`
+      blueprint parents             span_days, conditions__n,
+                                    active_drug_count
+      blueprint CURVES              conditions__n,
+                                    active_drug_count
+      span_days importance          0.491, RANK ONE
+      the next parent               0.028 - seventeen times less
+      the gate                      src +0.459, gen -0.003
+  **The top parent by a factor of seventeen is the one with no
+  published curve**, so generation had nothing to apply and the
+  pair arrived at essentially zero. The same missing curve hits
+  `procedure_count <- span_days`, which is a parent of both
+  columns in the copied family.
+- **IT IS THE RECORDED BINARY-GRID FAULT IN A SHAPE THAT FIX DOES
+  NOT REACH.** The grid sweeps the 2nd to the 98th percentile, so
+  a column that is more than 98% one value has EVERY quantile at
+  that value - and `two_valued` correctly declines, because a
+  column with 41 distinct values is not binary. The fix is the
+  same reasoning generalised: where the quantile grid collapses
+  below two points and the column HAS two or more distinct
+  values, fall back to the observed values, thinned to the grid
+  size by even spacing.
+- **THE OBSERVED VALUES, NOT AN EVEN SPLIT OF MIN TO MAX.** A
+  model query at a value the column never takes is extrapolation,
+  and avoiding exactly that is why this grid uses quantiles in
+  the first place. On the extract's own shape it returns an
+  11-point grid of real values where it returned one.
+- **AND IT IS INERT EVERYWHERE ELSE, asserted rather than
+  argued.** A normal column, a skewed one and a binary one all
+  come back with the point counts they had (11, 11, 2), and a
+  genuinely CONSTANT column still returns ONE point so
+  `effect_curve` still refuses it - there is no curve to publish
+  over a column that does not vary. The mutation that removes the
+  fallback turns two checks red, including the end-to-end one:
+  the dominant parent published at importance 1.95 with no
+  `effect` key at all.
+- **AND I NEARLY FILED A FALSE FINDING ON THE WAY, CAUGHT BY AN
+  INTERNAL CONTRADICTION.** Reading the blueprint I asked for
+  `relationship["effect"]` and got `[]` for every relationship -
+  which reads as "this blueprint publishes no curves at all". The
+  curve lives at `relationship["evidence"]["effect"]`. What
+  stopped it was the trace reporting **278 published curves** in
+  the same run: both cannot be true, and the contradiction is
+  this file's own alarm. Read the keys; that is the fourteenth
+  instance of this fault class here.
+- **AND THE FIFTH MISS IS NOT THIS MECHANISM.**
+  `body_mass_index_measured <- race` traces as **CARRIED** while
+  the gate's `correlation_ratio` reads +0.291 against +0.068 - so
+  the curve is applied and the categorical association still
+  fades. Two measures of one thing disagreeing, and the trace's
+  probe is a rank correlation of the curve's own delta, which is
+  not the quantity a correlation ratio measures. Named as a
+  separate open question rather than folded into the grid finding.
+
+- **GOAL 4's ONE UNRESOLVED ITEM IS ANSWERED ON THE REAL
+  BLUEPRINT, AND IT WAS THE SEED (2026-12-08, run_vr_off at
+  TWELVE noise seeds).** The record left it in as many words:
+  `procedure_count.spread` moved +0.74 and +0.51 under the two
+  sample-changing dials against a column dismissed earlier at a
+  floor of +0.17, and "either the floor differs at three seeds,
+  or the blueprint differs, or it was never noise - unresolved,
+  and named as unresolved rather than taken either way." The
+  FIRST of the three is correct. Re-run at twelve seeds, every
+  figure read back spelled by the machine:
+      dial                     property                move  floor
+      patients.count           procedure_count.spread  +0.71  +0.75
+      patients.visits_scale    procedure_count.spread  +0.51  +0.75
+      patients.visits_scale    span_days.spread        +0.18  +0.39
+  **All three are INSIDE the floor and reported as noise**, and
+  the dial table goes from **4 of 9** clean at three seeds to
+  **6 of 9** at twelve. The floor for that property reads +0.75
+  where the 3-seed era recorded +0.17 - a **4.4x**
+  understatement, which is exactly the ratio this file predicted
+  would sit inside the measured range.
+- **SO THE PREDICTION HELD AND THE ITEM CLOSES AS A NEGATIVE.**
+  The recorded sentence was that "the recorded reading cannot
+  settle it in either direction and the resolution is a re-run at
+  more seeds rather than an argument". The re-run settles it:
+  there was never a leak there. Two dials that had been carried
+  as findings for a month were the instrument's own floor being
+  taken from three draws.
+- **AND IT IS ABSORBED BY 0.04, WHICH IS SAID RATHER THAN
+  SMOOTHED OVER.** +0.71 against a floor of +0.75 is inside it
+  and not comfortably so, so a thirteenth seed could move that
+  one row either way. What is settled is the DIRECTION of the
+  question - the floor was understated and the move is of that
+  size - rather than a precise margin.
+- **ONE LEAK SURVIVES A FOUR-TIMES-BETTER FLOOR, AND THAT MAKES
+  IT THE REAL ONE: `systolic_blood_pressure.coverage` moves its
+  OWN column's persistence by +0.12.** The 3-seed run reported
+  the same leak at the same size, so it is the finding that
+  stands rather than the two that dissolved - and it is the
+  shape the record already carries from an older run, a presence
+  dial moving its own column's persistence. The remaining two
+  non-clean rows are genuine NO-OPs on real data
+  (`span_days.persistence` and `span_days<-procedure_count.
+  strength`), and the NO-OP detector FIRED on its own control.
+
+- **ALL FIVE RESEARCHER-FACING CLOSE MISSES ARE NAMED AT LAST,
+  AND THE DETAIL WAS IN THE ARTIFACT THE WHOLE TIME (2026-12-08,
+  cg_s11).** The record left this as the gap in its own best-aimed
+  statement: "Only the ten worst are listed per run and three of
+  the five fall inside it, so two are unnamed", with the route
+  given as the deck's gate-issues table. **That was wrong about
+  the artifact.** `fidelity.json`'s `relationships` carries
+  `worst` - a top-ten convenience - AND `pairs`, the FULL
+  uncapped list, which on this run holds **252** entries. Naming
+  the other two was a one-line read, not a build. Every figure
+  read back spelled by the machine:
+      pair                                   source  generated
+      body_mass_index_measured <- race       +0.291    +0.068
+      procedure_count <- MAP_invasive        -0.306    +0.034
+      procedure_count <- condition_count     +0.267    +0.057
+      procedure_quantity <- span_days        +0.459    -0.003
+      procedure_quantity <- active_drug_cnt  +0.497    +0.035
+  **FIVE exactly**, cross-checked against the run's own
+  arithmetic - `pairs_own` 29 minus `pairs_own_close` 24 is five -
+  so the scaffolding predicate used to select them agrees with
+  the engine's on this run. Two independent routes to one count.
+- **FOUR OF THE FIVE ARE THE COPIED PAIR, NOT THREE, AND THE
+  FIFTH IS A DIFFERENT MEASURE ENTIRELY.** The record's sentence
+  "every one involves `procedure_quantity` or `procedure_count`"
+  was true of the THREE that happened to fall in the top ten and
+  is false of the five: `body_mass_index_measured <- race` is
+  measured by **`correlation_ratio`, kind `mixed`** - a
+  CATEGORICAL parent, not a Spearman pair at all. So the honest
+  decomposition is four numeric misses on one column family plus
+  one mixed-measure miss, and quoting the family as the whole
+  group would send the next person at the wrong fifth.
+- **AND ALL FIVE ARE FADES - not one overshoots.** Every
+  generated value sits nearer zero than its source, three of
+  them by more than 0.4. That is consistent with the recorded
+  22:1 fade-to-overshoot split on this seed and it is the better
+  half of the two: structure being lost rather than invented.
+- **THE TWO THAT WERE UNNAMED ARE `bmi <- race` AND
+  `procedure_count <- condition_count`**, and the second has a
+  history on this file - it is recorded as a seed-37 INVERSION,
+  and on seed 11 it is a fade from +0.267 to +0.057. The same
+  pair failing two different ways on two seeds is worth knowing
+  before anybody treats either reading as the mechanism.
+
+- **A RUN'S OWN RECORD COULD NOT TELL THE TWO ARMS APART, AND
+  THAT IS THE FAULT THE DIALS BLOCK EXISTS TO CLOSE (2026-12-08).**
+  Establishing that the `--copy-presence-model` pair really was
+  one flag apart, the provenance files came back IDENTICAL in
+  every recorded field - `settings` empty of differences and the
+  generate `dials` empty of differences - while the run's own
+  generation report showed the tier firing on one arm and not the
+  other. So the pairing had to be established from the REPORT
+  rather than from the record that exists to establish it.
+- **THE CAUSE IS AN ORDERING, AND IT IS THE ONE THIS PROJECT
+  ALREADY HAS AN AUDIT FOR, ONE STAGE LATER.** `prov["dials"]` is
+  built from the module constants where provenance is WRITTEN,
+  which sits ABOVE the early `--no-generate` return - and every
+  CLI flag that sets a generate dial runs BELOW it. Measured
+  locally through the real CLI, two runs one flag apart:
+      before the fix   COPY_PRESENCE_MODEL off=False on=False
+      after            COPY_PRESENCE_MODEL off=False on=True
+  **Eighteen generate dials are recorded and every CLI-set one of
+  them was recorded at its DEFAULT.** That is the sentence this
+  file already carries - "a run made with `--no-identities` and a
+  run made without it produced provenance files that agree to the
+  byte" - still true for the whole flag block, after the fix that
+  was supposed to close it.
+- **AND `smoke_dial_order` COULD NOT SEE IT, because it guards a
+  different stage.** Its rule is that a dial is assigned before
+  the stage it CONFIGURES, which is what makes the dial take
+  effect; this is a dial assigned after the stage that RECORDS
+  it, which is what makes the run describable. Both are ordering
+  faults and only the first was audited. The fix re-reads the
+  dials immediately before `generate` and rewrites the file, so
+  the record is what the sampler was holding when it ran.
+- **ASSERTED AS AN OUTCOME, because a static check cannot see
+  WHEN a snapshot was taken.** The suite now runs the real CLI
+  twice, one flag apart, and requires `COPY_PRESENCE_MODEL` to
+  differ AND to be the only dial that does - so the two runs are
+  a paired arm rather than two readings. Removing the re-read
+  turns two checks red with `off=False on=False` printed, which
+  is exactly what the extract showed.
+- **AND THE FIT-ONLY PATH IS WHY THE FIRST SNAPSHOT STAYS.** The
+  flags are applied after the `--no-generate` return, so a
+  fit-only run never sets them and its original snapshot is
+  already true. Writing provenance later instead would have left
+  a fit-only run with no record at all until generation, which is
+  a worse trade than writing it twice.
+
+- **`--copy-presence-model` IS REFUTED ON THE REAL EXTRACT, AND
+  THE FIXTURE PREDICTED IT EXACTLY (2026-12-08, pm_on against
+  cg_s11).** The queued arm came back. Same source, same seed,
+  the tier the only difference, and the DENOMINATOR UNMOVED at
+  151 pairs - so this is a comparison rather than two readings.
+  Every figure read back SPELLED by the machine:
+      criterion              OFF        ON
+      pairs related          151        151
+      close                  128        128
+      direction kept         137        136
+      INVERTED                 1          1
+      own-column pairs        29         29
+      own-column close        24         24
+      own-column INVERTED      0          0
+      worst marginal      0.23723    0.23723
+      columns off source       6          6
+      procedure_quantity   0.03981    0.04234
+  **One direction pair lost and nothing else moves.** The tier
+  costs a pair and buys nothing measurable, so it stays OFF.
+- **AND THE TIER DEMONSTRABLY FIRED, which is what makes the
+  negative worth anything.** The run's own report carries
+  `copy_presence_model_used` naming `procedure_quantity` copied
+  from `procedure_count` with presence parent `admitted_from` -
+  the exact column the tier was built for - and the OFF arm
+  records None. An arm that cannot reach the thing it tests
+  returns zero and means nothing; this one reached it.
+- **THE PREDICTION HELD TO THE DIRECTION AND THE SIZE.** The
+  fixture reading was "a move of less than 0.02 would be noise
+  and should be read as no effect"; it read 0.013 there and
+  slightly the WRONG way, and the extract reads **+0.0025 the
+  wrong way** on the copied column's own marginal. Both arms sit
+  far under the 0.05 bar either way, because both carry
+  `--revalue-copied` - and the OFF arm's 0.03981 reproduces the
+  recorded 0.0398 for that flag exactly, which is what confirms
+  these are the right two runs.
+- **AND THE WORST MARGINAL IS IDENTICAL BECAUSE IT IS A DIFFERENT
+  COLUMN.** 0.23723 on both arms is `respiratory_rate`, which
+  this tier does not touch - so reading the worst-over-columns
+  figure would have said the tier changed nothing at all, when
+  what it actually did was move the column it fired on by 0.0025
+  and cost a pair elsewhere. Read the column the mechanism acts
+  on, not the maximum over columns.
+- **SO TWO OF THE THREE CANDIDATE TIERS FOR THE COPIED-COLUMN
+  PAIR DRIFT ARE NOW REFUTED ON REAL DATA**, and close did not
+  move by a single pair on either - which means the three
+  researcher-facing misses involving that pair are untouched by
+  both. What remains is the coverage guard, which the record
+  already measures as restoring the marginal by REFUSING the copy
+  and taking the declared identity from 0.994 to 0.248.
+
 - **THE SURFACE DIAL'S BOUNDARY NOTE CANNOT BE REACHED BY MAKING
   THE SURFACE STRONGER, AND NOW THE REASON IS MEASURED RATHER
   THAN NAMED (2026-12-08).** That note fires when the chosen arm
