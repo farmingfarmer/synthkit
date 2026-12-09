@@ -65,6 +65,58 @@ import numpy as np                                    # noqa: E402
 import pandas as pd                                   # noqa: E402
 
 
+# HOW MANY SPLIT SEEDS A FLOOR NEEDS, MEASURED RATHER THAN
+# CHOSEN.
+#
+# The floor is the RANGE of held-out likelihood across split
+# seeds, and a range grows with the number of draws for the same
+# reason a maximum does - so a small count UNDERSTATES it, which
+# is the direction that makes a gain look more decisive than it
+# is. Measured on the known two-lump control cloud, the floor as
+# a range over the first m seeds:
+#
+#     m = 3   0.1739        m = 8   0.4423
+#     m = 4   0.4423        m = 12  0.4423
+#     m = 6   0.4423        m = 24  0.4423
+#
+# It PLATEAUS from four seeds on, so three was simply the unlucky
+# count - and the understatement is x2.54. On that cloud the
+# gain-over-floor ratio reads 4.5x at three seeds and 1.8x at
+# twenty-four.
+#
+# THE VERDICT IS UNAFFECTED AND THE MARGIN IS NOT. A gain that
+# exceeds its floor still exceeds a larger one here, so LUMPY
+# stays LUMPY; what cannot be quoted from three seeds is HOW FAR
+# above the floor a gain sits. The default stays at three because
+# each extra seed is a full held-out mixture fit per component
+# count per cloud - the real run's thirty fits on 55,428 points
+# by 32 dimensions were most of its two hours - so the cost is
+# real and the honest move is to REPORT what the floor rests on
+# rather than to make every run four times longer.
+FLOOR_MIN_SEEDS = 8
+
+
+def floor_caveat(n_seeds):
+    """What a gain-over-floor margin rests on, or None.
+
+    Reported whether or not it binds would be noise; reported
+    only on failure would be indistinguishable from nobody
+    writing it. So: a caveat below the measured threshold, and
+    silence at or above it.
+    """
+    if n_seeds is None or n_seeds < 2:
+        return ("NO FLOOR COULD BE MEASURED - a single split "
+                "gives no split-to-split variation, so a gain "
+                "cannot be told from the draw")
+    if n_seeds < FLOOR_MIN_SEEDS:
+        return ("THE FLOOR RESTS ON %d SPLIT SEED(S) - a range "
+                "over that few understates the real variation "
+                "(x2.54 on the control cloud, where it plateaus "
+                "from four), so the VERDICT is readable and the "
+                "MARGIN above the floor is not" % n_seeds)
+    return None
+
+
 def gmm_heldout(codes, groups, k, seed=0):
     """Mean held-out log-likelihood per point for a k-component
     mixture, split BY GROUP.
@@ -100,7 +152,14 @@ def gmm_heldout(codes, groups, k, seed=0):
         return None
 
 
-def lumpiness(codes, groups, ks=(1, 2, 3, 5), seeds=(0, 1, 2)):
+# ONE PLACE THE SEED COUNT LIVES, so the caveat cannot name a
+# count the run did not use. A default argument and a reported
+# number that are written separately is how the two come to
+# disagree, which this project records repeatedly.
+SEEDS = (0, 1, 2)
+
+
+def lumpiness(codes, groups, ks=(1, 2, 3, 5), seeds=SEEDS):
     """Held-out log-likelihood per component count, averaged over
     splits.
 
@@ -327,6 +386,13 @@ def main():
               % (k, tab[k][0], tab[k][1]))
     print("   verdict %s%s" % (
         verdict, "" if bk is None else "   best k=%d" % bk))
+    # THE CONTROL'S OWN MARGIN IS AS EXPOSED AS THE EXTRACT'S -
+    # measured 4.5x above its floor at three split seeds and
+    # 1.8x at twenty-four - so the caveat belongs on both or a
+    # reader would take the control as the trustworthy half.
+    _ccav = floor_caveat(len(SEEDS))
+    if _ccav:
+        print("      %s" % _ccav)
     if not may_read(verdict):
         print()
         print("STOPPED: the control does not call the known "
@@ -431,6 +497,14 @@ def main():
                      "   <- the engine's own" if k == ek else ""))
         print("   verdict %s%s" % (
             vv, "" if bk is None else "   best k=%d" % bk))
+        if vv.startswith("LUMPY"):
+            # A MARGIN ABOVE THE FLOOR IS ONLY AS GOOD AS THE
+            # FLOOR, and a range over few split seeds understates
+            # it - which is the direction that makes a gain look
+            # more decisive than it is.
+            _cav = floor_caveat(len(SEEDS))
+            if _cav:
+                print("      %s" % _cav)
 
     v2 = verdicts.get("rows", "NOT MEASURABLE")
     _lumpy = [n for n, v in verdicts.items() if v.startswith("LUMPY")]

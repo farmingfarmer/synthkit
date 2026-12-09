@@ -2886,7 +2886,7 @@ def main(argv=None) -> int:
                         "one and names the other unreachable. "
                         "Re-ranking values gives one degree of "
                         "freedom PER COLUMN and lands both "
-                        "(+0.0157 -> +0.7731 on the lost pair, "
+                        "(-0.0245 -> +0.8043 on the lost pair, "
                         "fixture). OFF by default: it moves "
                         "generated values, and no real "
                         "multi-table arm has measured it yet")

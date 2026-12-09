@@ -99,10 +99,10 @@ end-to-end) are where the remaining work lives.**
   child COLUMN can be permuted against it independently and k
   columns give k degrees of freedom. On the diagonal shape the
   assignment REFUSES — two child columns riding different parent
-  columns — targets +0.8229 and +0.8026 read `+0.8302 / +0.0157`
-  under the assignment alone and **`+0.8229 / +0.8102`** with the
+  columns — targets +0.8229 and +0.8026 read `+0.8229 / −0.0245`
+  under the assignment alone and **`+0.8264 / +0.8043`** with the
   values coupled, with the within-child correlation RECOVERED
-  (+0.0190 → +0.2192 against a source +0.2348) because it joins
+  (+0.0190 → +0.2268 against a source +0.2348) because it joins
   the same solve as a held partner. It lands the published rho
   rather than +1.000: sorting straight onto the parent's rank
   reads +1.0000 against a source +0.8229, which manufactures a

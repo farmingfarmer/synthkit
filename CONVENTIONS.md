@@ -3,6 +3,63 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A MEAN CONVERGES; A MAX OR A RANGE DOES NOT - AND THAT IS
+  WHAT SEPARATES THE SOUND NOISE FLOORS HERE FROM THE TWO THAT
+  UNDERSTATED (2026-12-08).** Having found the dial matrix's
+  per-property floor reading up to 6.29x too low at three seeds,
+  every other site of that shape was read, which is the
+  generalisation this file records after the close-by-subtraction
+  fault and the NaN scan. Five estimators:
+      site                         statistic         verdict
+      dial_matrix floor            MAX over N seeds  understates
+      latent_lumpiness floor       RANGE over 3      understates
+      multivar.split_floor         MEAN over 5       sound
+      curvecheck shape/surface     MEAN over 5       sound
+      marginals                    analytic c/sqrt(n) not sampled
+  **The two that understate are the two that take an EXTREME of
+  the draws**, and the three that are sound either average or do
+  not sample at all. An extreme has no asymptote, so no seed
+  count fixes it - the question is only how far below its own
+  longer run it sits. A mean has one, which is why
+  `split_floor`'s own comment already records averaging after a
+  single split read 0.2335 at 300 rows and 0.3056 at 600, the
+  wrong way round.
+- **AND THE SAME SWEEP OVER SEARCH GRIDS FOUND ONE FAULT AND ONE
+  PLACE THAT HAD ALREADY LEARNED IT.** MT-7's reusable form is
+  that a search grid's FLOOR is a hard ceiling on what can be
+  landed, so every parameter search aimed at a target was read
+  too:
+      site                      grid tops at   verdict
+      assign_keys, joint             4.0        overshot
+      assign_keys, single            6.0        overshot
+      pattern_dials surface         24.0        sound
+  **`pattern_dials` had already arrived at the rule
+  independently**, and its own comment says so: "the top of the
+  grid was also reachable, which means the search could be
+  boundary-limited, so it extends further and SAYS when the
+  chosen scale is still the last one." It reports a result that
+  sat at the boundary rather than presenting it as a landing,
+  which is exactly what `assign_keys` was not doing. A rule
+  arrived at twice in two places and absent from a third is the
+  argument for the sweep rather than for the fix.
+
+- **SO THE RULE IS AT THE POINT OF CHOOSING THE STATISTIC, not
+  at the seed count.** A floor built as a maximum or a range
+  needs its seed count REPORTED, because the number it produces
+  is a statement about how many draws were taken as much as about
+  the data. Both offenders now say what a verdict's floor rests
+  on and neither gates on it - withholding the verdict would make
+  the detector silently unable to fire, which is the fault the
+  floor exists to avoid pointed the other way.
+- **AND THE SWEEP IS WHAT FOUND THE SECOND ONE, which was mine
+  and carried a recorded conclusion.** The lumpiness floor is a
+  range over three split seeds and the DP-3 headline rested on
+  "every gain is at least six times its own floor" - corrected
+  above, with the verdict intact and the margin withdrawn.
+  Nothing went red; the fault was found by asking the same
+  question of every site rather than of the one that had just
+  failed.
+
 - **THE KEY ASSIGNMENT OVERSHOT EVERY WEAK CROSS-TABLE COUPLING,
   IN SHIPPED CODE, AND THE SEARCH GRID'S OWN FLOOR WAS THE CAUSE
   (2026-12-08, MT-7).** Found by asking what the new value
@@ -77,6 +134,14 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   simply weakened everything would read as this fix.** With no
   coupling in the source the assignment manufactures none
   (+0.0132).
+- **AND THE SEARCH COSTS NOTHING THAT MATTERS, which is the
+  obvious objection to replacing a 14-point grid with a
+  32-evaluation one.** Timed on the whole assignment: **0.09s at
+  12,000 child rows, 0.92s at 100,000 and 2.44s at 250,000** with
+  one coupling. The real OMOP measurement table is about 882,000
+  rows, so a few seconds against a fit that takes minutes.
+  Measured rather than waved away, because a correctness fix that
+  quietly made a deployment time out would be a bad trade.
 - **AND THE FAN-OUT DOES NOT CAP A STRONG TARGET, which is a
   clean negative worth recording because it was the obvious
   second suspect.** Many children per parent means many children
@@ -294,12 +359,24 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   child columns riding DIFFERENT parent columns:
       arm                  va~pa     vb~pb     va~vb
       source              +0.8229   +0.8026   +0.2348
-      assignment only     +0.8302   +0.0157   +0.0190
-      values coupled      +0.8229   +0.8102   +0.2192
+      assignment only     +0.8229   -0.0245   +0.0190
+      values coupled      +0.8264   +0.8043   +0.2268
   **The pair the assignment names unreachable lands, and the
   within-child correlation is RECOVERED rather than merely
   spared** - it joins the same solve as a held partner, so
-  +0.0190 comes back to +0.2192 against a source +0.2348.
+  +0.0190 comes back to +0.2268 against a source +0.2348.
+- **AND THESE ARE THE POST-MT-7 NUMBERS, because my own later fix
+  the same night moved the arm MT-6 was measured against.** The
+  first reading of this table was `assignment +0.8302 / +0.0157`
+  and `coupled +0.8229 / +0.8102`; MT-7 then made the assignment
+  land its target exactly, so the enforced pair reads +0.8229
+  against a source +0.8229 and the coupling starts from a
+  different place. **The conclusion is SHARPER rather than
+  weaker** - the assignment is now exact on the pair it enforces
+  and still loses the other outright at -0.0245. A number
+  recorded before an intervening fix describes a build that no
+  longer exists, which this file records costing a whole session;
+  it took one evening to happen inside one evening's work.
 - **AND IT LANDS THE TARGET RATHER THAN +1.000, which is the
   difference between a fix and a manufactured relationship.** My
   first version sorted the child's values straight onto the
@@ -892,13 +969,52 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
       rows      55,428 x 32 800  +35.47  +56.84 k10 +21.37  3.22
       centres      800 x 32 800  +49.90  +56.63 k5   +6.72  0.94
       dev       55,428 x 32 800  +42.26  +56.64 k8  +14.38  3.59
-  **Every gain is at least six times its own split-to-split
-  floor, and on the rows cloud twenty-one nats against a floor of
-  three.** So a single Gaussian loses structure this cloud has,
-  the loss is the MODEL CLASS rather than the noise, and the
-  recorded epsilon-independence means more budget cannot buy it
-  back. The 55,428 rows and 800 groups are the provenance guard's
-  own numbers, which is what confirms the right extract.
+  **Every gain exceeds its own split-to-split floor on all three
+  clouds, which is the verdict.** So a single Gaussian loses
+  structure this cloud has, the loss is the MODEL CLASS rather
+  than the noise, and the recorded epsilon-independence means
+  more budget cannot buy it back. The 55,428 rows and 800 groups
+  are the provenance guard's own numbers, which is what confirms
+  the right extract.
+- **CORRECTION 2026-12-08: THE VERDICT STANDS AND THE MARGIN
+  LANGUAGE WAS OVERSTATED, BY MY OWN FLOOR ESTIMATOR.** This
+  entry read "every gain is at least SIX TIMES its own
+  split-to-split floor". That floor is the RANGE of held-out
+  likelihood across THREE split seeds, and a range grows with the
+  number of draws for the same reason a maximum does - so a small
+  count understates it, which is the direction that makes a gain
+  look more decisive than it is. Found by generalising tonight's
+  dial-matrix floor finding to every other site of that shape,
+  rather than by anything going red. Measured on the known
+  two-lump CONTROL cloud, the floor as a range over the first m
+  seeds:
+      m = 3   0.1739        m = 8   0.4423
+      m = 4   0.4423        m = 12  0.4423
+      m = 6   0.4423        m = 24  0.4423
+  **It plateaus from FOUR seeds on, so three was the unlucky
+  count, and the understatement is x2.54** - which takes that
+  cloud's own gain-over-floor ratio from 4.5x to 1.8x.
+- **WHAT SURVIVES AND WHAT DOES NOT, said precisely.** A gain
+  that exceeds a small floor still exceeds a larger one here, so
+  **LUMPY stays LUMPY on all three clouds** and the DP conclusion
+  is unchanged. What cannot be quoted from three seeds is HOW FAR
+  above the floor each gain sits: applying the control's own
+  x2.54 would read 2.6x, 2.8x and 1.6x rather than 6.6x, 7.1x
+  and 4.0x - and that is an INDICATION of the size of the
+  question rather than a measurement of the extract, which is a
+  different cloud. Quoting a fixture's factor as the extract's
+  would be the measured-at-one-shape fault inside the correction
+  of a margin.
+- **AND THE DEFAULT STAYS AT THREE, because the cost is real and
+  the honest move is to report rather than to quadruple every
+  run.** Each extra seed is a full held-out mixture fit per
+  component count per cloud, and the real run's thirty fits on
+  55,428 points by 32 dimensions were most of its two hours.
+  `floor_caveat` names what a LUMPY margin rests on below eight
+  seeds, on the CONTROL's verdict as well as the extract's -
+  otherwise a reader takes the control as the trustworthy half -
+  and six checks pin it, including one that the caveat reaches
+  the printed page rather than only the predicate.
 - **AND THE ENGINE'S OWN COMPONENT COUNTS ARE AT THE OPTIMUM ON
   TWO OF THE THREE, which nobody had checked.** The best k
   measured IS the engine's own on the rows cloud (10) and on the

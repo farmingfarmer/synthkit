@@ -1274,8 +1274,9 @@ def couple_values(src: Dict[str, pd.DataFrame],
     refuses, targets +0.82 and +0.80:
 
         arm                   va~pa     vb~pb
-        assignment only      +0.8302   +0.0157   one pair LOST
-        values coupled       +0.8049   +0.7731   both land
+        source               +0.8229   +0.8026
+        assignment only      +0.8229   -0.0245   one pair LOST
+        values coupled       +0.8264   +0.8043   both land
 
     IT IS A PERMUTATION PER COLUMN, so every table's own
     marginals are exactly what generation produced and the

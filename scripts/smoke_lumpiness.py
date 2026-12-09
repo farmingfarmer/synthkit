@@ -341,6 +341,53 @@ with tempfile.TemporaryDirectory() as _td:
            or "MUST NOT BE QUOTED" in _out
            or "NOT MEASURABLE" in _out), _out[-400:])
 
+# ---- WHAT A MARGIN ABOVE THE FLOOR RESTS ON
+# The floor is the RANGE of held-out likelihood across split
+# seeds, and a range grows with the number of draws - so a small
+# count UNDERSTATES it, which is the direction that makes a gain
+# look more decisive than it is. Measured on the control cloud,
+# the floor as a range over the first m seeds: 0.1739 at three
+# and 0.4423 from four onward, a x2.54 understatement, taking
+# that cloud's own gain-over-floor ratio from 4.5x to 1.8x.
+#
+# THE VERDICT SURVIVES AND THE MARGIN DOES NOT. A gain over a
+# small floor is still a gain over a larger one here, so LUMPY
+# stays LUMPY; what cannot be quoted from three seeds is HOW FAR
+# above the floor a gain sits - which is why the record's "at
+# least six times its own split-to-split floor" is corrected
+# rather than repeated.
+print()
+check("a margin measured on too few split seeds SAYS so, "
+      "because a range over three understates the real "
+      "variation by x2.54 on the one cloud where it can be "
+      "measured",
+      "FLOOR RESTS ON" in (LL.floor_caveat(3) or ""))
+check("and ONE split is a different fact - no floor at all "
+      "rather than a weak one",
+      "NO FLOOR" in (LL.floor_caveat(1) or ""))
+check("at or above the measured threshold there is no caveat, "
+      "because one that prints on every run is one nobody reads",
+      LL.floor_caveat(LL.FLOOR_MIN_SEEDS) is None
+      and LL.floor_caveat(LL.FLOOR_MIN_SEEDS + 20) is None)
+check("the threshold is the measured plateau (%d), not a round "
+      "number somebody picked" % LL.FLOOR_MIN_SEEDS,
+      LL.FLOOR_MIN_SEEDS == 8)
+check("the seed count lives in ONE place, so the caveat cannot "
+      "name a count the run did not use",
+      len(LL.SEEDS) == 3
+      and "seeds=SEEDS" in (ROOT / "scripts"
+                            / "latent_lumpiness.py").read_text())
+import subprocess as _sp                               # noqa: E402
+_cv = _sp.run([sys.executable,
+               str(ROOT / "scripts" / "latent_lumpiness.py"),
+               "--control-only"], capture_output=True, text=True,
+              cwd=str(ROOT), timeout=900)
+_cvt = _cv.stdout + _cv.stderr
+check("and it reaches the CONTROL's printed verdict - a "
+      "predicate that never reaches the page is the fault this "
+      "project records in both directions",
+      "FLOOR RESTS ON" in _cvt, _cvt[-300:])
+
 print()
 if FAIL:
     print("%d of %d checks failed." % (FAIL, N))

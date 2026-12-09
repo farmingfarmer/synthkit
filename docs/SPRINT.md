@@ -769,12 +769,16 @@ Measured on the diagonal shape MT-2 refuses, targets +0.8229 and
 
     arm                  va~pa     vb~pb     va~vb
     source              +0.8229   +0.8026   +0.2348
-    assignment only     +0.8302   +0.0157   +0.0190
-    values coupled      +0.8229   +0.8102   +0.2192
+    assignment only     +0.8229   -0.0245   +0.0190
+    values coupled      +0.8264   +0.8043   +0.2268
 
 The pair named unreachable lands, and the within-child
 correlation is RECOVERED rather than merely spared, because it
-joins the same solve as a held partner. It lands the published
+joins the same solve as a held partner. (These are the POST-MT-7
+numbers: the fix above made the assignment land its target
+exactly, so the first reading of this table — `+0.8302 /
++0.0157` assigned — describes a build that no longer exists. The
+conclusion is sharper for it.) It lands the published
 rho rather than +1.000 — sorting straight onto the parent's rank
 reads +1.0000 against a source +0.8229, which manufactures a
 relationship. The joint solve is now ONE module both the
