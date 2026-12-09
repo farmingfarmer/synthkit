@@ -157,6 +157,47 @@ def locate(traj, flat=FLAT):
 SAMPLE_COLLAPSE = 0.5
 
 
+def retention(first, last):
+    """How much of what the DRAW achieved survived to the end.
+
+    WHY THIS EXISTS. `locate` makes the END the primary fact and
+    says why - the output is what a recipient holds - so a curve
+    the output follows is CARRIED however weakly. That is the
+    right verdict and it is BINARY against a floor, which means a
+    CARRIED curve that kept almost nothing counts identically to
+    one that kept everything. On the real extract the two
+    own-column curves of `body_mass_index_measured` read CARRIED
+    while falling 0.3542 -> 0.1420 and 0.5303 -> 0.1263 - 40% and
+    24% retained - and that pair is the run's own worst
+    researcher-facing close miss, where the gate independently
+    reports a FADE. The two readings are not in conflict: the
+    trace grades DIRECTION ABOVE A FLOOR and the gate grades
+    MAGNITUDE. What was missing is that the trace's own page never
+    said how much a carried curve kept, so a reader could not see
+    the fade the gate was reporting.
+
+    REPORTED, NEVER GATED, AND NO BAR. A threshold here would
+    change what a census says on a number nobody has measured a
+    basis for, which this project does not do in the same commit
+    as the measurement - the cross-lag block is reported for
+    exactly that reason. The retention is a number beside the
+    verdict; the verdict does not move.
+
+    Returns None where the draw had nothing to retain - a curve
+    that started at or below zero has no share to express, and
+    absent is not the same fact as zero.
+    """
+    if first is None or last is None:
+        return None
+    try:
+        f, l = float(first), float(last)
+    except (TypeError, ValueError):
+        return None
+    if not (f > 0.0):
+        return None
+    return l / f
+
+
 def sample_at(traj, stage):
     """Did the PROBE's own sample collapse at the pass blamed?
 
@@ -753,11 +794,37 @@ def main():
             v.lower(), len(viaz), len(got), len(ownz)))
 
     own = [r for r in curves if not r["scaffold"]]
+    own_carried = [r for r in own if r["verdict"] == "CARRIED"]
     print()
     print("on the columns a researcher actually receives: {} of {} "
-          "curve(s) CARRIED".format(
-              len([r for r in own if r["verdict"] == "CARRIED"]),
-              len(own)))
+          "curve(s) CARRIED".format(len(own_carried), len(own)))
+
+    # HOW MUCH A CARRIED CURVE KEPT, beside the count and never
+    # instead of it. CARRIED is binary against a floor, so a curve
+    # that kept 24% of what the draw achieved is counted here
+    # exactly like one that kept all of it - and on the real
+    # extract the two worst researcher-facing close misses are
+    # CARRIED curves retaining 40% and 24%, which is the FADE the
+    # gate reports independently. A census that said only "N of M
+    # CARRIED" gave a reader no way to see it.
+    rets = [(retention(r.get("first"), r.get("last")), r)
+            for r in own_carried]
+    rets = [(x, r) for x, r in rets if x is not None]
+    if rets:
+        rets.sort(key=lambda t: t[0])
+        med = rets[len(rets) // 2][0]
+        print("   of those, retention of what the DRAW achieved: "
+              "median {:.2f} over {} measurable curve(s) - "
+              "REPORTED, not gated, and the verdict does not move"
+              .format(med, len(rets)))
+        for x, r in rets[:3]:
+            print("      {:.2f}  {} <- {}   {:+.4f} -> {:+.4f}"
+                  .format(x, r["child"], r["parent"],
+                          r["first"], r["last"]))
+    else:
+        print("   of those, retention is NOT MEASURABLE on any - "
+              "every carried curve started at or below zero, which "
+              "is a different fact from retaining nothing")
 
     # ---- AND THE TWO-FACTOR SURFACES, COUNTED APART ----
     #

@@ -280,6 +280,34 @@ def main():
     # verdict and in a release-dial report by not doing that.
     # ================================================================
     L = CT.locate
+    # ---- HOW MUCH A CARRIED CURVE KEPT, as a pure function ----
+    #
+    # A report whose whole content is the branch it chose must
+    # have that branch asserted as a FUNCTION, not as the
+    # sentence it prints - this file records that fault four
+    # times in this one tool. So every branch is exercised on
+    # planted numbers, including the two readings off the real
+    # extract that prompted it.
+    check("retention reproduces the real extract's own carried "
+          "curves - bmi <- race kept 40% of what the draw "
+          "achieved and bmi <- year_of_birth kept 24%",
+          abs(CT.retention(0.3542, 0.1420) - 0.4009) < 5e-4
+          and abs(CT.retention(0.5303, 0.1263) - 0.2382) < 5e-4)
+    check("...a curve that lost nothing reads 1.0, so the "
+          "measure separates a carried curve from a carried-and-"
+          "faded one rather than flagging every carried curve",
+          CT.retention(0.5, 0.5) == 1.0)
+    check("...a draw that achieved NOTHING has no share to "
+          "express and reads NOT MEASURABLE, because absent is a "
+          "different fact from retaining nothing",
+          CT.retention(0.0, 0.3) is None
+          and CT.retention(-0.2, 0.1) is None)
+    check("...and an absent reading on either end is refused "
+          "rather than coerced, so an older run with no "
+          "trajectory cannot produce a retention nobody measured",
+          CT.retention(None, 0.1) is None
+          and CT.retention(0.4, None) is None)
+
     check("a curve the output follows at the end reads CARRIED",
           L([("a", 0.8), ("b", 0.7), ("c", 0.6)])[0] == "CARRIED")
     check("...and a curve below the floor at the first probe AND "
@@ -505,6 +533,28 @@ def main():
               "reader cannot mistake a trace of another draw for "
               "an explanation of this one",
               "OWN seed 11" in out)
+
+        # HOW MUCH A CARRIED CURVE KEPT. The verdict is binary
+        # against a floor, so a curve retaining a quarter of what
+        # the draw achieved counts here exactly like one retaining
+        # all of it - and on the real extract the two worst
+        # researcher-facing close misses are CARRIED curves at 40%
+        # and 24%, which is the FADE the gate reports
+        # independently. Asserting the PREDICATE alone would leave
+        # the wiring untested, which this project records costing
+        # five checks that broke on no mutation, so the page is
+        # asserted too.
+        check("...and it says how much a CARRIED curve KEPT, "
+              "because CARRIED is binary against a floor and a "
+              "curve that kept a quarter reads the same as one "
+              "that kept everything",
+              "retention" in out)
+        check("...and the retention is reported BESIDE the carried "
+              "count rather than removed from it, so the census "
+              "cannot be made kinder by naming the fade",
+              "curve(s) CARRIED" in out
+              and ("retention of what the DRAW achieved" in out
+                   or "retention is NOT MEASURABLE" in out))
 
         # THE DRIVER MUST USE THE PROBED FRAME, asserted THROUGH
         # `trace_run` rather than beside it. A check that called

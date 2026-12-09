@@ -358,6 +358,60 @@ def main():
           same["categorical_compared"] == 2)
     check("...and an association that survives is reported as kept",
           same["categorical_kept"] == 2)
+
+    # ---- A KNOWN LIMIT, PINNED SO IT CANNOT BE RE-LITIGATED ----
+    #
+    # ARM ME. The criterion for a mixed pair is
+    # `generated >= 0.6 * source` on the correlation ratio, and
+    # `_eta`'s own docstring says it is "unsigned - a category
+    # has no direction to invert". So an output that assigns the
+    # HIGHEST child values to the level the source puts LOWEST
+    # retains its eta and PASSES: there is no signed term
+    # anywhere in the mixed path. Measured on planted data -
+    # permuting every level took eta 0.7030 to 0.7245, unchanged,
+    # while a signed reading went -0.7366.
+    #
+    # Pinned as a CHARACTERIZATION TEST rather than a complaint,
+    # so the shared net stays green while the limit is
+    # documented. Whoever gives the mixed path a signed term must
+    # come back here and rewrite this, which is the point: a
+    # limitation nobody pinned is one that gets rediscovered.
+    #
+    # It does NOT bite on the real extract - measured on cg_s11
+    # and gf_s11, 17 mixed pairs declared, ZERO reversed - but
+    # that negative rests on ONE graded-and-retained pair, so it
+    # is a reading about those runs and not about the criterion.
+    _rev = X4.copy()
+    _lv = sorted(set(X4["sex"].astype(str)))
+    _mean = {k: float(pd.to_numeric(
+        X4.loc[X4["sex"].astype(str) == k, "bmi"],
+        errors="coerce").mean()) for k in _lv}
+    _flip = dict(zip(_lv, [_mean[k] for k in reversed(_lv)]))
+    _rev["bmi"] = [_flip[str(k)] for k in X4["sex"]]
+    _r = _pair_fidelity(X4, _rev, bp4)
+    # The precise claim is that the gate reports NOTHING WRONG -
+    # not merely that a count is equal. `categorical_weakened`
+    # is the list it would name an offender in, and it is EMPTY
+    # on a frame whose level means have been swapped.
+    _bmi = [r for r in (_r.get("categorical_weakened") or [])
+            if r.get("child") == "bmi"]
+    check("A KNOWN LIMIT, ARM ME: an output whose LEVEL ORDER is "
+          "reversed is reported as nothing wrong, because the "
+          "correlation ratio is unsigned and `generated >= 0.6 * "
+          "source` has no signed term - {} of {} kept and the "
+          "weakened list names bmi {} time(s)"
+          .format(_r["categorical_kept"], _r["categorical_compared"],
+                  len(_bmi)),
+          _r["categorical_compared"] >= 1
+          and _r["categorical_kept"] == _r["categorical_compared"]
+          and not _bmi)
+    check("...and the reversal is REAL on that frame rather than "
+          "a fixture that happens to be unchanged - the two "
+          "level means are swapped, so a signed reading would "
+          "see it and the unsigned one cannot",
+          len(_lv) >= 2
+          and abs(_flip[_lv[0]] - _mean[_lv[-1]]) < 1e-9
+          and abs(_mean[_lv[0]] - _mean[_lv[-1]]) > 1e-6)
     shuffled = X4.copy()
     shuffled["sex"] = (shuffled["sex"].sample(frac=1.0, random_state=2)
                        .to_numpy())

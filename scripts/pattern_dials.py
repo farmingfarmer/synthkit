@@ -803,6 +803,15 @@ def _dial_interaction(run, bp, pat, pid, want, apply_it, seed):
                    "key_file": "generated.csv",
                    "released_file": "generated_dialled.csv",
                    "columns": {}, "repointed": []}
+        # AND THE RECORD MUST NAME THE FILE IT NOW DESCRIBES.
+        # Merging into an engine-written cipher kept its
+        # `released_file` of `generated.csv` while the composed
+        # arrangement reaches `generated_dialled.csv`, so
+        # `dialback verify` inverted the wrong file and reported
+        # a correct pipeline as corrupted. `key_file` is left
+        # alone: the chain still starts where the existing record
+        # says it does.
+        rec["released_file"] = "generated_dialled.csv"
         cols_rec = rec.setdefault("columns", {})
         prev = cols_rec.get(child)
         t2 = [int(x) for x in tf]
@@ -1033,6 +1042,15 @@ def _dial_set(run, bp, pat, pid, want, against, apply_it,
                    "key_file": "generated.csv",
                    "released_file": "generated_dialled.csv",
                    "columns": {}, "repointed": []}
+        # AND THE RECORD MUST NAME THE FILE IT NOW DESCRIBES.
+        # Merging into an engine-written cipher kept its
+        # `released_file` of `generated.csv` while the composed
+        # arrangement reaches `generated_dialled.csv`, so
+        # `dialback verify` inverted the wrong file and reported
+        # a correct pipeline as corrupted. `key_file` is left
+        # alone: the chain still starts where the existing record
+        # says it does.
+        rec["released_file"] = "generated_dialled.csv"
         cols_rec = rec.setdefault("columns", {})
         for c in movers:
             prev = cols_rec.get(c)
@@ -1265,6 +1283,15 @@ def dial(run, spec, hold_others=True, apply_it=False,
                 "columns": {},
                 "repointed": [],
             }
+        # AND THE RECORD MUST NAME THE FILE IT NOW DESCRIBES.
+        # Merging into an engine-written cipher kept its
+        # `released_file` of `generated.csv` while the composed
+        # arrangement reaches `generated_dialled.csv`, so
+        # `dialback verify` inverted the wrong file and reported
+        # a correct pipeline as corrupted. `key_file` is left
+        # alone: the chain still starts where the existing record
+        # says it does.
+        rec["released_file"] = "generated_dialled.csv"
         cols_rec = rec.setdefault("columns", {})
         for col, tf in arrangement.items():
             prev = cols_rec.get(col)
@@ -1443,6 +1470,16 @@ def report(run):
 
 
 def main(argv):
+    # ASKING IS ANSWERED WITH EXIT 0; an incomplete command
+    # still refuses. A help request that exits non-zero is
+    # read as a FAILURE by any wrapper, which is the fault
+    # the standing audit in `smoke_lint` exists for - it
+    # caught this script when its filter widened from
+    # dispatch-on-membership to takes-arguments-without-a-
+    # parser.
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__)
+        return 0
     if not argv:
         print(__doc__)
         print("usage:")

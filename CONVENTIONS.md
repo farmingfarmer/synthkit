@@ -3,6 +3,129 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE GRID FIX'S PAIRED REAL ARM: THE TARGET PAIR COMES BACK
+  FROM ABSENT, AND THE CLOSE BAR DOES NOT MOVE (2026-12-08,
+  gf_s11 against cg_s11).** Same source, same seed 11, same
+  `--group-by person_id --holdout 0.3 --revalue-copied
+  --generate`, one code change - the `_grid_for` fallback that
+  gives a collapsed quantile grid its observed values. Every
+  figure read back SPELLED by the machine:
+      criterion              cg_s11    gf_s11
+      pairs related             151       151
+      close                     128       128
+      direction kept            137       140
+      own-column close           24        25
+      own-column INVERTED         0         0
+  **THE DENOMINATOR IS UNMOVED AT 151, so this is a comparison
+  rather than two readings** - which is the one thing three
+  earlier close-bar claims on this file lacked.
+- **THE MECHANISM IS CONFIRMED ON THE PAIR IT WAS BUILT FOR, and
+  that is the result.** The worst researcher-facing miss is
+  `procedure_quantity <- span_days`, whose parent is 98.38% zero
+  so its quantile grid collapsed to one point and the blueprint
+  named it the TOP parent with no curve at all:
+      source   +0.459
+      before   -0.003    absent, and the WRONG SIGN
+      after    +0.128    a quarter of source, right sign
+  From a relationship generation could not apply to one it
+  partly carries. **It is still a MISS** - 0.331 against a 0.2
+  bar - so the fix moves the pair and does not close it.
+- **AND IT IS INERT WHERE ITS MECHANISM IS ABSENT, measured on
+  the real extract rather than argued.** `body_mass_index_
+  measured <- race` reads **+0.068 on BOTH arms**, identical to
+  three decimals, because a categorical parent's grid never
+  collapses - there are no quantiles to collapse. The other
+  three of the five move by 0.02 to 0.06, one each way, which is
+  the draw. So the change acts only where it lives, which is the
+  property that makes a one-line edit inside every effect curve
+  in the project safe to ship.
+- **WHAT IS NOT CLAIMED: that the bar is nearer.** close reads
+  **128/151 = 84.8% on both arms** against 87.9%, so the
+  criterion is exactly where it was and the recorded five-pair
+  gap is unchanged. Own-column close went 24 to 25 while the
+  TOTAL held, so a scaffolding pair was lost as a
+  researcher-facing one closed - and the one that closed is NOT
+  among the five named misses, all of which still miss. Nor is
+  the three-pair direction gain banked: it is one seed, and this
+  file's own rule is that a few pairs on one draw is not a
+  magnitude even when the arm is properly paired.
+- **AND THE FOURTEENTH WRONG-KEY FAULT WAS THE SAME WORD AT TWO
+  LEVELS.** `summary.pairs` is an INT - the count - and
+  `relationships.pairs` is a LIST of 252 rows, at the TOP level
+  rather than under the summary. My reader took
+  `summary or f` and then asked for `relationships`, got None,
+  and reported all five pairs ABSENT - which reads as a run that
+  related none of them. Resolved by the prescribed fix, printing
+  a SAMPLE beside any count taken through a field name, and the
+  hazard is worth a rename the next time either is touched: two
+  tiers one word apart cost a wrong reading on this file three
+  weeks ago and the same shape cost one tonight.
+- **THE STANDING `--help` AUDIT WAS TOO NARROW A SECOND TIME, AND
+  WIDENING IT FOUND TWELVE MORE UNGUARDED SCRIPTS (2026-12-08).**
+  The filter has now been wrong twice in the same direction: it
+  began as a SPELLING (`"in sys.argv"`, which `close_gap.py`'s
+  `sys.argv[1:]` slipped past), was rewritten to key on
+  DISPATCH-ON-MEMBERSHIP, and that is still a spelling - a script
+  reading `sys.argv` POSITIONALLY has no parser to refuse for it
+  either, which is exactly how `dial_matrix.py` fell outside by
+  its own recorded account. Measured:
+      tools taking arguments with NO parser        27
+      audited under the dispatch filter            10
+      unguarded once every one was asked           12
+  **Twelve of twenty-seven answered a help request with a
+  non-zero exit** - cohort_argument, cohort_charts, cohort_stats,
+  compare_sources, dialback, find_extract, handover_report,
+  pattern_dials, route_b_sweep, sayn, verify_permutation,
+  within_stay - which a wrapper reads as failure. All twelve
+  answer 0 now and every one still REFUSES an unknown argument.
+- **AND THE RECORDED OBJECTION TO WIDENING DOES NOT APPLY TO THIS
+  PREDICATE, WHICH IS WHY IT IS A FIX RATHER THAN A DECISION.**
+  The gap was left open on the grounds that a wider rule "would
+  flag every `build_*` script that legitimately takes no
+  arguments". Such a script has no `sys.argv` at all, and the
+  filter already excluded those - measured, **146 scripts take no
+  arguments and stay exempt** against the 27 that do. So
+  takes-arguments-without-a-parser separates them exactly, where
+  dispatch-on-membership separated them by how the author
+  happened to write the lookup.
+- **NONE OF THE TWELVE DID THE WORK ON `--help`, which is the
+  milder half and is said rather than glossed.** The recorded
+  instances of this fault were worse: `latent_challenger.py` ran
+  a five-seed fixture demo and `shape_sweep.py` ran a 23-shape
+  sweep, both printing numbers that read as an answer to whatever
+  was asked. These twelve refused correctly and only the EXIT
+  CODE was wrong. The audit tests both, so the dangerous version
+  stays covered.
+- **AND THE AUDITED SET'S SIZE IS PINNED NOW, because the symptom
+  of a too-narrow filter is an audited set smaller than the
+  number of tools that take arguments - and that was true twice
+  with nothing noticing.** A check asserts the two lists are
+  EQUAL rather than that the audit found at least two, so a
+  future edit reintroducing a narrower rule fails here instead of
+  passing with fewer scripts examined. Narrowing the filter back
+  turns it red; removing one script's help branch turns the audit
+  red BY NAME.
+- **AND THE CHECK'S OWN LABEL STILL SAID "dispatches on
+  `sys.argv`" AFTER THE PREDICATE CHANGED.** A label that
+  misdescribes its own test is how the next reader concludes the
+  narrow rule is deliberate. Corrected in the same commit as the
+  predicate.
+- **THE SWEEP THAT FOUND IT ASKED A DIFFERENT QUESTION FIRST, AND
+  THAT ONE CAME BACK CLEAN.** The starting question was which
+  tools have NO covering suite: twelve, of which most are
+  one-off measurement probes. Their CONCLUSIONS are pinned where
+  they should be - the ring refutation in `smoke_cycles`, the hop
+  law in `smoke_multitable`, the DP selection floor in
+  `smoke_dp`, the support measure in `smoke_latent` - which is
+  this project's own arrangement: pin the PROPERTY, not the
+  probe. A measured negative, and it is what sent the sweep at
+  the `--help` behaviour instead.
+- **AND MY FIRST COVERAGE PREDICATE OVERSTATED BY TEN.** It
+  searched each suite for the FILENAME, so a suite importing the
+  module without `.py` counted as no coverage - 22 scripts
+  flagged against the 12 that are genuinely uncovered. The
+  predicate-does-not-match-the-thing fault, caught by refining it
+  before acting on the number rather than after.
 - **THE CARRIED-AND-FADING PAIR IS NOT A CONTRADICTION, AND THE
   CONTROL ARM FOUND A BLIND SPOT INSTEAD (2026-12-08, cg_s11).**
   The fifth researcher-facing close miss is
@@ -48,6 +171,78 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   MAGNITUDE retention test. So an output that assigns the highest
   child values to the level the source puts lowest passes that
   criterion by construction.
+- **AND THE CENSUS SAYS HOW MUCH A CARRIED CURVE KEPT NOW, which
+  is the half a reader could not see.** The trace's own page read
+  "N of M curve(s) CARRIED" and nothing else, so a curve that
+  retained a quarter of what the draw achieved counted exactly
+  like one that retained all of it - and the two worst
+  researcher-facing misses on the extract are both in that
+  bucket. `retention` is a PURE function on the row's own `first`
+  and `last`, reproducing 0.4009 and 0.2382 from the readings
+  above, and the median plus the three worst are printed BESIDE
+  the carried count rather than removed from it. REPORTED, NEVER
+  GATED and with NO BAR: a threshold here would move what a
+  census says on a number nobody has measured a basis for, which
+  is why the cross-lag block is reported too. A draw that
+  achieved nothing reads NOT MEASURABLE rather than zero.
+- **AND MY OWN WIRING CHECK WAS SATISFIED BY THE VERDICT NAME.**
+  It looked for `"NOT MEASURABLE"` in the output, and
+  `NOT-MEASURABLE` is one of the five verdicts the census already
+  prints - so the mutation that suppressed the whole retention
+  line left it GREEN. The self-match trap, in a check about
+  reading a page, for the fifth time in this file. Anchored on a
+  phrase unique to the new line, and the same mutation then gives
+  TWO red where it gave one.
+- **AND IT DOES NOT BITE ON THE EXTRACT, MEASURED ON BOTH ARMS -
+  BUT THE NEGATIVE RESTS ON ONE PAIR, WHICH IS SAID RATHER THAN
+  GLOSSED (2026-12-08).** For every mixed pair the blueprint
+  declares, the parent's levels were ranked by the child's mean
+  on each side and the two orderings correlated. Identical on
+  cg_s11 and gf_s11, spelled by the machine:
+      mixed pairs declared              17
+      NOT GRADED by the gate's own cut  12
+      retained AND reversed              0
+      retained AND ordered               1
+      faded - already reported           4
+  **Zero reversed.** But only FIVE pairs are graded at all and
+  four of those fade, so there is exactly ONE pair where a
+  reversal could have hidden and it is correctly ordered. That is
+  a clean negative about this run resting on a single
+  observation - not a statement that the criterion is safe, which
+  it is not: it still has no signed term.
+- **AND THE PROBE'S FIRST READING WAS INVALID, CAUGHT BY READING
+  THE EXCLUSIONS RATHER THAN THE HEADLINE.** It printed the same
+  "does not bite" verdict off TWO graded pairs, and the
+  not-graded reasons said why: `absent from source` on every pair
+  whose parent is a `__has__` indicator or a `__n` size - columns
+  that exist only in the PREPARED frame - and `only 1 shared
+  level` on `age_at_visit <- visit_start_date`, because a date is
+  not `to_numeric`-able and became a categorical with thousands
+  of levels where the pipeline parses it as days. It prepares
+  through `discover.prepare` with `blueprint_vocab` now, exactly
+  as `compare` does, and the exclusions became the GATE's own cut
+  instead of my probe's. **Had I read only the verdict line I
+  would have recorded a false clean** - the same fault as
+  `curve_why`'s first run, which prepared differently and
+  produced verdicts about the wrong data.
+- **AND IT IS SHOWN TO FIRE BEFORE IT WAS BELIEVED.** On a
+  planted reversal - the same spread, the opposite order - it
+  reports the pair with order rho **-1.0000** while its eta is
+  RETAINED (0.7152 to 0.7353), and passes the control column at
+  +1.0000. A probe that has only ever returned "no" has never
+  been shown to work.
+- **AND THE LIMIT IS PINNED AS A CHARACTERIZATION TEST, MARKED
+  ARM ME, so the shared net stays green while it is
+  documented.** `smoke_centre` builds a frame whose two level
+  means are SWAPPED and asserts the gate reports nothing wrong -
+  kept equals compared AND `categorical_weakened` does not name
+  the column - plus a second check that the reversal is REAL on
+  that frame rather than a fixture that happens to be unchanged,
+  because a characterization test asserting a limit on a frame
+  that does not exhibit it is the vacuous-check fault wearing a
+  caveat. Whoever gives the mixed path a signed term must come
+  back and rewrite it, which is the point: a limitation nobody
+  pinned is one that gets re-litigated.
 - **WHAT IS NOT CLAIMED: that this bites on the extract.** The
   numeric `inverted` stop is unaffected - `strong` is built from
   `numeric_rows` only, so the unsigned measures never enter

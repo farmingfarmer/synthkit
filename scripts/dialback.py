@@ -71,18 +71,44 @@ MIN_ROWS = 200
 def load_pair(run):
     """key frame, released frame, cipher - or a refusal."""
     run = Path(run)
-    for need in ("key.csv", "generated.csv", "cipher.json"):
-        if not (run / need).exists():
-            return None, None, None, (
-                "no {} in {} - a key/released pair is written "
-                "only by a run that actually set a dial "
-                "(--poison / --suppress / --suppress-top). A "
-                "full-fidelity run has one file and needs "
-                "no cipher.".format(need, run))
-    k = read_frame(run / "key.csv")
-    g = read_frame(run / "generated.csv")
+    if not (run / "cipher.json").exists():
+        return None, None, None, (
+            "no cipher.json in {} - a key/released pair is "
+            "written only by a run that actually set a dial "
+            "(--poison / --suppress / --suppress-top). A "
+            "full-fidelity run has one file and needs "
+            "no cipher.".format(run))
     c = json.loads((run / "cipher.json").read_text(
         encoding="utf-8"))
+    # THE CIPHER SAYS WHICH FILES IT DESCRIBES, SO READ IT.
+    #
+    # These were hardcoded, and `pattern_dials --apply` COMPOSES
+    # a second arrangement into the same cipher - correctly, and
+    # mutation-tested - which leaves it describing
+    # `generated_dialled.csv` while this read `generated.csv`.
+    # Reproduced by hand on two faithful permutations: verify
+    # went from VERIFIED at exit 0 to "the cipher does not
+    # invert" at exit 1, with `same multiset` still YES, so the
+    # one tool whose job is to certify that a released file is a
+    # faithful rearrangement rather than damaged data raised a
+    # FALSE ALARM on a correct pipeline. An invented corruption
+    # reads as a finding, which this project treats as worse than
+    # a missing one.
+    #
+    # Absent is not a default: a cipher written before these
+    # fields existed cannot say, so the recorded pair is used and
+    # an older run still verifies.
+    kf = c.get("key_file") or "key.csv"
+    rf = c.get("released_file") or "generated.csv"
+    for need in (kf, rf):
+        if not (run / need).exists():
+            return None, None, None, (
+                "the cipher names {!r} and it is not in {} - the "
+                "record describes a pair this directory does not "
+                "hold, so nothing can be verified against it; "
+                "absent is not a mismatch".format(need, run))
+    k = read_frame(run / kf)
+    g = read_frame(run / rf)
     return k, g, c, None
 
 
@@ -501,6 +527,16 @@ def recover(run, scores_csv, score_col=None, out=None):
 
 
 def main(argv):
+    # ASKING IS ANSWERED WITH EXIT 0; an incomplete command
+    # still refuses. A help request that exits non-zero is
+    # read as a FAILURE by any wrapper, which is the fault
+    # the standing audit in `smoke_lint` exists for - it
+    # caught this script when its filter widened from
+    # dispatch-on-membership to takes-arguments-without-a-
+    # parser.
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__)
+        return 0
     if len(argv) < 2:
         print(__doc__)
         print("usage:")

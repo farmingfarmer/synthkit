@@ -156,10 +156,19 @@ def main():
               and not (td / "plain" / "key.csv").exists()
               and not (td / "plain" / "cipher.json").exists())
         rc, out = db("verify", td / "plain")
+        # THE PROPERTY, NOT THE WORDING. This asserted "no
+        # key.csv" and went red when the refusal was reordered to
+        # name cipher.json FIRST - correctly, because the cipher
+        # is the record that says WHICH key/released pair the
+        # directory holds, so without it there is no pair to go
+        # looking for. What matters is that a full-fidelity run
+        # is refused by name with the reason, not which of the
+        # three absent files is named.
         check("...and dialback REFUSES it by name rather than "
               "crashing or inventing an empty record",
-              rc != 0 and "no key.csv" in out
-              and "needs no cipher" in out)
+              rc != 0 and "cipher.json" in out
+              and "needs no cipher" in out
+              and str(td / "plain") in out)
 
         # ---- the dialed run: outcome re-pointed AND a column
         #      both re-pointed and suppressed, to exercise
@@ -486,6 +495,92 @@ def main():
               "count does not match the released one - row "
               "order is the only thing relating them",
               rc != 0 and "one per released" in out)
+
+        # ---- THE CIPHER SAYS WHICH FILES IT DESCRIBES --------
+        #
+        # `pattern_dials --apply` COMPOSES a second arrangement
+        # into the same cipher - correctly, and mutation-tested -
+        # and `verify` HARDCODED key.csv and generated.csv, so it
+        # inverted the wrong file and reported a correct pipeline
+        # as corrupted. An invented corruption reads as a
+        # finding, which is worse than a missing one, and this is
+        # the one tool whose job is to certify that a released
+        # file is a faithful rearrangement rather than damaged
+        # data.
+        import json as _js
+        import numpy as _np
+
+        def chain(name, name_the_file, drop_field=False,
+                  missing=False):
+            d = td / name
+            d.mkdir()
+            n = 40
+            rg = _np.random.default_rng(3)
+            key = pd.DataFrame({
+                "pid": ["P%03d" % i for i in range(n)],
+                "score": ["%.3f" % x for x in rg.normal(10, 2, n)]})
+            p1 = rg.permutation(n)
+            gen = key.copy()
+            gen["score"] = key["score"].to_numpy()[p1]
+            p2 = rg.permutation(n)
+            dial = gen.copy()
+            dial["score"] = gen["score"].to_numpy()[p2]
+            key.to_csv(d / "key.csv", index=False)
+            gen.to_csv(d / "generated.csv", index=False)
+            if not missing:
+                dial.to_csv(d / "generated_dialled.csv",
+                            index=False)
+            tf = [int(p1[int(x)]) for x in p2]   # the composition
+            rec = {"rows": n, "key_file": "key.csv",
+                   "released_file": "generated.csv",
+                   "columns": {"score": tf}, "repointed": [{}]}
+            if name_the_file:
+                rec["released_file"] = "generated_dialled.csv"
+            if drop_field:
+                rec.pop("released_file")
+                rec.pop("key_file")
+                rec["columns"]["score"] = [int(x) for x in p1]
+            (d / "cipher.json").write_text(_js.dumps(rec),
+                                           encoding="utf-8")
+            return db("verify", d)
+
+        rc, out = chain("ch_true", True)
+        check("a cipher that COMPOSES a second arrangement "
+              "verifies when it names the file it now describes "
+              "- two faithful permutations are still a faithful "
+              "permutation",
+              rc == 0 and "VERIFIED" in out
+              and "does not invert" not in out)
+        rc, out = chain("ch_stale", False)
+        check("...and a record naming the WRONG file is refused "
+              "rather than silently inverting the wrong one, "
+              "which is what made a correct pipeline read as "
+              "corrupted",
+              rc != 0 and "does not invert" in out)
+        rc, out = chain("ch_old", False, drop_field=True)
+        check("...and a cipher written BEFORE those fields "
+              "existed still verifies against the recorded pair, "
+              "because absent is not a default somebody chose",
+              rc == 0 and "VERIFIED" in out)
+        rc, out = chain("ch_gone", True, missing=True)
+        check("...and a cipher naming a file the directory does "
+              "not hold is REFUSED BY NAME rather than crashing "
+              "- absent is not a mismatch",
+              rc != 0 and "generated_dialled.csv" in out
+              and "not in" in out)
+
+        # AND THE WRITER MUST NAME IT, asserted on the source
+        # because the merge path needs an engine-written cipher
+        # to compose into and this suite builds no dialled run.
+        _pd_src = io.open(str(ROOT / "scripts" / "pattern_dials.py"),
+                          encoding="utf-8").read()
+        check("...and `pattern_dials` NAMES the file its "
+              "composed arrangement describes at every apply "
+              "site, so the record cannot go stale the moment it "
+              "is written",
+              _pd_src.count(
+                  'rec["released_file"] = "generated_dialled.csv"')
+              == _pd_src.count('cols_rec = rec.setdefault'))
 
     print()
     if FAIL:

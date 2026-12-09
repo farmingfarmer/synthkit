@@ -351,10 +351,26 @@ def main():
         # than on having `sys.argv` at all makes it a predicate
         # instead of a judgment: of 22 uncovered scripts only
         # those 5 dispatch, and the other 17 stay exempt.
-        _dispatches = _re.search(r'if\s+"[-\w]+"\s+in\s+\w+', t)
-        if ("in sys.argv" not in t and "sys.argv[1]" not in t
-                and not _dispatches):
-            continue
+        # WIDENED AGAIN 2026-12-08, AND IT FOUND TWELVE MORE.
+        # Keying on the DISPATCH was still a spelling: a script
+        # that reads `sys.argv` POSITIONALLY has no parser to
+        # refuse for it either, which is how `dial_matrix.py`
+        # fell outside the previous filter by its own recorded
+        # account. The honest predicate is simply TAKES
+        # ARGUMENTS WITHOUT A PARSER - and the recorded
+        # objection, that a wider rule "would flag every
+        # `build_*` script that legitimately takes no
+        # arguments", does not apply to it: such a script has no
+        # `sys.argv` at all and is excluded by the line below.
+        # Measured when this was widened: 27 tools take
+        # arguments without a parser against 146 that take none,
+        # and TWELVE of the 27 answered a help request with a
+        # non-zero exit - cohort_argument, cohort_charts,
+        # cohort_stats, compare_sources, dialback, find_extract,
+        # handover_report, pattern_dials, route_b_sweep, sayn,
+        # verify_permutation, within_stay. None of them did the
+        # WORK on --help, which is the dangerous version; they
+        # refused with a code a wrapper reads as failure.
         if "sys.argv" not in t:
             continue
         _hand.append(f.name)
@@ -383,7 +399,7 @@ def main():
         if _why:
             _unguarded.append("{} ({})".format(f.name,
                                                "; ".join(_why)))
-    check("every script that dispatches on `sys.argv` without a "
+    check("every script that TAKES ARGUMENTS without a "
           "parser ANSWERS --help with exit 0 and REFUSES an "
           "argument it does not know with a non-zero one - {} "
           "such script(s), unguarded: {}"
@@ -394,6 +410,25 @@ def main():
           "trivially - which is the worst kind of clean"
           .format(_hand),
           len(_hand) >= 2)
+    # AND THE WIDENING MUST NOT SILENTLY NARROW AGAIN. The filter
+    # has now been too narrow TWICE - first a spelling, then the
+    # dispatch predicate - and each time the symptom was an
+    # audited set smaller than the number of tools that take
+    # arguments. Pinning the SIZE means a future edit that
+    # reintroduces a narrower rule fails here rather than
+    # passing with fewer scripts examined.
+    _takes = [f.name for f in _scripts
+              if not f.name.startswith("smoke_")
+              and "argparse" not in
+              io.open(str(f), encoding="utf-8").read()
+              and "sys.argv" in
+              io.open(str(f), encoding="utf-8").read()]
+    check("...and it examines EVERY such script rather than a "
+          "subset - {} take arguments without a parser and {} "
+          "were audited, which is the check that would have "
+          "caught both times this filter was too narrow"
+          .format(len(_takes), len(_hand)),
+          sorted(_hand) == sorted(_takes))
 
     # ---- NO SUITE MAY PIN A DIGEST OF FLOATING-POINT OUTPUT ----
     #

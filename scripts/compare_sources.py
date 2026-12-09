@@ -172,6 +172,16 @@ def _wrap(text, width):
 
 
 def main(argv=None):
+    # ASKING IS ANSWERED WITH EXIT 0; an incomplete command
+    # still refuses. A help request that exits non-zero is
+    # read as a FAILURE by any wrapper, which is the fault
+    # the standing audit in `smoke_lint` exists for - it
+    # caught this script when its filter widened from
+    # dispatch-on-membership to takes-arguments-without-a-
+    # parser.
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__)
+        return 0
     argv = list(sys.argv[1:] if argv is None else argv)
     group_by, k, specs = "person_id", 10, []
     rest = []

@@ -2325,11 +2325,20 @@ def main():
               "run directory BY NAME",
               "error" in r and "run directory" in r["error"])
         r = post("/api/pair-verify", {"out": str(tmp)})
+        # THE PROPERTY, NOT THE WORDING. This asserted
+        # "no key.csv" and went red when dialback's refusal was
+        # reordered to name cipher.json FIRST - correctly,
+        # because the cipher is the record that says WHICH pair
+        # a directory holds, so without it there is no pair to
+        # look for. What the bench owes a reader is a refusal
+        # that NAMES a missing file and does not report a
+        # vacuous pass, not which of the three it names.
         check("...and a directory with no pair comes back NOT "
               "ok, naming the missing file rather than "
               "crashing or reporting a vacuous pass",
               "error" not in r and r.get("ok") is False
-              and "no key.csv" in (r.get("report") or ""))
+              and ".json" in (r.get("report") or "")
+              and "needs no cipher" in (r.get("report") or ""))
 
         # ---- THE PATTERNS PANEL. The product the operator
         # described is "show me every pattern and let me choose
