@@ -285,13 +285,15 @@ def reachable_band(frame, child, parent):
     m = a_.notna() & b_.notna()
     if int(m.sum()) < 20:
         return None
-    av = np.sort(a_[m].to_numpy())
-    bv = np.sort(b_[m].to_numpy())
-    hi = float(pd.Series(av).corr(pd.Series(bv),
-                                  method="spearman"))
-    lo = float(pd.Series(av).corr(pd.Series(bv[::-1]),
-                                  method="spearman"))
-    return (lo, hi)
+    # THE ARITHMETIC IS THE SHARED ONE. Three places computed
+    # this separately - here, the neural engine's poison dial and
+    # the shared solve - and they agreed to the ninth decimal on
+    # four shapes, which is how three copies stay invisible until
+    # somebody edits one. The MASK stays a caller's decision:
+    # this one is pairwise-complete, the poison dial takes a
+    # `live` passed in.
+    import synthkit.rearrange as _RA
+    return _RA.partner_band(b_[m].to_numpy(), a_[m].to_numpy())
 
 
 def size_partners(bp, col):

@@ -250,6 +250,56 @@ RA.arrange(_ch, [_sp], [-0.459], np.random.default_rng(11),
            report=_rep3)
 check("an ask below the band FLOOR is caught too",
       len(_rep3.get("asks_outside_partner_band", [])) == 1)
+
+# ---- AND THE BAND WAS COMPUTED IN THREE PLACES
+#
+# The pattern dials, the neural engine's poison dial and the
+# shared solve each carried the same arithmetic - sort both for
+# the ceiling, oppose them for the floor - written where the band
+# was independently rediscovered. They AGREED exactly on four
+# shapes including both asymmetric cases, which is how three
+# copies stay invisible until somebody edits one. Extraction
+# verified behaviour-preserving to the sixth decimal against the
+# values the copies produced.
+print("-- one band, three callers --")
+sys.path.insert(0, str(ROOT / "scripts"))
+import pattern_dials as _PD                           # noqa: E402
+
+_bn = np.random.default_rng(9)
+_bpar = np.zeros(4000)
+_bnz = _bn.random(4000) > 0.95
+_bpar[_bnz] = _bn.integers(1, 4, _bnz.sum())
+_bch = np.round(_bn.gamma(2.0, 3.0, 4000)).astype(float)
+_bfr = pd.DataFrame({"p": _bpar, "c": _bch})
+_bbefore = _PD.reachable_band(_bfr, "c", "p")
+check("the dials still band a coarse pair far inside [-1, +1] "
+      "(%.4f to %.4f)" % _bbefore,
+      _bbefore is not None and -0.9 < _bbefore[0] < 0
+      and 0 < _bbefore[1] < 0.9)
+
+# A TEXT CHECK CANNOT SEE A DEAD PATH. Swap the shared function
+# and the caller must change its answer; a copy carrying its own
+# arithmetic would be unaffected.
+_real_band = RA.partner_band
+RA.partner_band = lambda held, p: (-0.111, 0.222)
+try:
+    _brouted = _PD.reachable_band(_bfr, "c", "p")
+finally:
+    RA.partner_band = _real_band
+check("the dials ROUTE through the shared band rather than "
+      "carrying a copy - stubbing it changes their answer",
+      _brouted == (-0.111, 0.222))
+check("and restoring it restores the real reading",
+      _PD.reachable_band(_bfr, "c", "p") == _bbefore)
+
+_pd_txt = (ROOT / "scripts" / "pattern_dials.py").read_text()
+check("and the dials do not still hold the old inline expression",
+      'pd.Series(bv[::-1])' not in _pd_txt)
+_lc_txt = (ROOT / "scripts" / "latent_challenger.py").read_text()
+check("the poison dial calls the same one",
+      "_RA.partner_band(" in _lc_txt)
+check("and it does not still hold its own inline copy",
+      "np.sort(_cv)[::-1]" not in _lc_txt)
 src_txt = (ROOT / "scripts" / "repair_inversions.py").read_text()
 check("the inversion repair CALLS the shared solve rather than "
       "carrying its own copy - two halves that each decide what "

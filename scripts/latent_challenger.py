@@ -2728,13 +2728,11 @@ class LatentGen:
             # miss rather than an impossible ask. The reachable
             # band is the two extremal arrangements: both sorted
             # the same way is the ceiling, opposed is the floor.
+            # THE SHARED ARITHMETIC, not a third copy of it.
+            import synthkit.rearrange as _RA
             _pv = parent[live].to_numpy()
             _cv = child[live].to_numpy()
-            _ps = pd.Series(np.sort(_pv))
-            _hi = float(_ps.corr(pd.Series(np.sort(_cv)),
-                                 method="spearman"))
-            _lo = float(_ps.corr(pd.Series(np.sort(_cv)[::-1]),
-                                 method="spearman"))
+            _lo, _hi = _RA.partner_band(_cv, _pv)
             if rho_p > _hi + 1e-9 or rho_p < _lo - 1e-9:
                 print("  NOTE {}~{}: {:+.2f} is OUTSIDE what "
                       "this pair can represent. {} holds {} "
