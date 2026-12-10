@@ -3,6 +3,72 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **I SUBSTITUTED A PROXY FOR THE MEASUREMENT AND THEN TREATED THE
+  PROXY'S ANSWER AS THE REAL ONE, AGAINST A HUMAN'S DIRECT
+  OBSERVATION (2026-12-10).** The question was whether an object
+  was in an S3 bucket. The operator had LOOKED AT IT in the
+  console - size, timestamp, neighbouring files. I had no S3
+  access, so I tested something adjacent and cheap on their
+  laptop instead:
+      where aws                      not found
+      %USERPROFILE%\.aws             File Not Found
+      `aws s3` in the session record ZERO occurrences
+      the staged files               still present
+  and concluded THE UPLOAD NEVER HAPPENED. Every one of those
+  readings is true and NONE of them answers the question: they
+  rule out a CLI upload and say nothing about the BROWSER
+  console, which is how it was done and which leaves no trace on
+  disk. **I wrote that caveat down - "the browser console upload
+  is the one path that leaves no trace" - and then concluded past
+  it in the same reply.** The cost was a drafted message
+  retracting a statement that was TRUE, in front of their team,
+  on a request already three weeks late.
+- **THE RULE IS MECHANICAL: AN UNRULED-OUT PATH FORBIDS A
+  CONCLUSION.** Writing "I cannot rule out X" forfeits the right
+  to conclude "not X" in the same breath. This is not a judgment
+  call and it does not need a second opinion - it is the
+  predicate-does-not-match-the-thing fault, which this file
+  already records for a `where aws`-shaped check in code
+  (`_num` being a type check wearing the name of a numeric
+  guard; a scan keyed on a SPELLING; a poll matching its own
+  echo). What was new is only the venue.
+- **AND WHERE THE MEASUREMENT CANNOT BE MADE, SAY SO AND STOP.**
+  The honest output that morning was one sentence - "I cannot see
+  into S3 from here and you can; what does the console show?" -
+  and it ends the whole detour. Substituting a cheaper test for
+  an impossible one and reporting its result as the answer is
+  worse than returning nothing, because nothing is obviously
+  nothing.
+- **DIRECT OBSERVATION OUTRANKS INFERENCE, AND THE ORDER IS NOT
+  NEGOTIABLE.** An operator reading a console is a more direct
+  measurement of "is the file there" than anything derived. Where
+  I believe an observation is misread, the move is to ask for ONE
+  specific detail to re-check - not to build a counter-theory and
+  draft a retraction. This file's whole method is that a
+  measurement beats an argument; a measurement somebody else took
+  is still a measurement.
+- **AND A REVERSAL NEEDS MORE EVIDENCE THAN THE ORIGINAL, NOT
+  LESS.** The same question was answered three times in two days -
+  `-dev` (right), never-uploaded (wrong), non-dev-is-the-
+  destination (wrong) - each stated with confidence and each
+  flip resting on THINNER evidence than the claim it overturned.
+  A conclusion that has already survived contact with the problem
+  is not overturned by a cheaper observation.
+- **AND UNDER TIME PRESSURE, NARROW THE OUTPUT AND NOT THE
+  RIGOUR.** The day ran the other way: looser reasoning, longer
+  prose, while people waited. The operator's own words for it
+  were "more of a pest than a help", and they were describing
+  exactly that inversion.
+- **WHAT MAKES THIS WORTH A RECORD RATHER THAN AN APOLOGY: the
+  rule was already here and was never consulted, because the
+  question did not look like a code question.** This file has
+  caught the same fault class a dozen times inside the numerical
+  path. The memory already notes that the discipline is applied
+  to that path and not to tooling; today extends it to
+  OPERATIONAL REASONING IN CONVERSATION, which had no coverage at
+  all. The verification standard does not get to depend on
+  whether the thing being claimed is a number.
+
 - **I RECORDED THE LEVERAGE ON THE WRONG COLUMN, AND THE
   ARITHMETIC THAT REFUTES IT WAS ALREADY ON THIS FILE
   (2026-12-09).** Last night's conclusion reads "SO THE LEVERAGE
