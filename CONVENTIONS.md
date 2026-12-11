@@ -3,6 +3,63 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE PAIRED REAL ARM REFUTES `--impose-correlations`, AND IT
+  IS THE FIFTH FIXTURE GAIN A CONTROL ARM HAS OVERTURNED
+  (2026-12-11, imp_off against imp_on).** Same source, same seed
+  11, same build, one flag apart, run back to back by the same
+  hand. Every figure read back SPELLED by the machine, and the
+  DENOMINATOR IS UNMOVED at 151 pairs, so this is a comparison
+  rather than two readings:
+      criterion              OFF        ON
+      pairs related          151       151
+      close                  128       123
+      INVERTED                 1         0
+      own-column INVERTED      0         0
+      shapes                31/42     23/42
+      surfaces              16/60     12/50
+      dynamics              40/92     39/92
+  **It loses five close pairs, eight shapes, four surfaces and a
+  dynamics property, and gains the one inversion.** On the
+  criterion it was built for it goes the wrong way.
+- **AND THE ARM REACHED THE MECHANISM, WHICH IS WHAT MAKES THE
+  NEGATIVE WORTH ANYTHING.** The run's own record carries
+  `imposed_correlations` with **151 published pairs, 26 missing
+  and 94 columns permuted** - so the pass fired at full width on
+  the extract rather than finding nothing to do. An arm that
+  cannot reach the thing it tests returns zero and means nothing;
+  this one reached it and the answer is no.
+- **AND THE CONTROL REPRODUCES ITS BASELINE EXACTLY, which is the
+  other half of why it is readable.** Arm A reads close
+  **128/151** against the recorded gf_s11 control of 128/151 -
+  the same figure from a fresh fit on a different build, which is
+  what separates a comparison from two unrelated runs.
+- **THE SURFACES DENOMINATOR MOVED, SO THAT ROW IS NOT A
+  PERCENTAGE COMPARISON.** 60 against 50 compared: the pass
+  changes which surfaces can be measured at all, so 16 and 12 are
+  the comparable figures and the shares are not. This file
+  records three earlier occasions where a conclusion was drawn
+  from a percentage whose denominator moved.
+- **WHY THE FIXTURE MISLED, and it is the limitation already
+  written into the module hours before the arm landed.** Those
+  frames were all-numeric and complete - no sets, no sparse
+  columns, no cycles, no identities, no constraints - and the
+  extract has all five. The imposition runs BEFORE the bound pin,
+  the constraint repair, the date reorder and the identity
+  enforcement, so for an identity child or a date column its
+  arrangement is overwritten while whatever it cost the curves is
+  not. At 94 permuted columns that is most of the frame. Six
+  fixture arms said close goes to full marks on every one; the
+  extract says it loses five pairs.
+- **THE FLAG STAYS OFF AND BOTH ARMS ARE ON RECORD.** It was
+  built off by default for exactly this reason, and the record
+  already said six fixture arms is the standard for building a
+  flag rather than for turning one on. What survives is the
+  finding underneath it - the fitted path publishes a joint
+  correlation matrix and never consumed it - and the single
+  measured gain, the absolute stop clearing without a repair.
+  What is refuted is that imposing the whole matrix at once is
+  the way to spend it.
+
 - **`--impose-correlations` IS BUILT, AND IT IS THE LARGEST
   SINGLE MOVE MEASURED ON `close` (2026-12-11).** The fitted path
   now consumes the joint correlation structure it has been
