@@ -32,6 +32,19 @@ only on pairs the output currently MISSES, so a frame that is
 already right is left alone - on that third frame there are no
 missing pairs and the pass is a no-op by construction.
 
+WHERE IT SITS IN THE PASS ORDER, AND WHAT THAT COSTS. The
+imposition runs BEFORE the bound pin, the within-patient date
+reorder and the arithmetic identity enforcement - so anything
+those passes rewrite, they rewrite afterwards and the imposed
+arrangement for that column is DISCARDED. That is the correct
+ordering rather than an oversight: a declared identity and a
+patient's dates being in order are statements about a ROW, and a
+correlation is a statement about a distribution; the row-level
+facts have to win. The consequence is that the pass cannot help
+an identity CHILD or a date column, and should not be read as
+having tried. Measured on the real extract, which has both; the
+fixtures here have neither.
+
 A SECOND IMPLEMENTATION OF THE ARITHMETIC, DELIBERATELY. The
 authored path's version is stdlib-only because that engine
 targets Python 3.8 with no numpy, which this project's
