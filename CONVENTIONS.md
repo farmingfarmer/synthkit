@@ -3,6 +3,57 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE BAND ARGUMENT APPLIES TO ONE OF THE FOUR COPIED-PAIR
+  MISSES, AND THE OTHER TWO HAVE NO CEILING AT ALL (2026-12-11).**
+  The same two-column read, extended to the other parents in the
+  family. Every figure spelled by the machine, SOURCE side:
+      pair                          all rows   on PQ rows   parent nonzero
+      qty <- active_drug_count        +0.497      +0.497        81.70%
+      cnt <- active_drug_count        +0.238      +0.497        81.70%
+      qty <- condition_count          +0.321      +0.321        96.51%
+      cnt <- condition_count          +0.267      +0.321        96.51%
+      qty <- span_days                     -           -         7.41%
+  **Those parents vary on 82% and 97% of rows**, against
+  `span_days`'s 1.62% overall. A tie structure bounds a Spearman
+  only when the parent is degenerate, so for these two pairs
+  there is NO reachable-band problem: the published +0.497 and
+  +0.342 are reachable by some arrangement, and the record has
+  them generated at **+0.038 and +0.002**. Near-total losses on
+  pairs with no ceiling.
+- **SO THE WHOLE CEILING CHAPTER IS TRUE OF ONE PAIR AND WAS
+  BEING READ AS TRUE OF THE FAMILY.** "The ask is outside the
+  band by a factor of two on every seed" is a correct statement
+  about `procedure_quantity <- span_days` and says nothing about
+  the other two, which this file had left with no measured
+  parent-variability figure at all. A statement about the worst
+  member read as a statement about the group is the
+  measured-at-one-shape fault pointed at a column family.
+- **AND THE ENRICHMENT IS CONFIRMED FROM THE OTHER DIRECTION, ON
+  THE COUNT.** Restricting to the quantity's present rows moves
+  `cnt <- active_drug_count` from **+0.238 to +0.497** - a 2.1x
+  strengthening - and `cnt <- condition_count` from +0.267 to
+  +0.321. That is the same restriction effect the decomposition
+  measured for `span_days`, now measured on two more parents, and
+  it is the mechanism the presence mask has to reproduce.
+- **AND IT GENERALISES THE LEVERAGE STATEMENT RATHER THAN
+  CONTRADICTING IT.** The copy's rho on its rows IS the count's
+  rho restricted to those rows, because the revalue's rank map is
+  monotone. The source count reads +0.497 against
+  `active_drug_count` on exactly those rows and the copy is
+  generated at +0.038 - so the generated COUNT must be losing
+  that relationship too, on a parent that varies on 82% of rows.
+  **Fix the dense count's relationships and three of the four
+  follow through the rank map**, which is what this file already
+  concluded for `span_days` and now holds for two pairs that have
+  no ceiling to blame.
+- **AND `conditions__n` IS NOT IN THE SOURCE FILE AT ALL, so the
+  figures above are its partner `condition_count`.** The `__n`
+  column is set scaffolding derived at search time. The two read
+  +0.321 and +0.342 against the quantity, which is close enough
+  to confirm they are one relationship seen two ways - said
+  explicitly, because quoting a `condition_count` figure under a
+  `conditions__n` heading would be the wrong-column fault.
+
 - **THE ENRICHMENT PREDICTION SCORED, AND THE COPIED PAIR'S ASK
   TURNS OUT TO BE NEARLY REACHABLE RATHER THAN OUTSIDE THE BAND
   BY A FACTOR OF TWO (2026-12-11).** The record left this on
