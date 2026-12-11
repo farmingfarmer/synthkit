@@ -3,6 +3,59 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **`--rearrange-copied` IS BUILT, OFF, WITH BOTH ARMS ON RECORD
+  (2026-12-11).** The pass spends a copied column's arrangement
+  on the pair correlations the BLUEPRINT publishes rather than
+  on the order it inherited from the column it was copied from.
+  The targets are read from `correlations` - every numeric pair
+  the SOURCE relates at 0.1 or more, which is the gate's own
+  floor - so the pass aims at what the criterion measures rather
+  than at a near neighbour, and the solve is
+  `rearrange.arrange`, never a second copy of it.
+- **THE TRADE IS THE WHOLE DESIGN AND IT IS PRICED ON THE
+  EXTRACT.** +0.1279 -> +0.3531 on `pq ~ span_days`, the pair
+  crossing a 0.2 bar; identity tightness 0.4410 -> 0.0043; the
+  multiset identical. OFF by default because a researcher-facing
+  pair against a declared identity is an operator's decision,
+  and because this file records four fidelity gains a control
+  arm later overturned.
+- **AND THE FIXTURE SAYS WHAT IT CANNOT REACH, which took three
+  attempts to get honest.** The first reproduced neither property
+  - its off arm already landed 95% of the published target, so
+  the checks were green about a condition that was not there.
+  Steepening presence reached only 1.87x enrichment. What was
+  missing is the PARENT's coarseness: `span_days` is 98.38% zero
+  and that is what makes the band narrow. Rebuilt with a 95%-zero
+  parent the fixture reproduces both mask properties almost
+  exactly - **source enrichment 4.75x against the extract's 4.58,
+  generated 0.99x against 1.01** - and the suite asserts the
+  enrichment is THERE before testing anything that depends on it.
+  What it still does not reproduce is the dense column's own
+  degradation, so the off arm lands 88% of its ceiling where the
+  extract lands 36%: the suite exercises the MECHANISM and
+  understates the GAIN, and says so in its own docstring.
+- **AND A GUARD I WROTE TURNED OUT TO BE UNREACHABLE, WHICH THE
+  MUTATION FOUND AND THE COMMENT NOW SAYS.** Excluding the copy
+  SOURCE from the targets matters in principle - an ask of ~1.0
+  against one partner spends the whole variance budget and hands
+  back the order the pass exists to spend - and it cannot fire:
+  `correlations` is built from RELATIONSHIP parents and a copy is
+  a CONSTRAINT, so the pair is never published. Measured on the
+  fixture (`driver ~ dense` and `driver ~ sparse` only) and
+  already on record for the extract (`PAIRS 0` between those two
+  columns). The mutation removing it breaks NOTHING, so the check
+  beside it pins where the targets COME FROM rather than
+  pretending to exercise it - which is the dead-guard rule this
+  file applies to a `_STATE_HINT` exclusion and to a redundant
+  campaign guard.
+- **AND THE BAND EARNS ITS PLACE IN A REAL ENGINE PATH.** On that
+  fixture the published ask is +0.7065 and the coarse parent caps
+  the rows at +0.3733, so the run REPORTS the ask as outside the
+  band and lands the edge - which without yesterday's
+  `partner_band` would read as a sampler shortfall. Three
+  mutations bite: the pass removed gives five red, the default
+  flipped on gives four.
+
 - **AND THE TRADE IS PRICED ON THE EXTRACT AT LAST, WHICH TURNS
   THE REFUTED ROUTE INTO A DECISION SOMEBODY CAN MAKE
   (2026-12-11, gf_s11).** Rearranging the copy's own values onto

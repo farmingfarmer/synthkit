@@ -426,6 +426,26 @@ def build_parser(prog=None, add_help=True):
              "916, which is a trade only a paired real arm can "
              "settle.")
     ap.add_argument(
+        "--rearrange-copied", action="store_true",
+        help="rearrange a COPIED numeric column onto the pair "
+             "correlations the blueprint publishes, among the "
+             "rows it is present on. A TRADE, measured on the "
+             "real extract's own written file rather than a "
+             "fixture: procedure_quantity against span_days goes "
+             "from +0.1279 to +0.3531 - exactly the ceiling those "
+             "rows permit - so the drift against a published "
+             "+0.459 falls from 0.331 to 0.106 and the pair "
+             "crosses a 0.2 bar from a MISS to CLOSE, with the "
+             "second graded parent unharmed and the multiset "
+             "identical, because a permutation cannot move a "
+             "published marginal. What it gives up is the "
+             "identity to the column it was copied from: "
+             "tightness 0.441 to 0.004 on the extract, where "
+             "three fixture seeds priced that at 0.92. OFF, "
+             "because a researcher-facing pair against a declared "
+             "identity is an operator's decision rather than a "
+             "default, and both arms are on record.")
+    ap.add_argument(
         "--revalue-copied", action="store_true",
         help="draw a COPIED numeric column's values from its OWN "
              "published grid, placed at the ranks the copy "
@@ -2562,6 +2582,8 @@ def _generate_args(a):
             getattr(a, "solve_token_targets", False)),
         "revalue_copied": bool(
             getattr(a, "revalue_copied", False)),
+        "rearrange_copied": bool(
+            getattr(a, "rearrange_copied", False)),
         # LEFT AT ITS DEFAULT ON PURPOSE, and recorded as such.
         # `--presence-rerank` sets the module CONSTANT, which
         # `dials` already carries; this parameter is the other

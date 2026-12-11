@@ -170,6 +170,29 @@ COPY_COVERAGE_GUARD = False
 # on 90.1% of rows, because the bound-pinning pass clamps the
 # copied column to its own published cap.
 REVALUE_COPIED = False
+
+# REARRANGE A COPIED COLUMN ONTO ITS PUBLISHED CORRELATIONS.
+#
+# OFF, and the trade is the reason rather than caution. Measured
+# on the extract's own written file (gf_s11): rearranging
+# `procedure_quantity` takes its pair with `span_days` from
+# +0.1279 to +0.3531 - exactly the ceiling those rows permit - so
+# the drift against a published +0.459 goes 0.331 to 0.106 and
+# the pair crosses from a MISS to CLOSE, with the second graded
+# parent unharmed (+0.0383 -> +0.0647) and the multiset identical
+# because a permutation cannot move one.
+#
+# WHAT IT COSTS IS THE IDENTITY, and the revalue above keeps that
+# deliberately: its comment records that placing the draw at the
+# copy's own ranks "keeps the order - and with it the rank
+# relationship to the column it was copied from", and the run
+# reports 4 of 4 near-deterministic identities kept. This pass
+# gives that up. On the extract the identity starts at 0.441
+# rather than the 0.92 three fixture seeds read, so the trade is
+# half what the fixture priced - but it is still a trade between
+# a researcher-facing pair and a declared identity, which is an
+# operator's decision and not a default.
+REARRANGE_COPIED = False
 # THE DATE RHYTHM SHIPS OFF. On a fixture it takes the same-day
 # share from 0.016 to 0.358 against a source 0.642 - twenty-two
 # times better - and the mean patient span from 858 days to 496
@@ -3188,7 +3211,8 @@ def generate(blueprint: Dict[str, Any],
              # of a fixture. The paired real arms decide it.
              solve_token_targets: bool = False,
              presence_rerank: Optional[bool] = None,
-             revalue_copied: Optional[bool] = None
+             revalue_copied: Optional[bool] = None,
+             rearrange_copied: Optional[bool] = None
              ) -> pd.DataFrame:
     """Build a table from a blueprint. Nothing else is consulted."""
     bp = resolve(blueprint)
@@ -4145,6 +4169,94 @@ def generate(blueprint: Dict[str, Any],
                         "rows": int(ok.sum())})
         if report is not None and _rv:
             report["revalued_copied"] = _rv
+
+    if (rearrange_copied if rearrange_copied is not None
+            else REARRANGE_COPIED):
+        # THE TARGETS ARE PUBLISHED, not re-derived. The blueprint
+        # carries `correlations` - every numeric pair the SOURCE
+        # relates at 0.1 or more - which is the same floor the
+        # gate's own criteria use, so the pass aims at what the
+        # criterion measures rather than at a near neighbour.
+        from synthkit import rearrange as _RA
+        _ra = []
+        _corr = bp.get("correlations") or []
+        _ra_rng = np.random.default_rng((int(seed) + 7717) % (2 ** 32))
+        for c, src_c in copy_from.items():
+            if c not in out:
+                continue
+            tg = []
+            for o in _corr:
+                a_, b_ = o.get("a"), o.get("b")
+                par = b_ if a_ == c else (a_ if b_ == c else None)
+                if par is None or par == c or par not in out:
+                    continue
+                # BELT AND BRACES, AND SAID AS SUCH RATHER THAN
+                # LEFT TO IMPLY A PROTECTION IT IS NOT PROVIDING.
+                # An ask of ~1.0 against one partner would consume
+                # the whole variance budget and hand back the copy
+                # order the pass exists to spend - so excluding
+                # the copy source matters IF the pair is ever
+                # published. It is not: `correlations` is built
+                # from RELATIONSHIP parents and the copy is a
+                # CONSTRAINT, so the two columns never appear as
+                # a pair. Measured both ways - on this suite's
+                # fixture the published list is `driver ~ dense`
+                # and `driver ~ sparse` only, and the record has
+                # the same for the extract ("PAIRS 0 between the
+                # two columns in the gate's own per-pair
+                # record"). A mutation removing this line
+                # therefore breaks NOTHING, which is why the
+                # check beside it pins where the targets COME
+                # FROM rather than pretending to exercise this.
+                if par == src_c:
+                    continue
+                r_ = o.get("spearman")
+                if r_ is None:
+                    continue
+                tg.append((par, float(r_)))
+            if not tg:
+                continue
+            cur = np.asarray(out[c], dtype=float)
+            live = np.isfinite(cur)
+            pending = masks.get(c)
+            if pending is not None and len(pending) == len(cur):
+                live = live & np.asarray(pending, dtype=bool)
+            if int(live.sum()) < 20:
+                continue
+            rep_c = {}
+            got = _RA.arrange(cur, [out[p] for p, _ in tg],
+                              [r for _, r in tg], _ra_rng,
+                              live=live, report=rep_c)
+            if got is None:
+                continue
+            newv = np.asarray(got[0], dtype=float)
+            # ASKED BESIDE ACHIEVED, always - a dial that reports
+            # only what it was told is a number nobody can act on,
+            # and the per-partner band says when an ask was never
+            # reachable rather than letting a shortfall read as a
+            # sampler miss.
+            ach = []
+            for i, (par, r_) in enumerate(tg):
+                pv = pd.to_numeric(pd.Series(out[par]), errors="coerce")
+                m_ = live & pv.notna().to_numpy()
+                if int(m_.sum()) < 20:
+                    ach.append(None)
+                    continue
+                ach.append(round(float(pd.Series(newv[m_]).corr(
+                    pd.Series(pv.to_numpy()[m_]),
+                    method="spearman")), 4))
+            out[c] = newv
+            _ra.append({"column": c, "copied_from": src_c,
+                        "rows": int(live.sum()),
+                        "partners": [p for p, _ in tg],
+                        "asked": [round(r_, 4) for _, r_ in tg],
+                        "achieved": ach,
+                        "partner_bands": rep_c.get("partner_bands"),
+                        "asks_outside_partner_band":
+                            rep_c.get("asks_outside_partner_band"),
+                        "identity_given_up": src_c})
+        if report is not None and _ra:
+            report["rearranged_copied"] = _ra
 
     pinned = _pin_pass(out, cols, order)
     if report is not None and pinned:
