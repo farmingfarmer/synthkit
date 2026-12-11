@@ -51,9 +51,10 @@ the tool differs most from the alternatives.
 - **The threshold counts people, not rows.** One patient seen two
   hundred times cannot set a published figure alone.
 - **The attacks are run, with controls that can fail.** A clean
-  score from a test that cannot fail is worthless, so every
-  privacy measurement is run twice — once honestly, once against
-  a deliberately leaky generator — and the second must be caught.
+  score from a test that cannot fail is worthless. So every
+  privacy measurement runs twice: once honestly, and once against
+  a deliberately leaky generator. The second must be caught, or
+  neither number counts.
 
 Measured results, and **read the attribution carefully — the
 figures belong to different things**:
@@ -64,14 +65,15 @@ figures belong to different things**:
 | does the release help guess a sensitive field | -0.0055 — no better than on a non-member | a leaky generator fires at +0.2289 |
 
 **The membership figure is from a test cohort, not the real
-extract**, and we call it a floor rather than a certificate: it is
-one cohort shape at one threshold, and it is not a release
-decision for a different cohort. A separate, more aggressive
-battery has been run on the real extract against our experimental
-second engine and read 0.514-0.551 with the republish control
-caught at 1.000 — but that is a different engine from the one
-that produced the delivered file, and it should not be quoted as
-though it certified it.
+extract.** We call it a floor rather than a certificate. It is one
+cohort shape at one threshold, and it is not a release decision
+for a different cohort.
+
+A separate and more aggressive battery has been run on the real
+extract. It read 0.514-0.551, with the republish control caught
+at 1.000. But it ran against our experimental second engine, not
+the one that produced the delivered file — so it must not be
+quoted as though it certified that file.
 
 **What this is not:** it is not a formal differential-privacy
 guarantee for the whole pipeline, and we do not claim one. Ten of
