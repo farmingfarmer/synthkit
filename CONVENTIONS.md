@@ -21,6 +21,44 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   **It loses five close pairs, eight shapes, four surfaces and a
   dynamics property, and gains the one inversion.** On the
   criterion it was built for it goes the wrong way.
+- **AND THE REFUTATION DECOMPOSES COMPLETELY OFF THE TWO
+  ARTIFACTS, WITH NO RE-RUN - TWO THIRDS OF WHAT IT AIMS AT
+  CANNOT BE MOVED BY PERMUTING A COLUMN AT ALL.** Read from the
+  two `fidelity.json` files, every figure spelled by the machine:
+      pairs the pass targeted (miss > 0.2 under A)   30
+        of which set-token SCAFFOLDING               22
+        of which PLAIN columns                        8
+      moved at all between the arms                  10
+      IMMOVABLE                                      20
+        of those, scaffolding                        18
+      on the 8 PLAIN targets  improved 3, worse 3, same 2
+      already-close pairs the pass BROKE              6
+  **Eighteen of the twenty immovable pairs are scaffolding**, and
+  on the eight plain columns it can actually reach the result is a
+  WASH. So the pass spends a 94-column rearrangement, collects
+  nothing net where it has purchase, and breaks six pairs and
+  eight shapes on the way.
+- **AND THAT IS A MECHANISM THIS FILE ALREADY RECORDS, POINTED AT
+  A NEW PASS.** A `__has__` indicator is DERIVED from the set that
+  was drawn - `if c in derived and derived[c] in out: continue` -
+  so a permutation of the indicator cannot persist, which is the
+  same reason a published surface whose child is an indicator
+  cannot be applied by the engine at all. Any rearrangement
+  working on COLUMNS is structurally unable to reach the group
+  that carries most of the extract's close gap.
+- **SO TWO INDEPENDENT ROUTES TO THE SCAFFOLDING PAIRS ARE NOW
+  BOTH MEASURED HARMFUL ON THE REAL EXTRACT, which is the
+  finding worth more than the flag.** Rearranging the SET column
+  reaches them and was measured at close **46/57 to 32/57**;
+  rearranging the INDICATOR cannot reach them at all and costs
+  five close pairs and eight shapes trying. The close bar is
+  therefore not reachable by rearrangement on this extract, and
+  that agrees with the curve trace's own conclusion from the
+  other direction - **158 of 164 curve misses happen inside the
+  DRAW and only six are taken by a later pass.** The work belongs
+  in `_apply_numeric` and the token draw, not in a post-pass, and
+  this is the second independent route to that statement.
+
 - **AND THE ARM REACHED THE MECHANISM, WHICH IS WHAT MAKES THE
   NEGATIVE WORTH ANYTHING.** The run's own record carries
   `imposed_correlations` with **151 published pairs, 26 missing

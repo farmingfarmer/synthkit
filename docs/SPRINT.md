@@ -1,5 +1,47 @@
 # Sprint plan: 2026-10-08 to 2026-10-22
 
+## 2026-12-11 - `--impose-correlations`: built, and refuted by its paired real arm
+
+The fitted path publishes a joint `correlations` matrix and never
+consumed it. `--impose-correlations` imposes it by block
+permutation (Iman-Conover on whole patient blocks, so icc is
+preserved exactly and every marginal survives). Six fixture arms
+took close to full marks and were never worse.
+
+The paired real arm on the 800-patient extract - same seed, same
+build, one flag apart, denominator unmoved at 151 pairs - says no:
+
+| criterion | OFF | ON |
+|---|---|---|
+| pairs related | 151 | 151 |
+| close | **128** | **123** |
+| INVERTED | 1 | **0** |
+| own-column INVERTED | 0 | 0 |
+| shapes | 31/42 | 23/42 |
+| surfaces | 16/60 | 12/50 |
+| dynamics | 40/92 | 39/92 |
+
+The arm reached the mechanism (151 published pairs, 26 missing,
+94 columns permuted) and the control reproduces the recorded
+128/151 exactly, so the negative is a measurement rather than a
+no-op.
+
+Decomposed off the two artifacts: of the 30 pairs it targeted,
+**22 are set-token scaffolding and 18 of the 20 immovable ones
+are scaffolding** - an indicator is derived from its set, so
+permuting it cannot persist. On the 8 plain-column targets the
+result is a wash (3 better, 3 worse, 2 unchanged), and it breaks
+6 already-close pairs.
+
+**The flag stays OFF with both arms on record.** What survives is
+the finding underneath it and one measured gain - the absolute
+stop clears without a repair. What is closed is a route: two
+independent rearrangement routes to the scaffolding pairs are now
+both measured harmful on this extract, which agrees with the
+curve trace's own 158-of-164-inside-the-draw reading.
+
+
+
 Last sprint delivered the demo with its asks shipped same-day,
 the self-contained team bundle with double-click launchers, and
 the neural engine's fidelity campaign on the real extract -
