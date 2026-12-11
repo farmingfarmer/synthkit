@@ -3,6 +3,48 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **AND THE TRADE IS PRICED ON THE EXTRACT AT LAST, WHICH TURNS
+  THE REFUTED ROUTE INTO A DECISION SOMEBODY CAN MAKE
+  (2026-12-11, gf_s11).** Rearranging the copy's own values onto
+  its parent's order, measured on the written file rather than a
+  fixture, every figure spelled back:
+      quantity                       before     after
+      pq ~ span_days                +0.1279   +0.3531
+      pq ~ active_drug_count        +0.0383   +0.0647
+      identity tightness pq ~ pc     0.4410    0.0043
+      multiset preserved                  -       YES
+  **The worst researcher-facing pair goes from a drift of 0.331
+  to 0.106 against a 0.2 bar - from a MISS to CLOSE** - the
+  second graded parent is not harmed, and the multiset is
+  identical because a permutation cannot move one, asserted on
+  the real file rather than argued.
+- **AND THE IDENTITY IT COSTS IS WORTH HALF WHAT THE FIXTURE
+  SAID.** The record prices this trade from three fixture seeds
+  at 0.9159, 0.9370 and 0.9128 falling to about 0.01. On the
+  extract the identity starts at **0.4410**, so what a
+  rearrangement gives up is 0.44 and not 0.92 - the copy is
+  already only half-determined by the column it is copied from
+  before anything is rearranged. A trade quoted from the fixture
+  overstates the cost by a factor of two.
+- **SAID WITH ITS NARROWNESS, because three things here are not
+  what they look like.** This is the EXTREME arm - a single-target
+  sort straight onto the parent's order, which maximises that
+  pair and does the most damage available elsewhere - so it bounds
+  the gain AND the collateral rather than describing what the
+  joint solve would do. The tightness is a ONE-PARENT linear fit
+  and not the gate's own multi-parent `_tightness`, so the LEVELS
+  are not comparable to recorded ones and only the collapse is.
+  And the copy's third parent `conditions__n` is SCAFFOLDING,
+  dropped before the file is written, so one of its three pairs
+  cannot be measured on the deliverable at all.
+- **WHAT THIS RETIRES: "rearranging the revalued values gains
+  NOTHING".** That was measured where the copy's order was
+  already right and the shipped revalue already landed the
+  published correlation - the fixture could not reach the
+  condition, which the record names itself. On the rows the
+  engine actually produces it gains 0.225 of rank correlation and
+  crosses the bar.
+
 - **THE PREDICTION SCORED, AND THEN THE EXTRACT REFUTED THE
   CONCLUSION I DREW FROM A SIMULATION OF IT (2026-12-11).** The
   recorded prediction was that `procedure_quantity`-present rows
