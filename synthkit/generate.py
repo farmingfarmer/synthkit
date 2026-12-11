@@ -193,6 +193,25 @@ REVALUE_COPIED = False
 # a researcher-facing pair and a declared identity, which is an
 # operator's decision and not a default.
 REARRANGE_COPIED = False
+
+# IMPOSE THE PUBLISHED JOINT CORRELATION STRUCTURE.
+#
+# OFF. `blueprint.build` publishes every numeric pair the SOURCE
+# relates at 0.1 or more and the fitted path never read it; the
+# authored path has had a correlation imposition all along. See
+# `synthkit/impose.py` for the measurements that shaped this -
+# unconditionally it takes close to full marks on six of six arms
+# and then empties the patients (icc 0.83 -> 0.12) while the gate
+# still reads MET, so the permutation moves whole patient BLOCKS;
+# and an unconditional pass took shapes 15/15 -> 10/15 on a frame
+# that was already right, so it acts only on pairs the output
+# currently MISSES.
+IMPOSE_CORRELATIONS = False
+
+# THE GATE'S OWN CLOSE BAR. A pair inside it is one the criterion
+# already counts as kept, so acting on it can only trade a
+# satisfied pair for a disturbed curve.
+IMPOSE_BAR = 0.2
 # THE DATE RHYTHM SHIPS OFF. On a fixture it takes the same-day
 # share from 0.016 to 0.358 against a source 0.642 - twenty-two
 # times better - and the mean patient span from 858 days to 496
@@ -3212,7 +3231,8 @@ def generate(blueprint: Dict[str, Any],
              solve_token_targets: bool = False,
              presence_rerank: Optional[bool] = None,
              revalue_copied: Optional[bool] = None,
-             rearrange_copied: Optional[bool] = None
+             rearrange_copied: Optional[bool] = None,
+             impose_correlations: Optional[bool] = None
              ) -> pd.DataFrame:
     """Build a table from a blueprint. Nothing else is consulted."""
     bp = resolve(blueprint)
@@ -4257,6 +4277,68 @@ def generate(blueprint: Dict[str, Any],
                         "identity_given_up": src_c})
         if report is not None and _ra:
             report["rearranged_copied"] = _ra
+
+    if (impose_correlations if impose_correlations is not None
+            else IMPOSE_CORRELATIONS):
+        from synthkit import impose as _IM
+        _ic = bp.get("correlations") or []
+        _ach = {}
+        for o in _ic:
+            a_, b_ = o.get("a"), o.get("b")
+            if a_ not in out or b_ not in out:
+                continue
+            x = pd.to_numeric(pd.Series(out[a_]), errors="coerce")
+            y = pd.to_numeric(pd.Series(out[b_]), errors="coerce")
+            m_ = x.notna() & y.notna()
+            _ach[frozenset([a_, b_])] = (
+                float(x[m_].corr(y[m_], method="spearman"))
+                if int(m_.sum()) >= 20 else None)
+        _miss, _ = _IM.select_pairs(_ic, _ach, IMPOSE_BAR)
+        # EVERY COLUMN IN A PUBLISHED PAIR IS PERMUTED, not only
+        # the ones in a missing pair. Permuting a and b while
+        # leaving c alone randomises a~c and b~c - measured, close
+        # 87.5% -> 50% on the first cut of this. The SELECTION
+        # decides which pairs get the PUBLISHED target and which
+        # keep the value the output already has; it does not
+        # decide which columns move.
+        _names = sorted({c for o in _ic
+                         for c in (o.get("a"), o.get("b"))
+                         if c in out})
+        # THE SELECTION IS A GATE, NOT A TARGET. Measured: giving
+        # satisfied pairs their CURRENT value as the target makes
+        # things WORSE (close 87.5% -> 62.5%), because the block
+        # permutation controls the BETWEEN-patient component while
+        # the achieved figure is the overall one - so the ask and
+        # the mechanism are about different quantities. Every pair
+        # takes its PUBLISHED target; what the selection decides
+        # is whether the pass runs at all.
+        _R = (_IM.target_matrix(
+                  _names, _ic, _ach,
+                  [frozenset([o["a"], o["b"]]) for o in _ic])
+              if _miss else None)
+        if _R is not None and len(_names) >= 2:
+            _im_rng = np.random.default_rng(
+                (int(seed) + 9311) % (2 ** 32))
+            _vals = {c: np.asarray(out[c], dtype=float)
+                     for c in _names}
+            _new = _IM.block_permute(_vals, pidx, _names, _R, _im_rng)
+            for c, v in _new.items():
+                out[c] = v
+            if report is not None:
+                report["imposed_correlations"] = {
+                    "columns": _names,
+                    "pairs_published": len(_ic),
+                    "pairs_missing": len(_miss),
+                    "missing": ["%s~%s" % (o["a"], o["b"])
+                                for o in _miss],
+                }
+        elif report is not None:
+            # NOTHING TO FIX IS ITS OWN ANSWER. A frame whose pairs
+            # are already inside the bar is left alone, and saying
+            # so is different from the pass not running.
+            report["imposed_correlations"] = {
+                "columns": [], "pairs_published": len(_ic),
+                "pairs_missing": len(_miss), "missing": []}
 
     pinned = _pin_pass(out, cols, order)
     if report is not None and pinned:

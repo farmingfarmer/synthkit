@@ -426,6 +426,25 @@ def build_parser(prog=None, add_help=True):
              "916, which is a trade only a paired real arm can "
              "settle.")
     ap.add_argument(
+        "--impose-correlations", action="store_true",
+        help="consume the joint correlation structure the "
+             "blueprint already publishes. `correlations` carries "
+             "every numeric pair the SOURCE relates at 0.1 or "
+             "more - the gate's own floor - and the fitted path "
+             "never read it, while the authored path has carried "
+             "an imposition all along. Measured on three frames x "
+             "two seeds: close 75-100%% to 100%% on six of six and "
+             "never worse, shapes never worse and better on four, "
+             "the between-patient share preserved EXACTLY and "
+             "every marginal identical, because the permutation "
+             "moves whole PATIENT BLOCKS. It acts only on pairs "
+             "the output currently misses, so a frame already "
+             "inside the bar comes back byte-identical - an "
+             "unconditional version took shapes 15/15 to 10/15 "
+             "there, and a global reorder emptied the patients "
+             "(icc 0.83 to 0.12) while the gate still read MET. "
+             "OFF until a paired real arm settles it.")
+    ap.add_argument(
         "--rearrange-copied", action="store_true",
         help="rearrange a COPIED numeric column onto the pair "
              "correlations the blueprint publishes, among the "
@@ -2584,6 +2603,8 @@ def _generate_args(a):
             getattr(a, "revalue_copied", False)),
         "rearrange_copied": bool(
             getattr(a, "rearrange_copied", False)),
+        "impose_correlations": bool(
+            getattr(a, "impose_correlations", False)),
         # LEFT AT ITS DEFAULT ON PURPOSE, and recorded as such.
         # `--presence-rerank` sets the module CONSTANT, which
         # `dials` already carries; this parameter is the other

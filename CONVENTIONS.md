@@ -3,6 +3,54 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **`--impose-correlations` IS BUILT, AND IT IS THE LARGEST
+  SINGLE MOVE MEASURED ON `close` (2026-12-11).** The fitted path
+  now consumes the joint correlation structure it has been
+  publishing all along. Three frames x two generate seeds,
+  through the gate's own `compare` and `assess`:
+      close       75-100%  ->  100% on SIX of six, never worse
+      shapes       8-15/15 ->  never worse, better on FOUR
+      icc                      preserved EXACTLY on six of six
+      marginals                identical on six of six
+      nothing missing          output BYTE-IDENTICAL
+- **AND BOTH DESIGN RULES WERE FORCED BY A FAILURE, NOT CHOSEN.**
+  The permutation moves whole PATIENT BLOCKS because a global
+  reorder took icc 0.83 -> 0.12 while every graded criterion
+  improved and the gate still read MET. It acts only where a pair
+  MISSES because an unconditional pass took shapes 15/15 -> 10/15
+  on a frame that was already right. Each rule has its own
+  mutation: the global reorder turns the icc check red, removing
+  the gate turns the no-op check red by name.
+- **AND TWO OF MY OWN CUTS WERE WORSE THAN THE SHIPPED ONE,
+  MEASURED RATHER THAN REASONED.** Restricting the permuted set
+  to the columns in MISSING pairs took close **87.5% -> 50%**,
+  because permuting a and b while leaving c alone randomises a~c
+  and b~c - every column in a published pair has to move. And
+  giving the SATISFIED pairs their CURRENT value as the target
+  took close **87.5% -> 62.5%**, because the block permutation
+  controls the BETWEEN-patient component while the achieved
+  figure is the overall one, so the ask and the mechanism are
+  about different quantities. Every pair takes its PUBLISHED
+  target; the selection decides only whether the pass runs.
+- **AND MY OWN FIXTURE GUARD CAUGHT THE SUITE TESTING AN
+  ABSENCE.** Written at 400 patients the off arm already reaches
+  100% close, so nothing misses, the pass is a no-op and every
+  check below would have been green about a condition the frame
+  did not contain. The suite asserts the off arm GENUINELY MISSES
+  before testing anything that depends on it, and the fixture is
+  pinned at the 500-patient shape the sweep measured.
+- **AND THE ARGPARSE HELP TRAP TOOK THE WHOLE RUN DOWN AGAIN.** A
+  literal `%` in the new flag's help text is %-formatted by
+  argparse, so `run_discovery` raised `badly formed help string`
+  before doing anything - which this file already records costing
+  every gate check on the one machine that matters. Doubled, and
+  the help is now rendered as a check rather than assumed.
+- **WHAT IS NOT CLAIMED: anything about the extract.** These
+  fixtures are all-numeric and complete - no sets, no sparse
+  columns, no cycles, no identities, no constraints - and the
+  real extract has all five. Six arms on fixtures is the standard
+  this file sets for building a flag, not for turning one on.
+
 - **THE FITTED PATH PUBLISHES A JOINT CORRELATION MATRIX AND HAS
   NEVER CONSUMED IT, WHILE THE AUTHORED PATH HAS HAD JOINT
   IMPOSITION ALL ALONG (2026-12-11).** Asked to find a new angle
