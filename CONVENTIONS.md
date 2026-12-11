@@ -3,6 +3,58 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE ENRICHMENT PREDICTION SCORED, AND THE COPIED PAIR'S ASK
+  TURNS OUT TO BE NEARLY REACHABLE RATHER THAN OUTSIDE THE BAND
+  BY A FACTOR OF TWO (2026-12-11).** The record left this on
+  record before the read and priced it at one command - a
+  two-column read of the extract, no fit and no generate.
+  Measured, every figure spelled by the machine:
+      rows                                     55,428
+      procedure_quantity present               10,697
+      span_days nonzero, ALL rows                1.62%
+      span_days nonzero, PQ-PRESENT rows         7.41%
+      enrichment                                 4.58x
+  The 1.62% reproduces the recorded figure EXACTLY and the 10,697
+  reproduces the recorded presence count, which is what confirms
+  the right two columns of the right file before anything is
+  concluded.
+- **THE PREDICTION HELD ON DIRECTION AND OVERSHOT ON MAGNITUDE BY
+  ABOUT A THIRD.** It claimed "about 10%" and named the refuting
+  branch in advance: "if it comes back near 1.6% the enrichment is
+  NOT in the parent and the band argument does not explain the
+  source's +0.459". It came back at **7.41%** - nearer 10 than
+  1.6 by a wide margin - so the band argument stands, the mask's
+  job is named for the first time, and the predicted size was
+  optimistic. A prediction whose direction holds and whose
+  magnitude is a third out is a prediction that held; one whose
+  SIGN is wrong is not.
+- **AND IT MOVES THE CEILING FROM "OUTSIDE BY 2x" TO "SHORT BY A
+  FEW HUNDREDTHS".** The recorded sweep of what the source's rows
+  must have for +0.459 to be reachable reads 1.62% -> +0.219,
+  5% -> +0.379, 10% -> +0.488. **Interpolated at 7.41% the
+  ceiling is about +0.43 against an ask of +0.459** - said as an
+  INTERPOLATION of a recorded sweep rather than as a measurement,
+  because the cell at 7.41% was never run. So a mask that
+  reproduced the source's own enrichment would land the pair to
+  within a few hundredths, where a flat mask bands it at +0.206.
+- **SO THE MASK'S SHORTFALL IS NOW A RATIO RATHER THAN A
+  MYSTERY: 1.7% AGAINST THE SOURCE'S 7.41%, A 4.4-FOLD MISS.**
+  The recorded flat-mask reading is that only about 1.7% of the
+  copy's present rows have a span that varies at all. The source
+  has 7.41%. That is the single sharpest statement this chapter
+  has produced and it is measured on the extract rather than on a
+  fixture: the presence solve's job is to choose rows enriched
+  4.6-fold in the PARENT's own variability, and the engine
+  currently chooses rows that are not enriched at all.
+- **WHAT IS STILL NOT CLAIMED: that a perfect mask closes the
+  pair.** +0.43 against +0.459 leaves about 0.03, and the gate's
+  bar is 0.2 - so on this arithmetic the pair would go from a
+  0.331 miss to inside the bar, which is a pass rather than an
+  exact landing. Nor is anything claimed about the other four
+  researcher-facing misses: `active_drug_count` and
+  `conditions__n` have no measured enrichment figure, and
+  `bmi <- race` is a different measure entirely.
+
 - **THE PAIRED REAL ARM REFUTES `--impose-correlations`, AND IT
   IS THE FIFTH FIXTURE GAIN A CONTROL ARM HAS OVERTURNED
   (2026-12-11, imp_off against imp_on).** Same source, same seed
