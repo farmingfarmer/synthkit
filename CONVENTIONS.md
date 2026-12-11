@@ -3,6 +3,63 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE PREDICTION SCORED, AND THEN THE EXTRACT REFUTED THE
+  CONCLUSION I DREW FROM A SIMULATION OF IT (2026-12-11).** The
+  recorded prediction was that `procedure_quantity`-present rows
+  would carry nonzero `span_days` on about 10% against 1.62% over
+  all rows, with 1.6% named as the refuting value. Measured on the
+  source, every figure spelled back by the machine:
+      rows                                55,428   right file
+      present rows                        10,697
+      nonzero span, ALL rows              1.62%    matches the
+                                                   recorded 98.38%
+      nonzero span, PRESENT rows          7.41%
+      enrichment                          4.58x
+  **The direction is confirmed decisively and the magnitude is a
+  quarter low** - 7.41% against a predicted 10%, where 1.6% would
+  have killed the band argument outright.
+- **AND THE SOURCE SITS AT 93% OF THE CEILING ITS OWN ROWS
+  PERMIT, WHICH IS THE STRONGEST FORM OF THE BAND ARGUMENT.**
+  Measured on the extract rather than simulated:
+      source   achieved +0.4588   ceiling +0.4934   93.0%
+      generated achieved +0.1279  ceiling +0.3531   36.2%
+  The +0.4588 reproduces the published +0.459 to three decimals
+  from an independent read, which is what makes the rest
+  readable. And the mask is EXACTLY FLAT: 3.53% of the generated
+  present rows carry a nonzero span against 3.48% of all of them,
+  a ratio of **1.01** against the source's 4.58.
+- **BUT "NO REARRANGEMENT CAN CLOSE IT" IS REFUTED, AND IT WAS
+  REFUTED BY READING THE GENERATED FILE INSTEAD OF SIMULATING
+  IT.** Yesterday's band was measured on a flat mask drawn over a
+  span column built 98.38% zero - the SOURCE's shape. The actual
+  generated column is 96.52% zero, so its ceiling is **+0.3531
+  against the +0.206 to +0.225 I simulated, understated by 39%**.
+  A rearrangement landing that ceiling puts the pair at a drift of
+  **0.106 against a 0.2 bar - INSIDE close**. The gap decomposes
+  on real data:
+      total                                 +0.3309  100%
+      the source is below its own ceiling   -0.0346   -10%
+      the MASK lowers the ceiling           +0.1403    42%
+      the ARRANGEMENT misses its ceiling    +0.2252    68%
+  **The arrangement is the dominant term**, which is the opposite
+  of what a simulation said twice.
+- **THAT IS THE PROXY-FOR-MEASUREMENT FAULT AGAIN, THREE DAYS
+  RUNNING, AND THE SECOND TIME INSIDE THE WEEK I WROTE THE RULE
+  FOR IT.** The entry above this one says where the measurement
+  cannot be made, say so and stop - and a simulation of a file
+  that is SITTING ON DISK is not a measurement that could not be
+  made, it is one I did not take. The generated span marginal
+  being 2.1x the source's nonzero mass is itself a finding nobody
+  had, and it was invisible for exactly as long as I was
+  generating my own span column instead of reading theirs.
+- **WHAT IS NOT CLAIMED.** That a rearrangement lands the ceiling
+  exactly - `arrange` was measured landing a band edge to within
+  0.001, but on planted data. That it is free - the identity
+  tightness cost (0.92 -> 0.01) is measured and real, so this is
+  a TRADE between a researcher-facing pair and a declared
+  identity. And nothing here is claimed for the copy's other two
+  parents, which have no count counterpart and keep 8% and 1%.
+
 - **I SUBSTITUTED A PROXY FOR THE MEASUREMENT AND THEN TREATED THE
   PROXY'S ANSWER AS THE REAL ONE, AGAINST A HUMAN'S DIRECT
   OBSERVATION (2026-12-10).** The question was whether an object
