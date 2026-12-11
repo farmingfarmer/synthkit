@@ -3,6 +3,83 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE FITTED PATH PUBLISHES A JOINT CORRELATION MATRIX AND HAS
+  NEVER CONSUMED IT, WHILE THE AUTHORED PATH HAS HAD JOINT
+  IMPOSITION ALL ALONG (2026-12-11).** Asked to find a new angle
+  on multivariate fidelity after months of incremental work, and
+  the angle is a capability already in the tree. `blueprint.build`
+  publishes `correlations` - every numeric pair the SOURCE relates
+  at 0.1 or more, which is the gate's own floor - and
+  `tableplan.py` carries a CORRELATION IMPOSITION (Iman-Conover)
+  that consumes exactly that pair shape for the authored path.
+  Measured by grep: `bp.get("correlations")` appears **ONCE** in
+  `generate.py` and it is the line added today for
+  `--rearrange-copied`. **Before today the fitted path never read
+  its own published correlation matrix at all.** That is the
+  capability-present-in-one-branch fault, which this file records
+  more than any other, sitting on the criterion that has been
+  stuck for months.
+- **AND THE METHOD DECISIVELY FIXES THE STUCK CRITERION.**
+  Reorder each generated column so its rank pattern matches a
+  reference sample carrying the published matrix - a PERMUTATION,
+  so every marginal survives exactly. Three frames x two generate
+  seeds, through the gate's own `compare` and `assess`:
+      close           62.5-100%  ->  100% on SIX of six
+      shapes tracked     9-17/18 ->  18/18 on six of six
+      MET                  False ->  True on six of six
+      marginals                     identical, asserted
+- **BUT A GLOBAL REORDER DESTROYS THE PATIENTS, AND THE GATE DID
+  NOT CATCH IT.** A column's values move between people, so a
+  column that is 85% a property of the person stops being one.
+  Measured on a frame built with a real patient course:
+      icc   source 0.854-0.865
+            generated 0.811-0.835   the engine reproduces it
+            after imposition 0.124-0.128   the patients are GONE
+  **And the gate reported MET on that frame**, because
+  `dynamics tracked` is conditional and was not among the graded
+  criteria there. A pass that empties the longitudinal structure
+  while every graded criterion improves is the worst shape of
+  result this project can produce, and it is only visible because
+  the icc was measured directly rather than waited for.
+- **THE FIX IS THE DECOMPOSITION THE ENGINE'S OWN VOCABULARY
+  ALREADY USES.** Two variants bracket it. Imposing WITHIN each
+  patient preserves icc EXACTLY (0.833 -> 0.833) and buys
+  essentially nothing (drift 0.1274 -> 0.1206), because at an icc
+  of 0.85 the correlation lives BETWEEN patients where a
+  within-patient permutation cannot reach. Permuting whole
+  PATIENT BLOCKS - a block moves to another patient's slot
+  carrying that patient's course intact - preserves icc exactly
+  AND the marginal exactly, and reaches the between-patient
+  structure. **Blocks are swapped only among patients of the same
+  visit count**, because a ragged swap would change how many
+  visits somebody had.
+- **AND THE SWEEP SAYS IT IS A TRADE RATHER THAN A WIN, WHICH ONE
+  ARM WOULD HAVE HIDDEN.** Three frames x two seeds on the block
+  variant:
+      close           75-100%  ->  100% on all six, never worse
+      shapes            8-15/15 ->  mixed: FOUR arms improve
+                                    (8->14, 9->15, 10->15, 10->15)
+                                    and TWO DEGRADE BADLY
+                                    (14->8, 15->10)
+      icc kept                      all six
+      marginals identical           all six
+  The two that degrade are the frame where generation had ALREADY
+  nailed the curves - imposing a Gaussian rank structure replaces
+  good curve structure with a monotone one. It fixes what is
+  broken and breaks what works, so it is NOT safe as an
+  unconditional post-pass and nothing is shipped on it.
+- **WHAT THIS ESTABLISHES, AND WHAT IT DOES NOT.** Established:
+  the joint structure is published and unused; consuming it moves
+  the stuck criterion to full marks on every arm tried; the
+  patient-block form does that while preserving icc and the
+  marginals exactly. NOT established: that it helps on a frame
+  with sets, sparse columns, cycles, identities or constraints -
+  these fixtures have none of those, and the real extract has all
+  of them. The next step is a SELECTIVE form - impose only on
+  pairs the gate currently misses - measured against the same
+  sweep, because an unconditional pass is already refuted by two
+  of its own six arms.
+
 - **`--rearrange-copied` IS BUILT, OFF, WITH BOTH ARMS ON RECORD
   (2026-12-11).** The pass spends a copied column's arrangement
   on the pair correlations the BLUEPRINT publishes rather than
