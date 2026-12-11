@@ -33,8 +33,9 @@ already right is left alone - on that third frame there are no
 missing pairs and the pass is a no-op by construction.
 
 WHERE IT SITS IN THE PASS ORDER, AND WHAT THAT COSTS. The
-imposition runs BEFORE the bound pin, the within-patient date
-reorder and the arithmetic identity enforcement - so anything
+imposition runs BEFORE the bound pin, the constraint repair,
+the within-patient date reorder and the arithmetic identity
+enforcement - so anything
 those passes rewrite, they rewrite afterwards and the imposed
 arrangement for that column is DISCARDED. That is the correct
 ordering rather than an oversight: a declared identity and a
