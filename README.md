@@ -141,6 +141,11 @@ and breaks in company shows up here and nowhere else.
 python scripts/end_to_end.py --patients 500 -o docs/e2e --report
 ```
 
+Example output, from a 500-patient fixture run on 2026-09-18.
+A run's own numbers are the record of what that build measured,
+so they are dated rather than refreshed in place — re-run the
+command above for current figures.
+
 ```
 patients learned from              250
 real relationships found           2
@@ -228,11 +233,22 @@ arguable in a meeting.
 - **Backends**: Ollama (local), AWS Bedrock (Converse API,
   injectable client), Anthropic API, deterministic stub.
 
+## Describing it to someone else
+
+`docs/ONE_PAGER_SOURCE.md` is plain-language source material for
+a summary or a one-pager — what the tool is, the privacy
+position, what is measured and what is NOT claimed. Every figure
+in it is dated and attributed, including which engine produced
+which result, because two engines are measured here and their
+numbers are not interchangeable.
+
 ## Quickstart
 
 ```bash
 pip install -e .
-python scripts/smoke_tables.py        # any suite; 13 suites, 261+ checks
+python scripts/run_all_smokes.py      # the whole net: 150 suites,
+                                      # 5,142 checks (2026-12-11)
+python scripts/smoke_tables.py        # or any single suite
 synthkit gui                          # the bench
 synthkit types --src your.csv --out run1 --group-by id  # 2-second
                                       # type check, run first
