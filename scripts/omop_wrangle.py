@@ -83,6 +83,53 @@ def num(v: str):
         return None
 
 
+# Every source column this wrangler READS, by table. The tidy file
+# is a PROFILING view and keeps far less than the source offers -
+# that is deliberate, but a selection nobody can see is a selection
+# nobody can audit, which is how four populated fields
+# (reason_for_visit, med_service, condition_status_source_value,
+# condition_source_value_desc) sat unused for a month. `dropped()`
+# prints what was left behind, BY NAME, on every run.
+CARRIED = {
+    "person.csv": (
+        "person_id", "year_of_birth", "gender_source_value",
+        "race_source_value", "ethnicity_source_value"),
+    "visit_occurrence.csv": (
+        "visit_occurrence_id", "person_id", "visit_start_date",
+        "visit_end_date", "visit_source_value",
+        "admitted_from_source_value", "discharged_to_source_value",
+        "reason_for_visit", "med_service"),
+    "condition_occurrence.csv": (
+        "visit_occurrence_id", "standard_concept_name",
+        "concept_name", "condition_source_value",
+        "condition_source_value_desc",
+        "condition_status_source_value"),
+    "procedure_occurrence.csv": (
+        "visit_occurrence_id", "concept_name",
+        "procedure_source_value", "quantity"),
+    "drug_exposure.csv": (
+        "visit_occurrence_id", "concept_name",
+        "drug_source_value", "route_source_value"),
+    "measurement.csv": (
+        "visit_occurrence_id", "standard_concept_name",
+        "concept_name", "measurement_source_value",
+        "value_as_number", "range_low", "range_high"),
+}
+
+
+def dropped(rows, table, note):
+    """Say which source columns this run did NOT carry."""
+    if not rows:
+        return
+    have = list(rows[0].keys())
+    kept = [c for c in have if c in CARRIED.get(table, ())]
+    left = [c for c in have if c not in CARRIED.get(table, ())]
+    note("{}: {} column(s) present, {} carried, {} NOT carried"
+         .format(table, len(have), len(kept), len(left)))
+    if left:
+        note("    not carried: {}".format(", ".join(left)))
+
+
 def read(path: Path):
     if not path.exists():
         return []
@@ -128,7 +175,9 @@ def main() -> None:
     # ---------- visits (the spine) ----------
     visits = {}
     dupes = 0
-    for r in read(src / "visit_occurrence.csv"):
+    _vrows = read(src / "visit_occurrence.csv")
+    dropped(_vrows, "visit_occurrence.csv", note)
+    for r in _vrows:
         vid = norm_key(r.get("visit_occurrence_id", ""))
         if not vid:
             continue
@@ -145,6 +194,13 @@ def main() -> None:
             "visit_type": clean(r.get("visit_source_value", "")),
             "admitted_from": clean(
                 r.get("admitted_from_source_value", "")),
+            # Administrative fields. They carry little for a
+            # distribution fit, which is why they were missed, and
+            # they are the whole question for DRG / CDI work.
+            "discharged_to": clean(
+                r.get("discharged_to_source_value", "")),
+            "reason_for_visit": clean(r.get("reason_for_visit", "")),
+            "med_service": clean(r.get("med_service", "")),
             "span_days": ((end - start).days
                           if start and end else ""),
         }
@@ -153,8 +209,13 @@ def main() -> None:
 
     # ---------- conditions per visit ----------
     cond = defaultdict(list)
+    cond_adm = defaultdict(list)
+    cond_desc = defaultdict(list)
     orphan_c = 0
-    for r in read(src / "condition_occurrence.csv"):
+    _crows = read(src / "condition_occurrence.csv")
+    dropped(_crows, "condition_occurrence.csv", note)
+    _status_seen = defaultdict(int)
+    for r in _crows:
         vid = norm_key(r.get("visit_occurrence_id", ""))
         name = clean(r.get("standard_concept_name", "")) or \
             clean(r.get("concept_name", "")) or \
@@ -164,9 +225,30 @@ def main() -> None:
             continue
         if name and name.lower() != "no matching concept":
             cond[vid].append(name)
+            # The source codes in ICD-10 while the STANDARD concept
+            # is SNOMED, so the readable text lives in the source
+            # description - which is why preferring the standard
+            # name left a clinician reading bare codes.
+            desc = clean(r.get("condition_source_value_desc", ""))
+            if desc:
+                cond_desc[vid].append(desc)
+            # ADMITTING vs DISCHARGE is the present-on-admission
+            # proxy. It is what separates a comorbidity from a
+            # hospital-acquired condition.
+            st = clean(r.get("condition_status_source_value", "")).upper()
+            if st:
+                _status_seen[st] += 1
+            if st == "ADMITTING":
+                cond_adm[vid].append(name)
     note("condition_occurrence.csv: {} visits carry conditions "
          "({} rows without a resolvable visit)"
          .format(len(cond), orphan_c))
+    if _status_seen:
+        note("    diagnosis status: {}".format(", ".join(
+            "{} {}".format(k, v) for k, v in
+            sorted(_status_seen.items(), key=lambda kv: -kv[1])[:6])))
+        note("    {} visit(s) carry an ADMITTING diagnosis"
+             .format(len(cond_adm)))
 
     # ---------- procedures per visit ----------
     proc = defaultdict(list)
@@ -271,10 +353,12 @@ def main() -> None:
     # ---------- assemble ----------
     cols = (["visit_id", "person_id", "visit_start_date",
              "visit_end_date", "span_days", "visit_type",
-             "admitted_from", "age_at_visit", "year_of_birth",
+             "admitted_from", "discharged_to", "reason_for_visit",
+             "med_service", "age_at_visit", "year_of_birth",
              "gender", "race", "ethnicity"]
             + top
             + ["condition_count", "conditions",
+               "conditions_admitting", "condition_descs",
                "procedure_count", "procedures", "procedure_quantity",
                "active_drug_count", "active_drugs", "drug_routes"])
     rows_out = []
@@ -296,6 +380,9 @@ def main() -> None:
             "span_days": v["span_days"],
             "visit_type": v["visit_type"],
             "admitted_from": v["admitted_from"],
+            "discharged_to": v["discharged_to"],
+            "reason_for_visit": v["reason_for_visit"],
+            "med_service": v["med_service"],
             "age_at_visit": age,
             "year_of_birth": p.get("year_of_birth", ""),
             "gender": p.get("gender", ""),
@@ -303,6 +390,10 @@ def main() -> None:
             "ethnicity": p.get("ethnicity", ""),
             "condition_count": len(cond.get(vid, [])),
             "conditions": "; ".join(sorted(set(cond.get(vid, [])))),
+            "conditions_admitting":
+                "; ".join(sorted(set(cond_adm.get(vid, [])))),
+            "condition_descs":
+                "; ".join(sorted(set(cond_desc.get(vid, [])))),
             "procedure_count": len(proc.get(vid, [])),
             "procedures": "; ".join(sorted(set(proc.get(vid, [])))),
             "procedure_quantity": (proc_qty.get(vid, "") or ""),

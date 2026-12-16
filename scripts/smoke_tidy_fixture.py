@@ -678,6 +678,35 @@ def main():
               "fixed".format(_rank, len(_toks), _S.EXPAND_CAP),
               _rank >= 0 and _rank >= _S.EXPAND_CAP)
 
+    # ---- the wrangler's column selection is REPORTED ----------
+    # Four populated source fields sat uncarried for a month
+    # because the allow-list was silent, not because it was wrong.
+    # What is pinned is the REPORT, so a future narrowing is loud.
+    import subprocess as _sp, tempfile as _tf, os as _os
+    _wr = ROOT / "scripts" / "omop_wrangle.py"
+    _fx = ROOT / "data" / "mimic_omop"
+    if _wr.exists() and _fx.exists():
+        _td = _tf.mkdtemp()
+        _out = _os.path.join(_td, "t.csv")
+        _r = _sp.run([sys.executable, str(_wr), "--src", str(_fx),
+                      "-o", _out, "--report"],
+                     capture_output=True, text=True, timeout=300)
+        _txt = (_r.stdout or "") + (_r.stderr or "")
+        check("wrangle: the run REPORTS columns it did not carry",
+              "NOT carried" in _txt and "not carried:" in _txt)
+        _hdr = ""
+        if _os.path.exists(_out):
+            with open(_out, encoding="utf-8") as _f:
+                _hdr = _f.readline()
+        for _c in ("discharged_to", "reason_for_visit", "med_service",
+                   "conditions_admitting", "condition_descs"):
+            check("wrangle: carries {}".format(_c), _c in _hdr)
+        check("wrangle: diagnosis status is counted in the report",
+              "diagnosis status:" in _txt)
+    else:
+        print("NOTE: wrangler or mimic fixture absent - "
+              "column-report checks skipped")
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))
