@@ -3,6 +3,53 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A COHORT REQUEST HAS TWO FLOORS THAT WANT DIFFERENT THINGS,
+  AND ASKING IN PATIENTS SATISFIES NEITHER (2026-12-15).** Sizing
+  a pilot cohort, the operator asked whether the ask should be in
+  records rather than patients. It has to be BOTH, because two
+  independent floors bind:
+      PRIVACY floor   counts PATIENTS. A value is published only
+                      if >=10 distinct patients carry it, so it
+                      sets how many patients per LEVEL.
+      STATISTICAL floor counts ROWS. This file's own marginal
+                      noise floor is 1.6/sqrt(rows), so at 200
+                      rows it reads 0.113 against a 0.05 bar and
+                      a FAITHFUL file would be graded a failure.
+  **At 200 rows our own instruments cannot read our own output**,
+  which is the measured-at-one-scale fault pointed at a cohort
+  request instead of a fixture.
+- **AND THE TWO ARE SATISFIED BY DIFFERENT PROPERTIES OF THE SAME
+  ASK, WHICH IS WHY THE NUMBER ALONE IS NOT THE ANSWER.**
+  Concentrating the cohort into 12-15 levels at ~15 patients each
+  clears the privacy floor; asking for those patients' COMPLETE
+  ENCOUNTER HISTORY rather than their index encounter alone takes
+  the same 200 patients to ~4,000 rows and clears the statistical
+  one. The patient count - the number a stakeholder budgets - does
+  not move at all. Only the SHAPE of the pull does.
+- **AND 15 RATHER THAN 10 BECAUSE A SPLIT IS TAKEN AFTER THE
+  COUNT.** This file already records that the two halves screen on
+  different populations, the engine on its training split. A level
+  sitting at exactly k drops under the floor the moment any
+  holdout is carved; at 15 it survives one.
+- **AND A COLUMN PRESENT ON ONLY THE INDEX ROWS STAYS
+  UNGRADEABLE, WHICH IS STATED RATHER THAN DISCOVERED.** The
+  answer-key column exists on ~200 of ~4,000 rows, so its own
+  marginal check correctly reports NOT READABLE - publishable,
+  unverifiable. Grading it needs ~1,000 index encounters. A limit
+  named in the request costs nothing; the same limit found by the
+  recipient costs the engagement.
+- **AND AN ANSWER KEY MUST BE COHERENT WITH THE ROW IT SITS ON,
+  WHICH IS A DIFFERENT PROPERTY FROM EITHER FLOOR.** If a
+  grouper-assigned label and the codes it is derived from are
+  generated independently, the recipient's tool disagrees with the
+  key on most rows and **the disagreement is OUR artifact** - the
+  pilot then measures our synthesis rather than their tool, which
+  is the worst available outcome and reads as their failure.
+  Checkable before shipping without a grouper: does each generated
+  row's (label, principal code) pairing occur in the SOURCE at
+  all? Named as the check to run on the first file rather than
+  assumed to hold.
+
 - **THE ANSWER KEY A PILOT NEEDS IS EXACTLY THE SHAPE OUR k
   SCREEN DESTROYS, AND A PLAIN SAMPLE SIZE WOULD HAVE KILLED IT
   SILENTLY (2026-12-15).** The recipient's own scoping document
