@@ -3,6 +3,56 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A PATIENT'S DIAGNOSES DO NOT CARRY OVER BETWEEN VISITS, AND
+  THE GAP IS A FACTOR OF FIFTEEN (2026-12-16).** Asked whether the
+  engine could be given cross-encounter clinical linkage in time
+  for a pilot, and the honest first move was to price the gap
+  rather than the build. Measured on the real extract and on the
+  current engine's own output, same cohort, same column:
+      share of a visit's condition tokens that also appeared at
+      that patient's PREVIOUS visit
+        SOURCE      25.2%   over 197,189 tokens, 800 patients
+        GENERATED    1.7%   over 162,004 tokens, 800 patients
+  **A quarter of real diagnoses recur and ours recur at 1.7%**,
+  which is about what independent draws give by coincidence. The
+  structure is ABSENT rather than weakened - a real patient comes
+  back with their chronic conditions and a synthetic one comes
+  back with a fresh draw.
+- **AND IT IS STRUCTURAL, CONFIRMED IN THE CODE RATHER THAN
+  INFERRED.** `lag_parents` is read ONLY inside `_apply_numeric`;
+  `_draw_list`, `_draw_categorical`, `_draw_list_sized` and
+  `_informative_sets` never see it. So cross-visit structure is
+  **numeric-only**: a patient's labs drift across visits in the
+  learned way and their DIAGNOSES are drawn with no reference to
+  the previous visit. The capability was never partial there - it
+  does not reach set columns at all.
+- **THE FIX HAS A SHAPE AND A KNOWN COMPETITOR.** A set column's
+  placement is already a PERMUTATION, so the published token
+  shares and set sizes cannot drift, and the repeat rate is one
+  aggregate per column - k-safe over every patient. But that same
+  permutation already has a job: `_informative_sets` spends it on
+  token relationships, and this file measures that tension
+  directly (a deterministic implication lands at 94% against two
+  competing tokens and 51% against four). **A third objective on
+  one permutation is the shape four earlier token tiers came out
+  near zero-sum on.**
+- **SO THE ANSWER TO "CAN WE BUILD IT QUICKLY" IS NO, AND THE
+  EVIDENCE IS THIS FILE'S OWN RECORD RATHER THAN A FEELING.**
+  Five fidelity features built on this pattern have been
+  overturned or traded by their paired real arm, the most recent
+  yesterday with six green fixture arms behind it. Three to four
+  days to build and check, and no better than even odds it
+  survives its arm. What IS free and unused: `--lags` was not
+  switched on for the deliverable, so the file a recipient holds
+  carries no discovered cross-visit relationship at all.
+- **AND MEASURING THE GAP WAS WORTH MORE THAN BUILDING WOULD HAVE
+  BEEN THIS WEEK.** The number goes in the scope note, so the
+  limitation is ours to state rather than the recipient's to
+  find - and a clinician who reads charts for a living was always
+  going to notice that a readmitted patient came back for
+  something unrelated. Pricing a gap before promising a timeline
+  is the cheaper half of the work.
+
 - **WE NEARLY ASKED FOR ORDERED DATA THE PIPELINE DISCARDS AT BOTH
   ENDS, AND THE OPERATOR CAUGHT IT (2026-12-16).** A field request
   asked a data owner for diagnosis and procedure codes "in coded
