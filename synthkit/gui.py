@@ -2216,7 +2216,16 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if self.path == "/health":
+            # A load balancer's health probe. It answers only that
+            # the process is up and serving - it does NOT say a run
+            # succeeded, and a batch task is judged by its EXIT CODE
+            # rather than by this. Kept deliberately cheap: no disk,
+            # no import, nothing that can block, because a probe that
+            # can hang takes the service down to report that the
+            # service is down.
+            self._send(200, b'{"status": "ok"}')
+        elif self.path in ("/", "/index.html"):
             self._send(200, PAGE.encode("utf-8"), "text/html")
         elif self.path == "/api/presets":
             self._send(200, json.dumps(

@@ -111,5 +111,14 @@ WORKDIR /work
 # deployment surface rather than by running it.
 ENV PYTHONUNBUFFERED=1
 
+# A container-level health check, which is what a RUN-TO-COMPLETION
+# task can actually use: ECS judges a batch task by its EXIT CODE,
+# not by an HTTP probe, so this only answers "is the tool installed
+# and runnable in this image". It does NOT say a run succeeded.
+# HEALTHCHECK does not go through ENTRYPOINT, so the command is
+# spelled in full.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD synthkit version > /dev/null 2>&1 || exit 1
+
 ENTRYPOINT ["synthkit"]
 CMD ["batch", "--help"]

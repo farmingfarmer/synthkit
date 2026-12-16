@@ -121,6 +121,27 @@ def main():
             return json.loads(r.read().decode("utf-8"))
 
     try:
+        # ---------- the load balancer's probe ----------
+        # Asked for by the AWS side. It answers only that the
+        # process is serving - it does NOT say a run succeeded, and
+        # a batch task is judged by its EXIT CODE rather than by
+        # this. The two are easy to conflate and the distinction is
+        # what decides whether an ALB is needed at all.
+        # Caught, because a MISSING route raises HTTPError and would
+        # kill the suite before printing a FAIL line - which reads
+        # exactly like a check that cannot fail. This project has
+        # paid for that confusion more than once.
+        try:
+            _hs, _hb = get("/health")
+        except Exception as _exc:
+            _hs, _hb = 0, "{}"
+            print("    /health raised: {}".format(_exc))
+        check("/health answers 200 for a load balancer probe",
+              _hs == 200 and json.loads(_hb).get("status") == "ok")
+        check("/health is cheap - it serves without touching a run "
+              "directory or the filesystem",
+              _hs == 200 and len(_hb) < 64)
+
         # ---------- the page ----------
         status, html = get("/")
         check("bench page serves with its identity markers",

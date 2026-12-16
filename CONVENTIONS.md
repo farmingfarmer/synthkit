@@ -3,6 +3,55 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **I ANSWERED A DEPLOYMENT QUESTION IN A MEETING FROM MEMORY AND
+  THE ANSWER WAS WRONG (2026-12-16).** Asked which ports the ECS
+  task needs, the room settled on 80. Read rather than recalled:
+  the Dockerfile declares **no EXPOSE**, `CMD` is `batch`, and the
+  only HTTP server in the package binds to **127.0.0.1**, so it
+  would refuse an outside connection even if a port were mapped.
+  `synthkit batch` reads one object from S3, computes, writes
+  back, and EXITS - it needs **outbound 443 and nothing inbound**.
+  A security group built on the meeting answer would have opened a
+  port the tool never listens on.
+- **AND THE THREE ASKS SHARED AN ASSUMPTION NOBODY HAD STATED.** A
+  certificate, an open port and an HTTP `/health` probe are
+  LOAD-BALANCED SERVICE requirements; what this project built and
+  documented is a BATCH task, which ECS judges by its **exit
+  code**. Both were built because the ask was reasonable either
+  way - a `/health` route for the bench, and a container
+  `HEALTHCHECK` command, which is the form a run-to-completion
+  task can actually use - but the architecture question is named
+  in the reply rather than answered by quietly provisioning for
+  one of them. And if the BENCH is what gets hosted, three things
+  precede it: it binds to loopback, it has **no authentication at
+  all**, and a hosted interface pointed at real extracts is a
+  governance conversation rather than a port.
+- **AND TWO OF MY OWN NEW CHECKS WERE WEAK, BOTH FOUND BY THE
+  MUTATION AND NOT BY READING THEM.** `"HEALTHCHECK" in _df`
+  matched the explanatory COMMENT above the directive, so deleting
+  the directive left it green - the self-match trap, which this
+  file already records for `.dockerignore` and for a lint scanner,
+  committed again in the same hour. Comments are stripped before
+  matching now and the same mutation gives TWO red. And the
+  `/health` check CRASHED the suite rather than failing it,
+  because a missing route raises `HTTPError` and kills the run
+  with no `FAIL:` line - indistinguishable from a check that
+  cannot fail. Both were written the same hour, in a session where
+  the trap had already been recorded twice. **Reading a new check
+  does not find these; mutating it does.**
+- **AND THE ECR WORKFLOW PUTS THE NET BEFORE THE PUSH, WHICH IS
+  THE ONE ORDERING THAT MATTERS.** `docs/AWS.md` tells a
+  deployment to run the suite before pointing the tool at an
+  extract; running it inside the image BEFORE `docker push` means
+  a broken build never reaches a registry other people pull from.
+  It also builds `linux/amd64` explicitly, because this file
+  already records an arm64 image built on a laptop failing with
+  `exec format error` - which reads as a broken image rather than
+  a wrong platform. No stored AWS keys: the role is assumed
+  through OIDC, so there is nothing to leak and nothing to
+  rotate, and a repo without the three variables SKIPS LOUDLY
+  rather than failing or silently doing nothing.
+
 - **A PATIENT'S DIAGNOSES DO NOT CARRY OVER BETWEEN VISITS, AND
   THE GAP IS A FACTOR OF FIFTEEN (2026-12-16).** Asked whether the
   engine could be given cross-encounter clinical linkage in time

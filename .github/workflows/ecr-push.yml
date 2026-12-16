@@ -1,0 +1,102 @@
+# Build the SynthKit image and push it to ECR.
+#
+# NOT WIRED UP YET. It needs three things the AWS side owns, set as
+# repository VARIABLES (not secrets - none of these is one):
+#
+#   AWS_ECR_ROLE_ARN   the OIDC role GitHub assumes. It needs ECR
+#                      push only - this workflow does nothing else.
+#   AWS_ECR_REGISTRY   e.g. 123456789012.dkr.ecr.us-west-2.amazonaws.com
+#   AWS_ECR_REPOSITORY e.g. synthkit
+#
+# Until all three exist the job SKIPS rather than failing, so a repo
+# without them stays green - but it also prints why, because a job
+# that silently does nothing is indistinguishable from one nobody
+# configured.
+#
+# No long-lived AWS keys are used or stored. GitHub's OIDC provider
+# must be trusted by the role; that is the AWS side's to create.
+name: ecr-push
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag (default: the commit sha)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-west-2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the AWS side is configured
+        id: cfg
+        run: |
+          missing=""
+          [ -z "${{ vars.AWS_ECR_ROLE_ARN }}" ]   && missing="$missing AWS_ECR_ROLE_ARN"
+          [ -z "${{ vars.AWS_ECR_REGISTRY }}" ]   && missing="$missing AWS_ECR_REGISTRY"
+          [ -z "${{ vars.AWS_ECR_REPOSITORY }}" ] && missing="$missing AWS_ECR_REPOSITORY"
+          if [ -n "$missing" ]; then
+            echo "SKIPPING - not configured yet. Missing:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Work out the tag
+        if: steps.cfg.outputs.ready == 'true'
+        id: tag
+        run: |
+          t="${{ inputs.tag }}"
+          [ -z "$t" ] && t="${GITHUB_SHA::12}"
+          echo "tag=$t" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_ECR_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+        if: steps.cfg.outputs.ready == 'true'
+
+      # linux/amd64 is NOT a default - Fargate runs x86_64 and this
+      # repo has already been bitten by an arm64 image built on a
+      # developer laptop, which fails with "exec format error" and
+      # reads as a broken image rather than a wrong platform.
+      - name: Build
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          docker build --platform linux/amd64 \
+            -t "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}" \
+            -t "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:latest" \
+            .
+
+      # Prove the image works BEFORE it reaches a registry anyone
+      # pulls from. docs/AWS.md tells a deployment to run the net
+      # before pointing the tool at an extract; doing it here means
+      # a broken image never gets pushed at all.
+      - name: Run the check suite inside the image
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          docker run --rm --entrypoint python \
+            "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}" \
+            /opt/synthkit/scripts/run_all_smokes.py
+
+      - name: Push
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          docker push "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}"
+          docker push "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:latest"
+          echo "Pushed ${{ steps.tag.outputs.tag }}"

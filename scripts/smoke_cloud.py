@@ -927,6 +927,52 @@ def main():
         check("`synthkit {} --help` renders and exits 0"
               .format(cmd), rc == 0 and "usage" in out.lower())
 
+    # ---- the deployment surface the AWS side asked about -------
+    # A batch task is judged by its EXIT CODE, so the container
+    # health check is a COMMAND, not an HTTP probe. The /health
+    # route exists for the bench if it is ever hosted - it is not
+    # how a run-to-completion task is judged, and saying so here
+    # keeps the two from being conflated by a later reader.
+    # Comments are stripped before matching: a check that reads
+    # its own explanation is satisfied by prose rather than by the
+    # directive, which is the self-match trap this project has
+    # already paid for in .dockerignore and in a lint scanner.
+    _df_raw = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    _df = "\n".join(ln for ln in _df_raw.splitlines()
+                     if not ln.lstrip().startswith("#"))
+    check("Dockerfile carries a container HEALTHCHECK directive",
+          any(ln.startswith("HEALTHCHECK") for ln in _df.splitlines()))
+    check("the health check is a COMMAND, not an HTTP probe",
+          "synthkit version" in _df and "curl" not in _df)
+    check("the image still exposes NO inbound port - batch reads "
+          "and writes S3 and never listens",
+          not any(ln.startswith("EXPOSE") for ln in _df.splitlines()))
+
+    _wf = ROOT / ".github" / "workflows" / "ecr-push.yml"
+    check("an ECR push workflow exists", _wf.exists())
+    if _wf.exists():
+        _w = _wf.read_text(encoding="utf-8")
+        # No long-lived AWS keys. The role is assumed through
+        # GitHub's OIDC provider, so there is nothing to leak and
+        # nothing to rotate.
+        check("ECR push uses OIDC and references NO secrets",
+              "id-token: write" in _w and "secrets." not in _w)
+        # Fargate is x86_64. This repo has already shipped an
+        # arm64 image built on a laptop, which fails with "exec
+        # format error" and reads as a broken image.
+        check("ECR push builds linux/amd64 explicitly",
+              "--platform linux/amd64" in _w)
+        # A broken image must never reach a registry other people
+        # pull from, so the net runs BEFORE the push and not after.
+        _i_net = _w.find("run_all_smokes.py")
+        _i_push = _w.find("docker push")
+        check("the check suite runs BEFORE the push, not after",
+              _i_net != -1 and _i_push != -1 and _i_net < _i_push)
+        # A job that silently does nothing cannot be told from one
+        # nobody configured, so an unconfigured repo must SAY so.
+        check("an unconfigured repo skips loudly rather than "
+              "silently", "SKIPPING" in _w)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))
