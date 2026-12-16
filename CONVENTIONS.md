@@ -3,6 +3,53 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE TIDY EXTRACTION DROPPED FOUR POPULATED SOURCE FIELDS,
+  ONE OF THEM THE CHIEF COMPLAINT (2026-12-15, yesha_omop).**
+  Asked what a DRG tool needs that the extract does not carry,
+  and the answer is partly fields the source demonstrably HAS.
+  Measured on the export rather than assumed:
+      field                         table   filled         distinct
+      reason_for_visit              visit   22,750/23,091  12,844
+      med_service                   visit   23,062/23,091     111
+      condition_source_value_desc   cond   152,610/152,641  8,271
+      condition_status_source_value cond   119,643/152,641     10
+      condition_source_value        cond   152,641/152,641   6,249
+  **`reason_for_visit` is the chief complaint and is 98.5%
+  populated**, and the clinician had named it as the one thing a
+  chart never lacks. `condition_source_value_desc` is the
+  plain-English diagnosis text, which this file already records
+  as unavailable for describing conditions - it was in the source
+  the whole time.
+- **AND THE FIELD THAT LOOKED LIKE A FREE CARRY-THROUGH IS
+  EFFECTIVELY EMPTY, WHICH IS WHY IT WAS MEASURED FIRST.**
+  `discharged_to_source_value` is filled on **1,018 of 23,091
+  visits - 4.4%** - so telling an operator to carry it through
+  would have produced a column that cannot support the
+  readmission logic it was requested for. A field that EXISTS and
+  a field that is POPULATED are different facts, and only one of
+  them can be read off a header.
+- **AND THE PRINCIPAL-DIAGNOSIS CANDIDATE IS A SINGLE CONSTANT,
+  SO THE BILLING-SIDE ASK IS REAL.** `condition_type_source_value`
+  is the obvious place a diagnosis rank would live; it reads
+  **"EHR" on all 152,641 rows, one distinct value**. The export
+  carries five files - condition_occurrence, drug_exposure,
+  measurement, procedure_occurrence, visit_occurrence - with no
+  claims table and no person table, so sequence, POA, admission
+  type and payer have to come from the UB-04 record. A hypothesis
+  tested and refuted is worth more than the same ask made
+  without checking, because the next question is always "are you
+  sure it is not already there".
+- **AND THE SPARSITY A RECIPIENT COMPLAINS ABOUT IS SUBSTANTIALLY
+  OUR OWN k SCREEN, WHICH NO FIELD REQUEST FIXES.** The source
+  holds **6,249 distinct ICD codes** and the 800-patient extract
+  publishes about 1,050; a ~100-patient cut publishes about 290
+  against 898 at 800. So "I can only get hypertension and obesity
+  out of this" is the k>=10 rule withholding the rare codes - and
+  comorbidity coding is precisely about rare codes. **Cohort size
+  is a bigger lever than field count here**, and it is the cheap
+  one: more patients needs no policy change where a lower k is a
+  governance decision.
+
 - **THE BAND ARGUMENT APPLIES TO ONE OF THE FOUR COPIED-PAIR
   MISSES, AND THE OTHER TWO HAVE NO CEILING AT ALL (2026-12-11).**
   The same two-column read, extended to the other parents in the
