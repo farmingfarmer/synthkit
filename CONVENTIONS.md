@@ -3,6 +3,62 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **WE NEARLY ASKED FOR ORDERED DATA THE PIPELINE DISCARDS AT BOTH
+  ENDS, AND THE OPERATOR CAUGHT IT (2026-12-16).** A field request
+  asked a data owner for diagnosis and procedure codes "in coded
+  sequence". Read rather than remembered, both ends destroy it:
+      wrangler    "; ".join(sorted(set(cond.get(vid, []))))
+      generation  sep.join(sorted(toks[i] for i in picked))
+  **Sorted alphabetically on the way in, de-duplicated, and sorted
+  again on the way out**, with no ordered-list type anywhere in the
+  engine - a set column is modelled as token shares, a size, and
+  co-occurrence. We would have taken ordered data, thrown the order
+  away twice, and handed back an alphabetical list.
+- **AND THE FIX MAKES THE ASK SMALLER RATHER THAN LARGER, which is
+  why it is worth having found.** The consumer did not need the
+  sequence: a DRG grouper needs the PRINCIPAL diagnosis, the
+  secondaries as a SET (any MCC in the set promotes the tier,
+  order irrelevant), and a present-on-admission flag. So the ask
+  becomes named COLUMNS - `principal_diagnosis`,
+  `principal_procedure`, and the present-on-arrival subset as a
+  second set column - every one of which is a shape the engine
+  already models. **A named field survives the pipeline; a
+  position in a list does not.**
+- **THE TEMPORAL CAPABILITY, STATED ONCE SO IT IS NOT RE-DERIVED.**
+  Asked twice what the engine does longitudinally, and both times
+  the answer needed a code read. What exists:
+      icc                published and reproduced, 0.854 -> 0.82
+      within_lag1        SOLVED for at generation, not merely
+                         measured - 15 of 20 own-column properties
+      --lags             a lag parent is read from the patient's
+                         PREVIOUS row; a planted lagged pair goes
+                         -0.002 (absent) -> +0.787 of a +0.887 source
+      multivar.py        VAR(1) across visits, reported not gated;
+                         3 of 56 couplings over the bar on the extract
+      date reorder       visits in order, 0.2% -> 100% of patients
+  **And `--lags` was NOT used for the deliverable**, so the file
+  the recipient holds carries patient-level persistence and no
+  discovered cross-visit relationship at all. That is a setting,
+  not a data gap.
+- **WHAT BLOCKS FULL SEQUENCE GENERATION IS FOUR THINGS, AND ONLY
+  ONE OF THEM IS EFFORT.** (1) The loop is `for c in order` -
+  COLUMN at a time over every row - and the lag works precisely
+  BECAUSE the parent column is already complete, being a shift of
+  a finished column. Sequence generation is patient-at-a-time, and
+  genuine mutual temporal dependence appears to the engine as a
+  CYCLE in the column graph, because there is no way to express
+  "acyclic in time but cyclic in columns". (2) **Nothing in the
+  gate grades a sequence** - marginals, pairs, curves, surfaces,
+  icc and within_lag1, and no criterion asks whether a trajectory
+  is plausible - so it could be built and not verified, which this
+  file's own standard forbids. (3) **A transition is a PAIR, and
+  pairs are rarer than values**: against 6,249 distinct codes
+  almost no transition is held by ten patients, so the k screen
+  withholds nearly all of them. That is the DRG-column arithmetic
+  one order higher and it does not yield to effort. (4) No clock
+  on the measurements, and three-way structure already needs
+  ~3,200 patients against 800.
+
 - **A COHORT REQUEST HAS TWO FLOORS THAT WANT DIFFERENT THINGS,
   AND ASKING IN PATIENTS SATISFIES NEITHER (2026-12-15).** Sizing
   a pilot cohort, the operator asked whether the ask should be in
