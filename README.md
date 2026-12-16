@@ -247,7 +247,7 @@ numbers are not interchangeable.
 ```bash
 pip install -e .
 python scripts/run_all_smokes.py      # the whole net: 151 suites,
-                                      # 5,156 checks (2026-12-11)
+                                      # 5,163 checks (2026-12-11)
 python scripts/smoke_tables.py        # or any single suite
 synthkit gui                          # the bench
 synthkit types --src your.csv --out run1 --group-by id  # 2-second

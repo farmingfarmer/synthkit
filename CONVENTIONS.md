@@ -3,6 +3,43 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE ANSWER KEY A PILOT NEEDS IS EXACTLY THE SHAPE OUR k
+  SCREEN DESTROYS, AND A PLAIN SAMPLE SIZE WOULD HAVE KILLED IT
+  SILENTLY (2026-12-15).** The recipient's own scoping document
+  scores six of its nine capabilities as "agreement with the data
+  set" and asks for "the expected values for each encounter (DRG,
+  diagnosis and procedure codes, length of stay)". So the release
+  has to CARRY the answers. A DRG is a categorical with about 750
+  levels, and this file already measures what governs such a
+  column: **patients per level, not distinct count - ~23 per level
+  publishes cleanly, ~10 starts gapping, ~2 destroys the column.**
+  In 200 unselected admissions nearly every DRG appears once or
+  twice, so the answer key would have come out blank and the
+  headline capability could not have been tested at all.
+- **AND THE FIX IS THE COHORT'S SHAPE RATHER THAN ITS SIZE, WHICH
+  COSTS NOTHING.** Two hundred admissions CONCENTRATED in the
+  twelve to fifteen most common DRGs is about fifteen per level -
+  over the floor - where two hundred random ones are under it. The
+  size the stakeholder had already agreed to is sufficient; what
+  had to change is the SELECTION. Asking for a stratified mix of
+  MCC / CC / neither inside those DRGs then gives the
+  comorbidity capability all three cases to discriminate on.
+- **SO "THE DATA IS TOO SPARSE" HAS TWO DIFFERENT CAUSES AND ONLY
+  ONE IS A FIELD REQUEST.** The missing DRG chain is genuinely
+  absent from the source and needs a billing-side pull. The thin
+  DIAGNOSIS vocabulary is our own k>=10 rule: the source holds
+  6,249 distinct ICD codes, the 800-patient extract publishes
+  about 1,050, and a ~100-patient cut publishes about 290 against
+  898 at 800. Handing a recipient more FIELDS on a small cohort
+  does not fix the second one, and nobody reading a sparse file
+  can tell the two apart - which is why the data dictionary has to
+  say which values were WITHHELD rather than absent.
+- **AND THE UNIT OF ANALYSIS IS WORTH CORRECTING OUT LOUD.** The
+  ask arrived as "150 patients"; for DRG work the unit is the
+  ADMISSION, and a patient-count request against an
+  encounter-level pilot is the moved-denominator fault before any
+  data exists.
+
 - **THE TIDY EXTRACTION DROPPED FOUR POPULATED SOURCE FIELDS,
   ONE OF THEM THE CHIEF COMPLAINT (2026-12-15, yesha_omop).**
   Asked what a DRG tool needs that the extract does not carry,
