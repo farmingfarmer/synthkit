@@ -3,6 +3,58 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A BOUNDING-BOX CHECK CANNOT SEE SVG TEXT OVERFLOWING, BECAUSE
+  SVG TEXT NEITHER WRAPS NOR CLIPS (2026-12-18).** Auditing a
+  31-slide deck, a probe walked every element on every slide and
+  reported any box past the viewport or past its own viewBox. It
+  found two real faults and was STRUCTURALLY BLIND to a third:
+  a chart label longer than its column is drawn UNDERNEATH the
+  bar that follows it, so the text is invisible while its
+  bounding box is entirely legal. On the sparsity chart,
+  `Diagnosis codes in the hospital data` ran under its own bar
+  and the slide read as a chart with no labels.
+  The probe reported NO-LAYOUT-ISSUES throughout. Only reading a
+  screenshot found it. **A geometry check proves the boxes are
+  legal, never that the page is legible** - the same distinction
+  as a content check that cannot see a dead script, recorded here
+  when 211 green checks passed over a page the browser could not
+  run. The fix is to MEASURE the label column from the longest
+  label rather than fixing it at a constant, which is the same
+  move the right-hand column needed for the opposite reason.
+- **AND THE SAME HELPER WAS CLIPPING ON THE RIGHT FOR A REASON
+  THE FIRST FIX MADE WORSE.** An annotation left-anchored at a
+  fixed offset ran 2px past the viewBox and was cut. Right-
+  anchoring it fixed that and introduced an overlap: with a long
+  unit (" changes") the value was then drawn ON TOP of its own
+  bar. Both columns are measured from their content now, with a
+  clamp so neither can cross the edge whatever the caller passes.
+  Two opposite faults from one constant.
+- **AND A HEADING RULE CAUGHT THE BOLD INSIDE A SENTENCE.**
+  `.tu b{display:block}` was written for a panel heading and also
+  matched `<b>blank</b>` mid-sentence, so the word took its own
+  line and orphaned the full stop onto a third. Scoped to the
+  direct child. A descendant selector where a child selector was
+  meant is the cascade-collision this project's own design note
+  warns about, and it is invisible to every structural check.
+- **AND AN ENTITY WRITTEN INTO AN ESCAPED STRING RENDERS AS
+  ITSELF.** A chart label carried `&mdash;` and the helper runs
+  every label through `esc()`, so the slide displayed the literal
+  text `&mdash;`. Found by grepping the output for `&amp;[a-z]*;`
+  rather than by reading it, which is the cheap general check:
+  a double-escaped entity in rendered output is always a fault.
+- **AND DIGITS STILL DO NOT SURVIVE THE BRIDGE, SO A TRANSFER
+  MUST NOT VERIFY BY READING ONE.** Sending a file to the data
+  machine in 600-character chunks, the per-chunk length check
+  read **600 back as 6806** and the loop aborted on a transfer
+  that was perfectly correct. This file already records zero
+  reading as six, as eight and as an at-sign; a length is the
+  same hazard. Every checkpoint now passes the expected value IN
+  and has the machine answer with a WORD from the alphabet that
+  reads back cleanly - KEPT or HAVEN, chosen because C, I, L, O,
+  Q, S and B are the characters that mangle. The payload digest
+  and the decoded file's digest are compared the same way. Four
+  checkpoints and two digests, no digit read off the screen.
+
 - **I ANSWERED A DEPLOYMENT QUESTION IN A MEETING FROM MEMORY AND
   THE ANSWER WAS WRONG (2026-12-16).** Asked which ports the ECS
   task needs, the room settled on 80. Read rather than recalled:
