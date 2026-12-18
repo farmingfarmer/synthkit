@@ -1,0 +1,133 @@
+# SynthKit — handoff
+
+## What this is
+
+SynthKit generates synthetic clinical datasets that keep the statistical shape
+of a real hospital extract while containing none of its records, and it measures
+how well it did rather than asserting it. Core rule: **real data teaches
+parameters; generation never touches a record.** Built at Keck Medicine of USC by one
+engineer with an AI pair. Two engines exist — a rules
+engine (`synthkit/generate.py`, the one that ships) and an experimental neural
+one (`scripts/latent_challenger.py`, used as a measuring stick).
+
+## Numbers and constants that matter
+
+Verified by reading the file on 2026-12-17.
+
+| what | value | lives in |
+|---|---|---|
+| privacy floor (counts **patients**, never rows) | `k = 10` default | `synthkit/blueprint.py` (param on `build` etc.) |
+| gate: relationships keeping direction | `DIRECTION_MIN = 0.939` | `synthkit/gate.py:28` |
+| gate: relationships staying close | `CLOSE_MIN = 0.879` | `synthkit/gate.py:29` |
+| categorical levels kept | `MAX_LEVELS_KEPT = 60` | `synthkit/blueprint.py:94` |
+| set tokens expanded for search | `EXPAND_CAP = 24` | `synthkit/sets.py:91` |
+| separator detection share | `SEP_SHARE = 0.30` | `synthkit/sets.py:79` |
+| cross-table reach | `VIA_HOPS = 3` | `synthkit/multitable.py:509` |
+
+Generate-time dials, all **off** by default (`synthkit/generate.py`):
+`REARRANGE_COPIED=False` (195), `IMPOSE_CORRELATIONS=False` (209),
+`IMPOSE_BAR=0.2` (214), `VISIT_RHYTHM=False` (222).
+Blueprint dials (`synthkit/blueprint.py`): `EXTRA_KNOTS=0` (90),
+`K_SCREEN_KNOTS=True` (178), `TAIL_BAND_KNOTS=0` (339).
+
+The check net: **151 suites, 5,173 checks, ALL GREEN**, measured 2026-12-16 on
+Python 3.14 / pandas 3 (`.venv314`). Run it with
+`OMP_NUM_THREADS=1 python scripts/run_all_smokes.py`. Off a zipball extract with
+no git the count is **12 lower** and that is expected, not a failure.
+
+## Where it stands
+
+Gate on the real 800-patient extract, three seeds, unrepaired (recorded in
+`CONVENTIONS.md` around line 2412):
+
+```
+seed        close            direction        own-column INVERTED
+11       128/151  84.8%    137/151  90.7%       0
+37       117/141  83.0%    129/141  91.5%       0
+20260731 122/148  82.4%    135/148  91.2%       0
+bar               87.9%             93.9%   absolute
+```
+
+`INVERTED` is the one criterion treated as a hard stop and it **passes on all
+three seeds**. `close` and `direction` both fail; the close gap is 5, 7 and 9
+pairs respectively.
+
+## Who is who, and what each owes
+
+- **The operator** — the engineer on this project. Works on the DEVELOPMENT
+  MACHINE, which holds no PHI. The real extract lives only on the DATA
+  MACHINE, a Windows laptop driven over a bridge called HANDS.
+- **Yesha** — manager. Owes: the billing-side data pull for the Prente pilot.
+  Has a drafted data request on the data machine's clipboard.
+- **Dr. D (Darren)** — the clinician evaluating a DRG/CDI tool against our data.
+  Complained the data is too sparse. Owes nothing; will review results.
+- **Garen / Prente Health** — the vendor. Their scoping document (13 Nov 2026,
+  nine capabilities) is the source of truth for what the pilot tests.
+- **Brittney** — AWS/platform. Owes three repo variables so the ECR push can
+  run: `AWS_ECR_ROLE_ARN`, `AWS_ECR_REGISTRY`, `AWS_ECR_REPOSITORY`. Also owes
+  an SSL cert ticket, which may not be needed (see below).
+
+## Open work
+
+**Genuinely outstanding:**
+
+1. **The copied-column family** — 4 of the 5 researcher-facing close misses are
+   `procedure_count` / `procedure_quantity`. Leverage is on the **dense count**;
+   the copy follows through a monotone rank map. Two of those pairs have **no
+   tie ceiling** (parents vary on 81.7% and 96.51% of rows) and are generated at
+   **+0.038 and +0.002** against published +0.497 and +0.342.
+2. **The presence mask picks the wrong rows** — the source's present rows are
+   enriched **4.58×** in the parent's variability (7.41% vs 1.62%); ours are
+   enriched **1.01×**, i.e. not at all.
+3. **Diagnoses do not persist across visits** — source **25.2%** recur at the
+   next visit, generated **1.7%**. Structural: `lag_parents` is read only inside
+   `_apply_numeric`, so set columns get no cross-visit structure at all.
+4. **`--lags` was never switched on for the deliverable.** It works (89% of
+   source on a fixture). Free improvement, needs a paired arm.
+5. **DRG answer-key coherence** — if billing data arrives, the synthetic DRG must
+   match the diagnoses on its own row or the pilot measures us, not the vendor.
+   Check not yet built.
+
+**Closed, do not re-attempt without new evidence:** rearrangement routes to the
+set-token pairs. Both `--impose-correlations` (column permutation) and the
+via-sets route are **measured harmful on the real extract**. The close bar is not
+reachable by rearrangement; the work is in the draw. Two independent routes agree.
+
+## A note on CLAUDE.md
+
+`CLAUDE.md` is **git-ignored** — it is loaded automatically at session start on
+this machine but does **not** travel to a clone or to the team bundle. HANDOFF.md
+does travel. If a session elsewhere has no CLAUDE.md, HANDOFF.md is the entry
+point and should be read first.
+
+## Rules specific to this project
+
+- **k counts patients, never rows.** One person seen 200 times must not set a
+  published bound alone.
+- **No published number may be an individual's value.** Bounds are the mean of
+  the k most extreme patients.
+- **Never state a number as measured unless you ran it.** `CONVENTIONS.md` is the
+  lab notebook; it is long (23,000 lines) and newest-first.
+- **A new check must be watched failing before it is trusted.** Mutate the code,
+  see red, restore, see green.
+- **Fidelity changes need a paired real arm** — same source, same seed, one flag
+  apart — before any default changes.
+- Commit messages must not name the assistant (`smoke_no_personal` enforces it).
+- The staging repo's owner handle and any 12-digit AWS account ID are banned
+  from tracked files. `smoke_no_personal` holds the patterns; do not repeat
+  them in prose, which is how this rule gets broken.
+
+## Things learned the hard way
+
+- **Five fidelity features have been built, passed their fixtures, and been
+  refuted by the real extract.** Fixture evidence is not sufficient for a default.
+- **A crashed suite emits no `FAIL:` line.** Judge a run by the success marker
+  (`All N checks passed.`), never by the absence of failures.
+- **A check can be satisfied by its own explanatory comment.** Strip comments
+  before matching.
+- **The data machine's screen is read by OCR and digits do not survive it** — zero
+  reads as 6, 8 or @. Have the machine spell anything that decides something, and
+  compare digests machine-side rather than reading them.
+- **Grep for `HANDS refused` before slicing bridge output**, or refusals vanish.
+- **One driver at a time on the data machine**, and never a global window key — the
+  machine is shared.

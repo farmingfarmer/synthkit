@@ -1,5 +1,62 @@
 # Sprint plan: 2026-10-08 to 2026-10-22
 
+## 2026-12-17 - proposed items for the next sprint
+
+Grounded in what the last sprint established: rearrangement is
+exhausted. Two independent routes to the set-token pairs are both
+measured harmful, and the curve trace independently puts 158 of
+164 curve misses inside the DRAW. So these aim at the draw.
+
+**1. Carry the dense count column's relationships - 5 Sp.**
+Four of the five researcher-facing close misses are the
+procedure_count / procedure_quantity family. The leverage is on
+the DENSE column; the copy follows through a monotone rank map.
+Two of those pairs have NO tie ceiling - their parents vary on
+81.70% and 96.51% of rows - and are generated at +0.038 and
++0.002 against published +0.497 and +0.342.
+
+**2. Presence mask selects parent-varying rows - 3 Sp.**
+The source's present rows are enriched 4.58x in the parent's own
+variability (7.41% against 1.62%); ours are enriched 1.01x. A
+mask reproducing that enrichment interpolates to about +0.43
+against a +0.459 ask, which is inside the bar. NOTE this is a
+THIRD mechanism: --copy-presence-model and the child-residual
+solve are both already refuted, so select on the PARENT.
+
+**3. `--lags` paired real arm - 1 Sp.**
+The flag works (89% of source on a fixture) and was never
+switched on for the deliverable. An arm rather than a flip
+because it may cost close or shapes.
+
+**4. Diagnosis persistence across visits - 3 Sp, HIGHER RISK.**
+Source 25.2% of diagnoses recur at the next visit; generated
+1.7%. Competes with `_informative_sets` for the same permutation,
+which is the shape four earlier token tiers came out near
+zero-sum on. Even odds it survives its arm, on the record.
+
+**5. Answer-key coherence check - 2 Sp, build BEFORE the data.**
+If billing fields arrive, the synthetic DRG must be right for the
+diagnoses on its own row, or the vendor's grouper disagrees with
+our key and the pilot measures US. Checkable without a grouper:
+does each generated row's (DRG, principal diagnosis) pairing
+occur in the source at all?
+
+**6. Deliver the Prente dataset - 3 Sp.** **7. Finish the AWS
+deployment - 2 Sp.** Both externally committed and both NEW TO
+THE BOARD on purpose: about half of the last sprint was work of
+this kind and none of it was visible, which is part of why the
+planned points read as mostly unfinished.
+
+**Process note.** Two items last sprint were sized as "build X"
+and became "establish whether X is possible". Both returned
+negatives worth having. A half-point PRICE THE GAP item in front
+of each build item would surface that sooner - the enrichment
+read cost one command and redirected a whole chapter, where
+--impose-correlations cost a day and a real arm to reach the same
+kind of answer.
+
+
+
 ## 2026-12-11 - `--impose-correlations`: built, and refuted by its paired real arm
 
 The fitted path publishes a joint `correlations` matrix and never
