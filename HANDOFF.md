@@ -93,6 +93,21 @@ set-token pairs. Both `--impose-correlations` (column permutation) and the
 via-sets route are **measured harmful on the real extract**. The close bar is not
 reachable by rearrangement; the work is in the draw. Two independent routes agree.
 
+## Driving the data machine
+
+`docs/HANDS.md` is the operating guide for the bridge — the command
+surface, the verified text-transfer recipe, what each refusal means, and
+the stop conditions. Read it before touching that machine. The hard-won
+detail behind it is in `CONVENTIONS.md` under **"Talking to the data
+machine"** (around line 18,514), and `scripts/send_clip.py` encodes the
+clipboard traps as functions with checks.
+
+Two things that cost real time this week and are easy to repeat: never use
+`hands run --no-clear` for anything that types (it suppresses the focus
+guard's clearest report, and has put text into an open document), and
+never read a number off that screen — digits do not survive OCR, so have
+the machine spell them or compare digests machine-side.
+
 ## A note on CLAUDE.md
 
 `CLAUDE.md` is **git-ignored** — it is loaded automatically at session start on
