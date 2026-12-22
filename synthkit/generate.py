@@ -208,6 +208,29 @@ REARRANGE_COPIED = False
 # currently MISSES.
 IMPOSE_CORRELATIONS = False
 
+# THE RESIDUAL A CYCLE LEAVES BEHIND.
+#
+# OFF BY DEFAULT, on fixture evidence alone - the paired real arm
+# decides it, which is this project's standard and the thing four
+# refuted token tiers were built without.
+#
+# `_apply_numeric` orders a cyclic column by
+# `mean + systematic + shrink * noise`, and `noise` is that
+# column's OWN INDEPENDENT marginal draw - so the dependence the
+# cycle trim removed is not weakened, it is discarded. With this
+# on, the residual is PERMUTED to follow a joint draw of the
+# published rank structure. See `synthkit/joint.py`: on an
+# extract-shaped fixture with a planted ring of eight, ring pairs
+# inside the 0.35 sd bar go 13/16 to 16/16 with the median gap
+# 0.210 -> 0.032-0.049, on three seeds.
+#
+# It is NOT `--impose-correlations`: that imposed the whole matrix
+# as a post-pass over every column and was refuted on the real
+# extract. This changes which residual a row gets, inside the
+# sweep, on cyclic NUMERIC columns only.
+JOINT_RESIDUAL = False
+
+
 # THE GATE'S OWN CLOSE BAR. A pair inside it is one the criterion
 # already counts as kept, so acting on it can only trade a
 # satisfied pair for a disturbed curve.
@@ -3232,7 +3255,8 @@ def generate(blueprint: Dict[str, Any],
              presence_rerank: Optional[bool] = None,
              revalue_copied: Optional[bool] = None,
              rearrange_copied: Optional[bool] = None,
-             impose_correlations: Optional[bool] = None
+             impose_correlations: Optional[bool] = None,
+             joint_residual: Optional[bool] = None
              ) -> pd.DataFrame:
     """Build a table from a blueprint. Nothing else is consulted."""
     bp = resolve(blueprint)
@@ -3895,6 +3919,40 @@ def generate(blueprint: Dict[str, Any],
     # times before anybody looked at the names.
     ref_skip: Dict[str, str] = {}
     ref_done: set = set()
+    # THE RESIDUAL A CYCLE LEAVES BEHIND, drawn once for every
+    # cyclic numeric column at once.
+    #
+    # The sweep below orders each cyclic column by
+    # `mean + systematic + shrink * noise`, and `noise` is that
+    # column's own INDEPENDENT marginal draw. On a ring the trim
+    # has already removed edges, so the dependence those edges
+    # carried has nowhere left to live and is discarded rather
+    # than weakened. A joint draw of the PUBLISHED rank structure
+    # gives it somewhere: the residual is permuted to follow the
+    # field, which leaves its multiset - and so the shrink factor
+    # it was measured against, and so the marginal - untouched.
+    _jr_on = bool(joint_residual if joint_residual is not None
+                  else JOINT_RESIDUAL)
+    _jfield = None
+    if _jr_on and cyclic:
+        _jcols = [c for c in order
+                  if c in cyclic and c in marg_draw
+                  and (cols.get(c) or {}).get("kind") == "numeric"]
+        if len(_jcols) >= 2:
+            from synthkit import joint as _JOINT
+            _jicc = [float(((cols.get(c) or {}).get("dynamics") or {})
+                           .get("icc") or 0.0) for c in _jcols]
+            _jfield = dict(zip(_jcols, _JOINT.residual_field(
+                _jcols, _JOINT.target_matrix(bp, _jcols),
+                counts, _jicc, seed + 991, report).T))
+        elif report is not None:
+            # ABSENT IS NOT ZERO. Fewer than two cyclic numeric
+            # columns means there is no joint to draw, which is a
+            # different fact from a draw that found no structure.
+            report["joint_residual"] = {
+                "columns": _jcols, "note": "fewer than two cyclic "
+                "numeric columns, so there is no joint to draw"}
+
     if cyclic and refine_sweeps > 0:
         for _sweep in range(int(refine_sweeps)):
             for c in order:
@@ -3936,8 +3994,52 @@ def generate(blueprint: Dict[str, Any],
                             ",".join(r["parents"]) for r in rels[:3]))
                     continue
                 draw = marg_draw[c]
-                got = _apply_numeric(c, spec, m, draw, usable,
+                # THE RESIDUAL FOLLOWS THE JOINT FIELD. A
+                # PERMUTATION of the column's own draw, so the
+                # multiset `shrink` was measured against is
+                # unchanged and the pool the sweep places below is
+                # unchanged - `pool` is `np.sort(draw[ok])`, which
+                # a permutation cannot move. Only which row gets
+                # which residual changes.
+                # THE RESIDUAL FOLLOWS THE JOINT FIELD, which is a
+                # PERMUTATION of the column's own draw - `pool`
+                # below is `np.sort(draw[ok])`, and a permutation
+                # cannot move that, so the published marginal is
+                # safe by construction. Only which row gets which
+                # residual changes.
+                #
+                # BLENDING THE ORDERING SCORE INSTEAD WAS BUILT AND
+                # REFUTED. Mixing the joint field into the score the
+                # sweep sorts has leverage wherever the curve
+                # dominates - which sounded like the fix, since a
+                # ring member's published skill is 0.91 and its
+                # residual carries under a third of the order.
+                # Measured on an extract-shaped fixture with a
+                # planted ring of eight, weights 0 / .25 / .5 /
+                # .75 / 1, planted curves inside the 0.35 sd bar:
+                #
+                #   weight   all   ring in-bar   ring median
+                #     0      24/34    13/16         0.210
+                #     0.25   18/34     6/16         0.434
+                #     1.0    11/34     0/16         1.151
+                #
+                # It destroys the thing it was aimed at. The field
+                # is a FREE-STANDING draw, not one conditioned on
+                # what the neighbours actually hold, so ordering a
+                # column by it fights the systematic term rather
+                # than completing it. A copula wins the ring
+                # because every column comes FROM the field; here
+                # the values come from the curve and only the order
+                # would come from the field, and the two disagree.
+                # Permuting the residual leaves the curve its full
+                # say and is net positive; the blend is not.
+                _ord_draw = draw
+                if _jfield is not None and c in _jfield:
+                    from synthkit import joint as _JOINT
+                    _ord_draw = _JOINT.reorder_to(draw, _jfield[c])
+                got = _apply_numeric(c, spec, m, _ord_draw, usable,
                                      out, masks, pidx)
+
                 got = np.asarray(got, dtype=float)
                 # A REFINED ROW MUST STILL BE A ROW THE COLUMN WAS
                 # MEASURED ON. `draw` is the marginal draw taken

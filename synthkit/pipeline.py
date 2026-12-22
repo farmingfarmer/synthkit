@@ -426,6 +426,26 @@ def build_parser(prog=None, add_help=True):
              "916, which is a trade only a paired real arm can "
              "settle.")
     ap.add_argument(
+        "--joint-residual", action="store_true",
+        help="let a CYCLIC column's residual carry the published "
+             "rank structure the cycle trim discarded. "
+             "`_apply_numeric` orders a cyclic column by "
+             "mean + systematic + shrink*noise and `noise` is that "
+             "column's own INDEPENDENT draw, so a trimmed edge's "
+             "dependence has nowhere to live. This PERMUTES the "
+             "residual to follow a joint draw of the pairs "
+             "`correlations` already publishes - the multiset is "
+             "untouched, so the published marginal cannot move. "
+             "Measured on an extract-shaped fixture with a planted "
+             "ring of eight, three seeds: ring pairs inside the "
+             "0.35 sd bar 13/16 -> 16/16 with the median gap "
+             "0.210 -> 0.032-0.049. NOT `--impose-correlations`, "
+             "which imposed the whole matrix as a post-pass over "
+             "every column and was refuted on the real extract. "
+             "OFF by default: fixture evidence is not the standard "
+             "for a default here, and the paired real arm decides "
+             "it.")
+    ap.add_argument(
         "--impose-correlations", action="store_true",
         help="consume the joint correlation structure the "
              "blueprint already publishes. `correlations` carries "
@@ -2605,6 +2625,8 @@ def _generate_args(a):
             getattr(a, "rearrange_copied", False)),
         "impose_correlations": bool(
             getattr(a, "impose_correlations", False)),
+        "joint_residual": bool(
+            getattr(a, "joint_residual", False)),
         # LEFT AT ITS DEFAULT ON PURPOSE, and recorded as such.
         # `--presence-rerank` sets the module CONSTANT, which
         # `dials` already carries; this parameter is the other

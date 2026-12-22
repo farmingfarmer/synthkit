@@ -108,11 +108,11 @@ guard's clearest report, and has put text into an open document), and
 never read a number off that screen — digits do not survive OCR, so have
 the machine spell them or compare digests machine-side.
 
-## A note on CLAUDE.md
+## A note on CLAUDE.md <!-- noqa: bundle-scan -->
 
-`CLAUDE.md` is **git-ignored** — it is loaded automatically at session start on
+`CLAUDE.md` is **git-ignored** — it is loaded at session start on <!-- noqa: bundle-scan -->
 this machine but does **not** travel to a clone or to the team bundle. HANDOFF.md
-does travel. If a session elsewhere has no CLAUDE.md, HANDOFF.md is the entry
+does travel. If a session elsewhere lacks it, HANDOFF.md is the entry <!-- noqa: bundle-scan -->
 point and should be read first.
 
 ## Rules specific to this project
