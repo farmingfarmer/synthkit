@@ -3,6 +3,65 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE ANSWER-KEY COHERENCE CHECK IS BUILT, AND WHAT MAKES IT
+  WORTH HAVING IS THAT IT SEES WHAT NO MARGINAL CAN (2026-12-22,
+  `synthkit/coherence.py`).** The lab notebook named this on
+  2026-12-15 and left it as "the check to run on the first file
+  rather than assumed to hold"; the board carried it as "check not
+  yet built". A grouper DERIVES a DRG from the codes, so a label
+  and the codes it comes from drawn INDEPENDENTLY leave the
+  recipient's tool disagreeing with the key on most rows - and the
+  disagreement is OURS, which reads as their failure. Measured on
+  two fixtures built to have the SAME MARGINALS and differ only in
+  the pairing:
+      arm                             share the source pairs
+      label and code drawn together            100.0%
+      label and code drawn INDEPENDENTLY        22.5%
+  **Both arms draw the label uniformly from the same five values
+  and the code from the same ten**, so every per-column measure in
+  this package reads them as identical. A measure that merely
+  restated a marginal would be redundant with six others; this one
+  separates them by 77 points.
+- **AND THE INCOHERENT SHARE LANDS WHERE THE ARITHMETIC SAYS IT
+  SHOULD, WHICH IS WHAT CONFIRMS IT READS THE PAIRING IT NAMES.**
+  Each label pairs with 2 of the 10 codes, so an independent draw
+  is supported about a FIFTH of the time; measured 22.5%. Two
+  routes to one number, which is this file's own standard - a
+  measure landing far from that would be reading something else.
+- **IT IS A FLOOR ON A GROUPER, NOT A SUBSTITUTE, AND SAYS SO ON
+  EVERY PAGE IT PRINTS.** A pairing the source contains can still
+  be wrong for this row's OTHER codes. We do not have the
+  grouper; checking that the pairing occurs in the source at all
+  needs nothing but the two files and catches the failure that
+  matters, which is the key and the codes being independent.
+- **REPORTED, NEVER GATED, and the declaration is REFUSED rather
+  than guessed.** Which column is the LABEL and which carries the
+  code it was derived from cannot be inferred, and inverting them
+  measures a different question that would still return a
+  plausible number - so `LABEL=CODE` is required, a column against
+  itself is refused (trivially coherent), and a run that declared
+  no pair exits non-zero rather than reporting clean. A bar would
+  move a release verdict on a threshold nobody has measured a
+  basis for, and a check asserts the module declares none with the
+  COMMENTS STRIPPED, so an explanation cannot satisfy it.
+- **AND THE REPORT NAMES ONLY PAIRINGS THE SOURCE DOES NOT
+  CONTAIN.** An unsupported pairing is by definition absent from
+  the source, so naming it discloses nothing about a real patient;
+  a SUPPORTED pairing held by few patients is exactly what the k
+  screen governs, so those are counted and never listed. That is
+  the rule `scrub` already follows - a detector whose own output
+  carries what it found has MOVED the leak rather than closed it -
+  and the mutation that names supported pairings too turns the
+  check red.
+- **NOTHING JUDGED IS ITS OWN ANSWER, and the denominator's other
+  terms are separate findings.** A release where no row carries
+  both columns reports NOT JUDGED rather than a clean 100% over
+  zero rows; a row with no label carries no answer key; a row with
+  a label and no code has an answer nothing can check. Three
+  different fixes, counted apart. Three mutations bite - judging
+  the label alone gives three red, naming supported pairings one,
+  and reporting 1.0 where nothing was judged one.
+
 - **REPLACING A CYCLIC COLUMN'S ORDERING WITH THE PUBLISHED JOINT
   IS REFUTED, AND THAT IS THE SECOND INDEPENDENT REFUTATION OF THE
   SAME IDEA (2026-12-22).** `--joint-residual` keeps the published

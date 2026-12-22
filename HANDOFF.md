@@ -34,7 +34,7 @@ page exists to avoid:
 Blueprint dials (`synthkit/blueprint.py`): `EXTRA_KNOTS=0` (90),
 `K_SCREEN_KNOTS=True` (178), `TAIL_BAND_KNOTS=0` (339).
 
-The check net: **152 suites, 5,209 checks, ALL GREEN**, measured 2026-12-22 on
+The check net: **153 suites, 5,225 checks, ALL GREEN**, measured 2026-12-22 on
 Python 3.14 / pandas 3 (`.venv314`). Run it with
 `OMP_NUM_THREADS=1 python scripts/run_all_smokes.py`. Off a zipball extract with
 no git the count is **12 lower** and that is expected, not a failure.
@@ -117,7 +117,14 @@ unless the range across both seeds is clean — one seed is not a range.
    source on a fixture). Free improvement, needs a paired arm.
 5. **DRG answer-key coherence** — if billing data arrives, the synthetic DRG must
    match the diagnoses on its own row or the pilot measures us, not the vendor.
-   Check not yet built.
+   **The check is BUILT** (`synthkit/coherence.py`, driven by
+   `scripts/answer_key_check.py SRC GEN --pair LABEL=CODE`): it reports the share
+   of released rows whose (label, code) pairing occurs in the SOURCE at all.
+   Measured 100.0% against 22.5% on two fixtures with the SAME MARGINALS, so it
+   separates a coherent key from an independently drawn one by 77 points where
+   every per-column measure reads them as identical. Reported, never gated, and
+   a FLOOR on a grouper rather than a substitute. What remains is running it on
+   the first real file, which needs the billing pull.
 
 **Closed, do not re-attempt without new evidence:** rearrangement routes to the
 set-token pairs. Both `--impose-correlations` (column permutation) and the
