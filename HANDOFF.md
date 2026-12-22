@@ -24,13 +24,17 @@ Verified by reading the file on 2026-12-17.
 | separator detection share | `SEP_SHARE = 0.30` | `synthkit/sets.py:79` |
 | cross-table reach | `VIA_HOPS = 3` | `synthkit/multitable.py:509` |
 
-Generate-time dials, all **off** by default (`synthkit/generate.py`):
+Generate-time dials, all **off** by default (`synthkit/generate.py`).
+Re-read 2026-12-22 — the two line numbers below the joint block had
+moved and `JOINT_RESIDUAL` was missing, which is the staleness this
+page exists to avoid:
 `REARRANGE_COPIED=False` (195), `IMPOSE_CORRELATIONS=False` (209),
-`IMPOSE_BAR=0.2` (214), `VISIT_RHYTHM=False` (222).
+`JOINT_RESIDUAL=False` (231), `IMPOSE_BAR=0.2` (274),
+`VISIT_RHYTHM=False` (282).
 Blueprint dials (`synthkit/blueprint.py`): `EXTRA_KNOTS=0` (90),
 `K_SCREEN_KNOTS=True` (178), `TAIL_BAND_KNOTS=0` (339).
 
-The check net: **151 suites, 5,173 checks, ALL GREEN**, measured 2026-12-16 on
+The check net: **152 suites, 5,209 checks, ALL GREEN**, measured 2026-12-22 on
 Python 3.14 / pandas 3 (`.venv314`). Run it with
 `OMP_NUM_THREADS=1 python scripts/run_all_smokes.py`. Off a zipball extract with
 no git the count is **12 lower** and that is expected, not a failure.

@@ -224,6 +224,173 @@ check("an acyclic blueprint is BYTE-IDENTICAL with the flag on",
                          np.asarray(c_on[c], dtype=float))
           for c in ["a", "b", "c", "d"]))
 
+
+# THE FIELD CANNOT CARRY A PAIR WHOSE TWO COLUMNS HAVE DIFFERENT
+# icc, AND THAT IS A CEILING RATHER THAN A BUG - pinned here as a
+# CHARACTERIZATION TEST so whoever removes it has to come back and
+# rewrite this block.
+#
+# `residual_field` builds each column as
+#     sqrt(i_j) B_j + sqrt(1 - i_j) W_j
+# with B drawn once per PATIENT and W per row, and both passed
+# through the same Cholesky factor. So the cross-covariance picks
+# up a factor the diagonal does not:
+#
+#     Cov(F_j, F_k) = [ sqrt(i_j i_k)
+#                     + sqrt((1-i_j)(1-i_k)) ] * C_jk
+#
+# which is exactly 1 when the two iccs are EQUAL and below it
+# otherwise. The diagonal is unaffected (j = k gives i + 1 - i = 1),
+# which is why every column stays marginally standard normal and
+# the pass is still safe to use as an ordering - the loss is in the
+# PAIR the field was assembled to carry.
+#
+# Measured against the closed form, 4,000 patients x 8 visits,
+# three seeds, asking +0.6:
+#
+#     icc_a  icc_b   factor   achieved   target x factor
+#      0.50   0.50    1.000     +0.592        +0.600
+#      0.90   0.90    1.000     +0.587        +0.600
+#      0.90   0.10    0.600     +0.354        +0.360
+#      0.98   0.00    0.141     +0.084        +0.085
+#      0.70   0.30    0.917     +0.542        +0.550
+#      0.80   0.20    0.800     +0.473        +0.480
+#
+# AND IT DOES NOT BITE ON THE REAL EXTRACT, which is why nothing is
+# built for it. Of the 12 published pairs whose BOTH members are
+# cyclic numeric on a run of `phase2_800/tidy_visits.csv`, the
+# median factor is 1.00, the best is 1.00 and the worst is 0.85 -
+# ONE pair under 0.90. The cyclic columns' iccs are close enough
+# that the ceiling is inert there. A compensation would be a fix
+# for a gap this cohort does not have.
+_cnt = np.full(4000, 8, dtype=int)
+_T = 0.6
+_C = np.array([[1.0, _T], [_T, 1.0]])
+
+
+def _achieved(ia, ib):
+    got = []
+    for sd in (1, 2, 3):
+        F = J.residual_field(["a", "b"], _C, _cnt, [ia, ib], sd)
+        got.append(float(np.corrcoef(F[:, 0], F[:, 1])[0, 1]))
+    return float(np.mean(got))
+
+
+def _factor(ia, ib):
+    return float(np.sqrt(ia * ib) + np.sqrt((1 - ia) * (1 - ib)))
+
+
+check("equal iccs carry the published pair in full",
+      abs(_achieved(0.9, 0.9) - _T) < 0.03,
+      "achieved {:+.3f} against {:+.3f}".format(
+          _achieved(0.9, 0.9), _T))
+# THE LAW, not merely the direction. A check that only asserted
+# "unequal is lower" would pass on any attenuation at all and so
+# could not tell this ceiling from a different one.
+_cells = [(0.9, 0.1), (0.98, 0.0), (0.7, 0.3), (0.8, 0.2)]
+_err = max(abs(_achieved(ia, ib) - _T * _factor(ia, ib))
+           for ia, ib in _cells)
+check("and an unequal pair is attenuated by EXACTLY "
+      "sqrt(i.i') + sqrt((1-i)(1-i')) - the closed form, not just "
+      "a direction",
+      _err < 0.02, "worst departure from the law {:.4f}".format(_err))
+check("the attenuation is real and large at the extreme - 0.98 "
+      "against 0.00 delivers about a seventh of the ask, so this "
+      "block is pinning a CEILING rather than rounding",
+      _achieved(0.98, 0.0) < 0.2 * _T,
+      "achieved {:+.3f} against an asked {:+.3f}".format(
+          _achieved(0.98, 0.0), _T))
+# AND THE MARGINAL IS UNHARMED BY IT, which is what keeps the pass
+# usable as an ordering: the diagonal term is i + (1 - i) = 1.
+_Fx = J.residual_field(["a", "b"], _C, _cnt, [0.98, 0.0], 1)
+check("every column stays marginally standard normal whatever the "
+      "iccs are, so the loss is in the PAIR and not in the column",
+      all(abs(float(_Fx[:, i].std()) - 1.0) < 0.05 for i in (0, 1)),
+      "sd {:.3f} {:.3f}".format(float(_Fx[:, 0].std()),
+                                float(_Fx[:, 1].std())))
+
+
+# THE MARGINAL CLAIM IS EXACT PER VISIT AND PER PATIENT, NOT PER
+# ROW - and the difference is the same patient/row distinction this
+# project applies to k.
+#
+# The pass permutes a cyclic column's residual, so the pool
+# `_apply_numeric` places is `np.sort(draw[ok])` either way and a
+# VISIT-level column's row multiset cannot move. A PATIENT-level
+# column is one value per person repeated down their rows, and
+# people have different visit counts - so moving values between
+# people preserves the PATIENT-weighted multiset exactly and moves
+# the ROW-weighted one.
+#
+# Measured on an extract-shaped fixture, 28 permuted columns:
+# 27 keep their row multiset exactly and the one that moves is
+# `year_of_birth`, the only patient-level column among them, whose
+# PER-PATIENT multiset is unchanged. On a second fixture the binary
+# patient-level `planted_simpson_g` moved SIX ROWS of 865 - 0.7%,
+# and toward the published mean (0.3965 -> 0.4035 against a
+# published 0.4191), not away from it.
+#
+# Pinned as a CHARACTERIZATION TEST: whoever makes the pass permute
+# patient-level columns at PATIENT level - which would make both
+# marginals exact - has to come back and rewrite this block.
+_pl = RING.ring()
+_pcs = RING.COLS
+_pl["correlations"] = [{"a": _pcs[i], "b": _pcs[(i + 1) % len(_pcs)],
+                        "spearman": 0.6} for i in range(len(_pcs))]
+# one member of the ring declared PATIENT-level, so the pass has a
+# patient-level column to permute at all - the ring is visit-level
+# throughout and could not reach this.
+_pl["columns"][_pcs[0]] = dict(_pl["columns"][_pcs[0]])
+_pl["columns"][_pcs[0]]["level"] = "patient"
+_po = generate(_pl, seed=7, joint_residual=False)
+_pn = generate(_pl, seed=7, joint_residual=True)
+
+
+def _mset_same(x, y):
+    return np.array_equal(np.sort(np.asarray(x, dtype=float)),
+                          np.sort(np.asarray(y, dtype=float)),
+                          equal_nan=True)
+
+
+_visit = [c for c in _pcs[1:]
+          if not _mset_same(_po[c], _pn[c])]
+check("every VISIT-level permuted column keeps its exact ROW "
+      "multiset, so the published marginal cannot move there",
+      not _visit, "moved: {}".format(_visit))
+# AND THE PATIENT-LEVEL ONE IS EXACT PER PATIENT. Taking one value
+# per person is the honest comparison for a column that HAS one
+# value per person; comparing its rows would be comparing how many
+# visits each person happened to get.
+_pid = _po["person_id"]
+_fa = {}
+_fb = {}
+for _i, _k in enumerate(list(_pid)):
+    _fa.setdefault(_k, float(np.asarray(_po[_pcs[0]])[_i]))
+    _fb.setdefault(_k, float(np.asarray(_pn[_pcs[0]])[_i]))
+# ...AND IT ACTUALLY MOVED, or the check below passes on a column
+# the pass never touched, which reads identically to a column it
+# touched safely.
+check("the patient-level column's arrangement DID move, so the "
+      "per-patient check below is not green about a column the "
+      "pass left alone",
+      not np.array_equal(np.asarray(_po[_pcs[0]], dtype=float),
+                         np.asarray(_pn[_pcs[0]], dtype=float),
+                         equal_nan=True))
+check("and a PATIENT-level permuted column keeps its exact "
+      "PER-PATIENT multiset - the values move between people, "
+      "never out of the column",
+      _mset_same(list(_fa.values()), list(_fb.values())),
+      "patients {} / {}".format(len(_fa), len(_fb)))
+# AND IT IS ONE VALUE PER PERSON IN BOTH ARMS, or the comparison
+# above is of something other than a patient-level column.
+check("...and the fixture's patient-level column really does hold "
+      "ONE value per person in both arms, or the check above is "
+      "measuring a visit-level column",
+      all(len(set(np.asarray(g[_pcs[0]], dtype=float)[
+          np.asarray(list(_pid)) == k])) == 1
+          for g in (_po, _pn)
+          for k in list(_fa)[:5]))
+
 if FAIL:
     print("\n{} of check(s) failed.".format(len(FAIL)))
     sys.exit(1)

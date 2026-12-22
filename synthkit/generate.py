@@ -230,6 +230,43 @@ IMPOSE_CORRELATIONS = False
 # sweep, on cyclic NUMERIC columns only.
 JOINT_RESIDUAL = False
 
+# REPLACING A CYCLIC COLUMN'S ORDERING WITH THE PUBLISHED JOINT WAS
+# BUILT AND REFUTED, AND THE CODE IS DELETED WITH THE MEASUREMENT
+# IN ITS PLACE. `--joint-residual` above keeps the published curve
+# and permutes only the residual inside it. The stronger form -
+# replace the ordering outright with a draw from the published
+# joint, CONDITIONED on the columns already drawn so it cannot
+# fight them - was measured on an extract-shaped fixture,
+# `scripts/joint_arms.py`, one discovery per seed so the arms are
+# one flag apart BY CONSTRUCTION, denominators unmoved:
+#
+#     seed  arm        shapes    surfaces    close
+#     11    off         33/42     18/19      27/32
+#     11    residual    32/42     16/19      29/32
+#     11    DRAW        15/42     14/19      14/32
+#     37    off         30/41     17/17      29/33
+#     37    residual    30/41     15/17      28/33
+#     37    DRAW        13/41     11/17      12/33
+#
+# LESS THAN HALF the curves and less than half the close pairs, on
+# both seeds, on every criterion. And it REACHED the mechanism -
+# 25 to 26 cyclic columns with 14 conditioning anchors - so this is
+# a measured no rather than an arm that could not reach what it
+# tested.
+#
+# The reason is the one its own design named as its cost: a rank
+# correlation cannot BEND, so replacing the ordering discards the
+# column's published CURVE - and `shapes tracked` grades exactly
+# that curve. Conditioning on the drawn neighbours removes the
+# fault that killed the earlier BLENDED variant (the field fought
+# the systematic term instead of completing it) and does not make
+# replacement worth doing.
+#
+# SO THE JOINT IS WORTH THE RESIDUAL AND NOT THE ORDERING, and
+# that now has two independent refutations behind it - blending
+# the field into the ordering score, and replacing the ordering
+# outright - against one confirmation for permuting the residual.
+
 
 # THE GATE'S OWN CLOSE BAR. A pair inside it is one the criterion
 # already counts as kept, so acting on it can only trade a

@@ -3,6 +3,140 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **REPLACING A CYCLIC COLUMN'S ORDERING WITH THE PUBLISHED JOINT
+  IS REFUTED, AND THAT IS THE SECOND INDEPENDENT REFUTATION OF THE
+  SAME IDEA (2026-12-22).** `--joint-residual` keeps the published
+  curve and permutes only the residual inside it. The stronger
+  form - replace the ordering OUTRIGHT with a draw from the
+  published joint, CONDITIONED on the columns already drawn so it
+  cannot fight them - was built, measured and deleted. Paired on an
+  extract-shaped fixture through `scripts/joint_arms.py` at 120
+  patients and a planted ring of eight, ONE DISCOVERY PER SEED so
+  the arms are one flag apart BY CONSTRUCTION, denominators
+  unmoved on both seeds:
+      seed  arm        shapes    surfaces    close
+      11    off         33/42     18/19      27/32
+      11    residual    32/42     16/19      29/32
+      11    DRAW        15/42     14/19      14/32
+      37    off         30/41     17/17      29/33
+      37    residual    30/41     15/17      28/33
+      37    DRAW        13/41     11/17      12/33
+  **Less than half the curves and less than half the close pairs,
+  on both seeds, on every criterion.**
+- **AND IT REACHED THE MECHANISM, which is what makes the negative
+  worth anything.** The run's own record carries 25 to 26 cyclic
+  columns with **14 conditioning anchors**, so the conditional
+  draw fired at width rather than finding nothing to do. An arm
+  that cannot reach the thing it tests returns zero and means
+  nothing; this one reached it and the answer is no.
+- **THE REASON IS THE COST ITS OWN DESIGN NAMED.** A rank
+  correlation cannot BEND, so replacing the ordering discards the
+  column's published CURVE - and `shapes tracked` grades exactly
+  that curve. Conditioning on the drawn neighbours removes the
+  fault that killed the earlier BLENDED variant (the field knew
+  nothing about what the acyclic neighbours held, so ordering a
+  column by it fought the systematic term instead of completing
+  it) and does not make replacement worth doing.
+- **SO THE JOINT IS WORTH THE RESIDUAL AND NOT THE ORDERING.** Two
+  independent routes now say so - blending the field into the
+  ordering score, and replacing the ordering outright - against one
+  confirmation for permuting the residual. The code is deleted and
+  the measurement is kept in its place, which is what the blended
+  variant got.
+- **AND THE GAIN IS SCALE-DEPENDENT, WHICH NO SINGLE FIXTURE SIZE
+  WOULD HAVE SHOWN.** `--joint-residual` is recorded moving shapes
+  44 -> 54, 45 -> 56 and 44 -> 56 at 800 patients. At 120 patients
+  the same flag on the same fixture family reads **33 -> 32 and
+  30 -> 30** - flat, with two surfaces lost on each seed and close
+  +2 then -1. Same flag, opposite reading. A result from that
+  driver carries its `--patients` or it carries nothing, and the
+  driver says so in its own docstring.
+
+- **THE JOINT FIELD CANNOT CARRY A PAIR WHOSE TWO COLUMNS HAVE
+  DIFFERENT icc, AND THE LAW IS CLOSED FORM (2026-12-22).**
+  `residual_field` builds each column as
+  `sqrt(i_j) B_j + sqrt(1 - i_j) W_j` with B drawn once per PATIENT
+  and W per row, both through the same Cholesky factor - so the
+  cross-covariance picks up a factor the diagonal does not:
+      Cov(F_j, F_k) = [ sqrt(i_j i_k)
+                      + sqrt((1-i_j)(1-i_k)) ] * C_jk
+  which is exactly 1 when the two iccs are EQUAL and below it
+  otherwise. Measured against that form, 4,000 patients x 8 visits,
+  three seeds, asking +0.6:
+      icc_a  icc_b   factor   achieved   target x factor
+       0.50   0.50    1.000     +0.592        +0.600
+       0.90   0.90    1.000     +0.587        +0.600
+       0.90   0.10    0.600     +0.354        +0.360
+       0.98   0.00    0.141     +0.084        +0.085
+       0.70   0.30    0.917     +0.542        +0.550
+       0.80   0.20    0.800     +0.473        +0.480
+  **The derivation and the measurement agree to within 0.01 on
+  every cell**, which is two independent routes to one number. At
+  the extreme the field delivers a SEVENTH of the ask.
+- **AND IT DOES NOT BITE ON THE REAL EXTRACT, WHICH IS WHY NOTHING
+  IS BUILT FOR IT.** Of the 12 published pairs whose BOTH members
+  are cyclic numeric on a run of `phase2_800\tidy_visits.csv`, the
+  median factor is **1.00**, the best 1.00 and the worst **0.85** -
+  ONE pair under 0.90. The cyclic columns' iccs there are close
+  enough that the ceiling is inert. A compensation would be a fix
+  for a gap this cohort does not have, which is the
+  verify-the-gap-exists rule this file already records for a tier
+  that was already plumbed.
+- **AND THE DIAGONAL IS UNAFFECTED, which is what keeps the pass
+  usable.** j = k gives i + (1 - i) = 1, so every column stays
+  marginally standard normal however the iccs fall and the loss is
+  in the PAIR rather than in the column. Pinned as a
+  CHARACTERIZATION TEST on the closed form rather than on a
+  direction - a check asserting only "unequal is lower" would pass
+  on any attenuation at all - and a compensating mutation turns two
+  of them red.
+
+- **THE PASS'S MARGINAL CLAIM IS EXACT PER VISIT AND PER PATIENT,
+  NOT PER ROW - AND THAT IS THE SAME PATIENT/ROW DISTINCTION THIS
+  PROJECT APPLIES TO k (2026-12-22).** The flag's own words are
+  that the pool the sweep places is `np.sort(draw[ok])` either way
+  "and the published marginal cannot move". Measured on an
+  extract-shaped fixture at 60 patients, over all **28** permuted
+  columns:
+      row multiset kept            27 of 28
+      the one that moved           year_of_birth
+      its level                    PATIENT
+      its PER-PATIENT multiset     unchanged
+  A patient-level column is one value per person repeated down
+  their rows, and people have different visit counts - so moving
+  values between people preserves the PATIENT-weighted multiset
+  exactly and moves the ROW-weighted one. Every visit-level column
+  is exact.
+- **THE SIZE IS SUB-PERCENT AND IT MOVED TOWARD THE PUBLISHED
+  MEAN, NOT AWAY.** On a second fixture the binary patient-level
+  `planted_simpson_g` moved **six rows of 865** - 0.7% - taking its
+  mean from 0.3965 to 0.4035 against a published **0.4191**. So
+  this is a PRECISION on the claim rather than a refutation of it,
+  and it is stated that way.
+- **PINNED AS A CHARACTERIZATION TEST, because whoever makes the
+  pass permute patient-level columns at PATIENT level - which
+  would make both marginals exact - has to come back and rewrite
+  it.** The end-to-end check is load-bearing: mutating the sweep to
+  place `got` rather than the column's own marginal pool turns it
+  red, where a mutation of `reorder_to` alone does not reach it,
+  because the pool is sorted AFTER the reorder.
+
+- **AND TWO OF MY OWN CHECKS REPORTED A FAULT THAT WAS NOT THERE,
+  BOTH IN THE ONE PLACE THAT IS SUPPOSED TO PROVE THE MARGINAL IS
+  SAFE (2026-12-22).** `np.array_equal` is **False for any array
+  holding NaN** unless `equal_nan=True`, and a partially-covered
+  column holds plenty - so the first version reported every sparse
+  column as MOVED in BOTH arms, which reads as a marginal leak
+  across the board. Then with that fixed it flagged
+  `planted_simpson_g` as a leak when the column had moved because
+  it is DOWNSTREAM of a cyclic parent, which is the relationship
+  working: **PROPAGATION IS NOT A LEAK**, a distinction this file
+  already records for the dial matrix and which I had to be taught
+  twice in one hour. The check now compares only the columns the
+  pass's own record says it PERMUTED, and reports propagation
+  separately. Both versions were plausible and both were wrong in
+  the flattering-to-alarming direction rather than the reverse.
+
 - **A BOUNDING-BOX CHECK CANNOT SEE SVG TEXT OVERFLOWING, BECAUSE
   SVG TEXT NEITHER WRAPS NOR CLIPS (2026-12-18).** Auditing a
   31-slide deck, a probe walked every element on every slide and
