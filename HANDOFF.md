@@ -71,6 +71,33 @@ pairs respectively.
   run: `AWS_ECR_ROLE_ARN`, `AWS_ECR_REGISTRY`, `AWS_ECR_REPOSITORY`. Also owes
   an SSL cert ticket, which may not be needed (see below).
 
+## In flight on the data machine (2026-12-22)
+
+A paired real arm for `--joint-residual` is running there, launched from
+`~/dev/jr_arms.bat` against `phase2_800/tidy_visits.csv` at the tree in
+`~/dev/skjr` (a zipball of commit `9c7f09b`, fetched BY SHA and size-verified).
+Four arms, sequential, one flag apart:
+
+```
+jr_off_s11  jr_on_s11  jr_off_s37  jr_on_s37
+```
+
+Each writes `jr_<arm>.log` with an `ARMDONE-HAVEN` marker appended at the end,
+and `jr_arms.done` appears when all four finish. **~95 min per arm when the
+machine is quiet and about twice that when it is not** — the blueprint build and
+generate dominate, not the 16-minute search.
+
+Read a pair with `python armread.py DIR_A DIR_B` (already on the machine; it
+spells every number, because digits do not survive that screen). The control
+`jr_off_s11` is **confirmed to reproduce `gf_s11` on six figures** — pairs 151,
+close 128, direction 140, own-column INVERTED 0, shapes 31/42, surfaces 16/60 —
+so the treatment arm is a comparison rather than a second reading.
+
+What decides the flag: `shapes tracked` is what it targets and the criterion the
+engine fails worst; `close` is what a rearrangement inside a cycle can take
+away; own-column `INVERTED` is the absolute stop. The default stays **off**
+unless the range across both seeds is clean — one seed is not a range.
+
 ## Open work
 
 **Genuinely outstanding:**
