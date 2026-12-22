@@ -3,6 +3,74 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE CROSS-VISIT STRUCTURE THE ENGINE GETS WRONG OFF-DIAGONAL
+  IS INVENTED, NOT LOST - AND I HAD THE STORY BACKWARDS UNTIL THE
+  ARITHMETIC CAUGHT IT (2026-12-22, jr_off_s11).** The notebook
+  records the SOURCE-side cross-lag reading on this extract
+  ("three of fifty-six") and has never recorded whether the engine
+  REPRODUCES it. Read off a fresh real run's own
+  `fidelity.json` - no new computation - at seed 11 on
+  `phase2_800\tidy_visits.csv`, every figure spelled by the
+  machine:
+      carried entries compared              7
+      carried entries tracked               1
+      off-diagonal compared / tracked   56 / 51
+      diagonal compared                     7
+      not readable                          1
+      off-diagonal entries arithmetic       0
+  **Of the seven entries the SOURCE actually carries, the shipped
+  engine reproduces ONE.** The 51 of 56 headline is the empty
+  majority the measure's own comment warns about.
+- **BUT ALL SIX CARRIED MISSES ARE DIAGONAL, so they restate the
+  dynamics gap rather than adding a new one.** Computed per miss
+  from its own record - an entry is carried when
+  `abs(source) >= bar`, which the miss rows carry - 6 of the 11
+  listed misses are carried and **ZERO of those six are
+  off-diagonal**. The diagonal is each column's own course across
+  visits, which `dynamics tracked` already grades and which this
+  file already records as the worst criterion on the file. The
+  arithmetic closes: 7 compared minus 1 tracked is exactly the 6.
+- **AND THE FIVE OFF-DIAGONAL MISSES ARE THE ENGINE MANUFACTURING
+  A COUPLING THE SOURCE DOES NOT HAVE, EVERY ONE OF THEM ONTO A
+  SET-TOKEN INDICATOR.** None of the five is carried, which means
+  the source sits near zero and the output does not. Spelled back:
+      from                   to                     source  generated
+      active_drug_count      active_drugs__has__..  +0.048    +0.361
+      active_drug_count      active_drugs__has__..  +0.044    +0.280
+      active_drug_count      active_drugs__has__..  +0.018    +0.229
+  **Five to thirteen times the source's value**, and the list is
+  COMPLETE rather than capped - 6 carried plus 5 off-diagonal is
+  the 11 the record's own total reports. An invented correlation
+  is the half this project calls worse than a missing one, because
+  it reads as a finding.
+- **WHICH RE-AIMS AN OPEN BOARD ITEM RATHER THAN ADVANCING IT.**
+  The board carries `--lags` as a "free improvement" that "works"
+  and needs only a paired arm. It adds `col__prev` FEATURES so a
+  lagged coupling can be FOUND; on this extract the off-diagonal
+  problem is not that couplings are lost - the source barely has
+  any, which is the sparsity this file already records - it is
+  that the engine produces ones that are not there. Finding more
+  is not the fix for inventing. And `--lags` changes the FIT, so
+  its arm moves every denominator and is not the clean
+  one-flag-apart shape the generate-time flags get.
+- **THE CANDIDATE MECHANISM IS NAMED AND NOT MEASURED.** Every
+  invented entry has `active_drug_count` as the previous-visit
+  parent and a token of that same set column as the target, and
+  `_informative_sets` places whole SETS on rows against the count.
+  If the count carries patient-level persistence, the placed sets
+  could inherit a cross-visit pattern the source does not have.
+  That is a story until somebody measures it, and this file's own
+  rule is that a plausible explanation stated as the explanation
+  is the fault it records for a boilerplate account of 498
+  ungrounded claims.
+- **AND THE RECORDED THREE-OF-FIFTY-SIX IS NOT THIS SEVEN, said so
+  nothing quotes them as one measurement.** That reading was taken
+  on `phase2_800_fix4` with **`visit_start_date`** as the axis and
+  eight columns kept; this run detected **`visit_end_date`** and
+  carries seven. Different axis, different build. A cross-lag
+  figure must carry its time axis or it is not comparable, which
+  is the moved-denominator rule pointed at an axis.
+
 - **THE ANSWER-KEY COHERENCE CHECK IS BUILT, AND WHAT MAKES IT
   WORTH HAVING IS THAT IT SEES WHAT NO MARGINAL CAN (2026-12-22,
   `synthkit/coherence.py`).** The lab notebook named this on

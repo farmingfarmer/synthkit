@@ -113,8 +113,16 @@ unless the range across both seeds is clean — one seed is not a range.
 3. **Diagnoses do not persist across visits** — source **25.2%** recur at the
    next visit, generated **1.7%**. Structural: `lag_parents` is read only inside
    `_apply_numeric`, so set columns get no cross-visit structure at all.
-4. **`--lags` was never switched on for the deliverable.** It works (89% of
-   source on a fixture). Free improvement, needs a paired arm.
+4. **`--lags` was never switched on for the deliverable** — and it is NOT the
+   free improvement this line used to call it. Read off `jr_off_s11`'s own
+   fidelity: of the 7 cross-lag entries the source carries, the engine
+   reproduces 1, and **all six misses are DIAGONAL** — own-column course, which
+   `dynamics` already grades. The five OFF-diagonal misses are the engine
+   **inventing** a coupling the source does not have (+0.018 to +0.048 source
+   against +0.229 to +0.361 generated), every one onto a set-token indicator.
+   `--lags` helps a coupling be FOUND; finding more is not the fix for
+   inventing. It also changes the FIT, so its arm moves every denominator and
+   is not the clean one-flag-apart shape the generate-time flags get.
 5. **DRG answer-key coherence** — if billing data arrives, the synthetic DRG must
    match the diagnoses on its own row or the pilot measures us, not the vendor.
    **The check is BUILT** (`synthkit/coherence.py`, driven by
