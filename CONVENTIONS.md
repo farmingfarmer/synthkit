@@ -3,6 +3,80 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **NOTHING IN THE GATE ASKS WHETHER A PATIENT KEEPS A DIAGNOSIS,
+  AND ON THE REAL EXTRACT THE ANSWER IS ALMOST NEVER (2026-12-22,
+  `synthkit/persistence.py`).** The nine criteria are direction,
+  close, inverted, coverage, set token shares, set EMPTY rate,
+  shapes, interaction surfaces and dynamics. `dynamics` grades
+  each NUMERIC column's own course; `multivar` grades how numeric
+  columns move together; the set criteria grade each token's SHARE
+  OF ROWS and the empty rate, both pooled over every patient and
+  blind to which patient held what when. **So a released file in
+  which no patient ever keeps a condition passes all nine**, which
+  is the same hole `multivar` was built to close one axis over.
+  Measured on `phase2_800\tidy_visits.csv` against `jr_off_s11`,
+  no fit and no generate - it reads two files that already exist:
+      column          src raw  floor   SRC EXCESS   gen raw  floor   GEN EXCESS
+      active_drugs     0.5979  0.0174    +0.5805     0.0881  0.0245    +0.0636
+      conditions       0.2049  0.0099    +0.1950     0.0168  0.0117    +0.0051
+      procedures       0.0788  0.0081    +0.0707     0.0182  0.0078    +0.0104
+  **A patient on a chronic drug comes back on it 58% of the time
+  above chance and ours does 6%**; conditions keeps **2.6%** of the
+  real carry-over, drugs 11.0%, procedures 14.7%.
+- **AND THE COINCIDENCE FLOOR IS WHAT MAKES ANY OF THOSE NUMBERS
+  READABLE - WITHOUT IT THE MEASURE LIES IN BOTH DIRECTIONS.** A
+  next visit re-draws from the same vocabulary, so tokens repeat by
+  chance, and how many depends on how big that vocabulary is rather
+  than on the generator. On a fixture with eight tokens and three
+  per visit, a column built with **ZERO carry-over reads 0.29** -
+  judging it against zero would call that file persistent. The
+  floor is taken by PERMUTING which later visit pairs with each
+  earlier one, which holds the multiset, the set sizes and the
+  token shares EXACTLY and moves only the pairing - the same
+  destroyed-structure control this project uses for cross-table
+  couplings. The mutation that grades the raw rate turns a check
+  red.
+- **IT ALSO CONFIRMS A GUESS THIS FILE ALREADY CARRIED, WITH A
+  NUMBER.** The record reads "ours recur at 1.7%, which is about
+  what independent draws give by coincidence". Measured: the
+  generated `conditions` raw rate is **0.0168 against a floor of
+  0.0117**, so about seven tenths of what little recurrence the
+  output has is chance. The guess was right and is now a
+  measurement.
+- **THE EXCESS IS WHAT IS GRADED, NOT THE RAW RATE, AND THE k
+  SCREEN IS WHY.** The two tables have different vocabularies -
+  the generated one is thinner by construction - so their floors
+  differ (0.0099 against 0.0117 on conditions, 0.0174 against
+  0.0245 on drugs). Comparing raw rates would read a vocabulary
+  difference as a carry-over difference.
+- **AND THE SEPARATOR COMES FROM THE CONTRACT, which is the one
+  detail that would have silently invalidated the whole
+  measurement.** A generated set column is emptier than its
+  source, so the share of cells holding two things falls below
+  `SEP_SHARE` and an inferred separator returns None - every cell
+  then reads as ONE token and the measure reports a confident
+  number computed on garbage. This file already records that
+  costing a chapter on `procedures` at 0.4068 in the source
+  against 0.2546 in the output. The caller declares the column a
+  set, and the mutation that infers it per frame turns a check
+  red - **but only after the fixture was rebuilt**: the first one
+  put two tokens in FIVE cells of a thousand, which is genuinely
+  below the bar and leaves the two paths indistinguishable. A
+  quarter of cells holding two reaches it.
+- **REPORTED, NEVER GATED, and per-column aggregates only.** A bar
+  would move a release verdict on a threshold nobody has measured
+  a basis for. A TOKEN's own recurrence is a statement about the
+  handful of people who hold it, which is what the k screen
+  governs, so nothing per-token is published and a check asserts
+  no token name appears in the record.
+- **WHY THIS COMES BEFORE THE BUILD RATHER THAN AFTER IT.** A
+  fidelity change here needs a paired real arm; an arm needs a
+  criterion to read; there was none. The board's own process note
+  asks for a PRICE THE GAP step in front of each build item, and
+  this is that step for the diagnosis-persistence item - except
+  that it also leaves a permanent instrument rather than a number
+  in a notebook, which is what the hand-measured 25.2% was.
+
 - **THE CROSS-VISIT STRUCTURE THE ENGINE GETS WRONG OFF-DIAGONAL
   IS INVENTED, NOT LOST - AND I HAD THE STORY BACKWARDS UNTIL THE
   ARITHMETIC CAUGHT IT (2026-12-22, jr_off_s11).** The notebook

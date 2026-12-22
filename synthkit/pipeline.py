@@ -2793,6 +2793,43 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
                           columns=_cl_cols)
     cross_lag = _MV.compare(_cl_src, _cl_gen)
 
+    # DOES A PATIENT KEEP A DIAGNOSIS TO THEIR NEXT VISIT? Nothing
+    # above asks. `dynamics` grades each NUMERIC column's own
+    # course, `multivar` grades how numeric columns move together,
+    # and the set criteria grade each token's SHARE OF ROWS and the
+    # empty rate - all pooled over every patient and blind to which
+    # patient held what when. So a file in which no patient ever
+    # keeps a condition passes every criterion, and on the real
+    # extract that is close to what happens.
+    #
+    # THE SET COLUMNS COME FROM THE CONTRACT, never inferred per
+    # frame. A generated set column is EMPTIER than its source, so
+    # the share of cells holding two things falls below SEP_SHARE
+    # and an inferred separator returns None - every cell then
+    # reads as ONE token and the measure reports a confident number
+    # computed on garbage. This project has already paid for that
+    # once, on `procedures` at 0.4068 in the source against 0.2546
+    # in the output.
+    from synthkit import persistence as _PS
+    _ps_cols = [c for c, m in (bp.get("columns") or {}).items()
+                if ((m.get("marginal") or {}).get("type") == "list")
+                and not _SETS.is_scaffolding(c)]
+    if _ps_cols:
+        _ps_src = _PS.measure(df, group_by, time_col, columns=_ps_cols)
+        _ps_gen = _PS.measure(g, group_by, gt, columns=_ps_cols)
+        token_persistence = _PS.compare(_ps_src, _ps_gen)
+        token_persistence["source"] = _ps_src
+        token_persistence["generated"] = _ps_gen
+    else:
+        # ABSENT IS NOT CLEAN. A cohort with no set column has
+        # nothing to carry over, which is a different fact from one
+        # that carried nothing.
+        token_persistence = {"compared": 0, "tracked": 0,
+                             "not_readable": 0, "misses": [],
+                             "why": "this blueprint publishes no set "
+                                    "column, so there is no token "
+                                    "that could carry over"}
+
     # DYNAMICS FIDELITY, source against generated. ds/dg already
     # hold each column's within-patient structure; nothing had
     # ever COMPARED them, so "a patient's course over time" was
@@ -3232,6 +3269,7 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
             "dynamics_compared": dyn_cmp,
             "dynamics_ok": dyn_ok,
             "cross_lag": cross_lag,
+            "token_persistence": token_persistence,
             # WORST FIRST, and scaffolding flagged - four fifths of
             # the graded surface on this extract is search
             # machinery dropped before the file is written, and a

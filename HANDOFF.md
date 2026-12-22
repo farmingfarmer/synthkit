@@ -110,9 +110,23 @@ unless the range across both seeds is clean — one seed is not a range.
 2. **The presence mask picks the wrong rows** — the source's present rows are
    enriched **4.58×** in the parent's variability (7.41% vs 1.62%); ours are
    enriched **1.01×**, i.e. not at all.
-3. **Diagnoses do not persist across visits** — source **25.2%** recur at the
-   next visit, generated **1.7%**. Structural: `lag_parents` is read only inside
-   `_apply_numeric`, so set columns get no cross-visit structure at all.
+3. **Diagnoses do not persist across visits.** Structural: `lag_parents` is read
+   only inside `_apply_numeric`, so set columns get no cross-visit structure at
+   all. **Now measured properly** (`synthkit/persistence.py`, reported in every
+   run's `fidelity.json` as `token_persistence`), with a COINCIDENCE FLOOR —
+   a next visit re-draws from the same vocabulary, so some tokens repeat by
+   chance and the raw rate is not readable on its own:
+
+   | column | source excess | generated excess | kept |
+   |---|---|---|---|
+   | `active_drugs` | **+0.5805** | +0.0636 | 11.0% |
+   | `conditions` | **+0.1950** | +0.0051 | **2.6%** |
+   | `procedures` | +0.0707 | +0.0104 | 14.7% |
+
+   The old 25.2%/1.7% were RAW rates; the generated 1.7% turns out to be
+   mostly chance (raw 0.0168 against a floor of 0.0117). Read it on any past
+   run with `scripts/persistence_check.py SRC RUNDIR` — no fit needed.
+   **`active_drugs` is the biggest single temporal gap on the file.**
 4. **`--lags` was never switched on for the deliverable** — and it is NOT the
    free improvement this line used to call it. Read off `jr_off_s11`'s own
    fidelity: of the 7 cross-lag entries the source carries, the engine
