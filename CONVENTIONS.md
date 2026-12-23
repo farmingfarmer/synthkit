@@ -3,6 +3,78 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE CARRY'S GUARD IS BUILT AND IT REFUSES THE SHAPE THE ARM
+  MEASURED, AND THREE OF MY OWN CHECKS WERE UNSOUND BEFORE THEY
+  WERE SOUND (2026-12-23, `foreign_count_tokens`).** The per-pair
+  arm named the guard precisely - a carried token whose published
+  relationship is with a COUNT COLUMN THAT IS NOT ITS OWN - and
+  this builds it. On the extract's own planted structure it names
+  exactly `Oral`, `Topical` and `UBC` and nothing else: not a
+  token against its own column's size, where the carry and the
+  size move together, and not the large majority with ordinary
+  parents. Both spellings of a count are refused, because the
+  derived `__n` and the real column an `==` declares it equal to
+  are one quantity under two names.
+- **FILTERED IN THE DRAW AND IN THE SOLVE, and the solve half has
+  its own measured reason.** A solve blind to the refusal
+  calibrates against a draw that carries MORE than the real one
+  does, so it over-corrects and the refused token's own published
+  share comes out low. Measured on the carry fixture: **0.0255 of
+  share drift with the solve seeing the refusal against 0.1395
+  blind** - 5.5-fold, with the blind value well over this
+  project's own 0.05 bar. That is the same shape this file
+  already records for the carry itself (0.0564 seeing it against
+  0.0923 blind), now for the refusal.
+- **AND ASSERTING THE PREDICATE LEFT THE WIRING UNTESTED, WHICH A
+  MUTATION FOUND AND FOUR CHECKS DID NOT.** The first four checks
+  pinned `foreign_count_tokens` and all passed while removing the
+  filter from the DRAW broke nothing - this fixture has one set
+  column, so it publishes no token against a foreign count and the
+  wiring is never reached. **A guard whose failure case cannot be
+  exhibited is a guard nobody should trust**, and the fixture
+  could not exhibit it.
+- **THEN TWO END-TO-END ARMS FAILED TO ISOLATE IT, BOTH BECAUSE
+  THEY DIFFERED IN MORE THAN ONE THING.** Planting the declaration
+  and comparing against the UNPLANTED blueprint compares two
+  blueprints differing in columns, constraints and relationship
+  count at once, so it reads a difference whatever the filter
+  does. Changing only the PARENT - the same shape against the
+  token's own size - still does not isolate it, because a parent
+  change moves `_informative_sets`' routing too. Both arms stayed
+  green with the filter removed.
+- **WHAT ISOLATES IT IS THE DECISION SITE, plus the token's own
+  carried recurrence.** One marginal, one seed, one skip apart,
+  called directly: the output differs. And among rows whose
+  PREVIOUS row held the refused token, its recurrence falls
+  **0.5395 to 0.2400** - a 3x drop on 185 and 168 rows. That
+  second reading is what catches the worst arrangement available:
+  with the draw blind and the SOLVE still filtering, every arm
+  stayed green, which would ship a guard CALIBRATED FOR AND NOT
+  APPLIED - the solve expecting fewer carries than the draw makes
+  and the marginals drifting for it.
+- **NINE MUTATIONS BITE, EACH ON ITS OWN TARGET**: both filters
+  removed (2 red), the draw blind (2), the solve blind (1),
+  `_draw_list` dropping the skip on its way to the sized path (1),
+  the per-column skip never built (1), refusing regardless of
+  whose count it is (1), seeing only the real column and not the
+  derived `__n` (1), the predicate refusing nothing (2), and the
+  refusal computed but never reported (1).
+- **AND THE EIGHTEENTH WRONG-KEY FAULT WAS CAUGHT BY A
+  PRECONDITION RATHER THAN BY A FALSE PASS.** The suite read
+  `tokens` at the TOP of a column record; they live under
+  `marginal`, which is also what the engine's own draw receives as
+  `m`. The check asserting the fixture HAS a token to refuse at
+  all went red immediately, before the two checks below it could
+  pass on an absence - which is what that kind of precondition is
+  for, and it earned its place on its first run.
+- **TOKEN_CARRY IS STILL FALSE, so no shipped default moves**, and
+  whether the guard removes the inversion is a question only the
+  real extract can answer. This file records that the fixture
+  cannot reach the fault at all - the two-regime arm's baseline
+  does not carry the relationship, so it measures its own
+  emptiness - so the guard is built, pinned, and NOT claimed to
+  work until the paired real arm reads.
+
 - **WIDENING THE ROWS SO EACH ONE CARRIES THE PREVIOUS VISIT IS
   REFUTED, AND THE COST IS ARITHMETIC RATHER THAN A TUNING MISS
   (2026-12-23, `synthkit/widen.py`).** The proposal was to join a
