@@ -318,6 +318,15 @@ VISIT_RHYTHM = True
 # fidelity gains that a paired real arm later overturned or traded
 # away. The flag exists so that arm can be run at all.
 TOKEN_CARRY = False
+# THE CARRY'S GUARD, ON WHENEVER THE CARRY IS. It refuses the carry
+# on a token whose published parent is ANOTHER column's size, which
+# is the one shape the per-pair arm measured inverting. It has an
+# off switch for the reason `--raw-knots` exists: a default nobody
+# can turn off cannot be measured against, and this file records a
+# knot screen becoming a default reachable only by editing a module
+# constant on the machine holding the data, so its claim could not
+# be re-measured at all.
+CARRY_GUARD = True
 
 # CARRY A DATE'S CHILDREN THROUGH THE REORDER. The within-patient
 # date reorder moves a date column's values and leaves every
@@ -3640,6 +3649,7 @@ def generate(blueprint: Dict[str, Any],
              visit_rhythm: Optional[bool] = None,
              carry_date_children: Optional[bool] = None,
              token_carry: Optional[bool] = None,
+             carry_guard: Optional[bool] = None,
              enforce_identities: bool = True,
              use_cooccurrence: bool = True,
              # OFF BY DEFAULT, ON FIXTURE EVIDENCE ALONE. Three
@@ -3776,7 +3786,11 @@ def generate(blueprint: Dict[str, Any],
     # Read ONCE from the contract rather than per column: the answer
     # is a property of the blueprint, and recomputing it per column
     # is how two reads of one artifact come to disagree.
-    _foreign_tok = foreign_count_tokens(bp)
+    _guard_run = (carry_guard if carry_guard is not None
+                  else CARRY_GUARD)
+    _foreign_tok = (foreign_count_tokens(bp) if _guard_run else {})
+    if report is not None:
+        report["carry_guard"] = bool(_guard_run)
     # Plain columns the constraints declare EQUAL - the rhs is copied
     # from the lhs outright.
     copy_mismatch: Dict[str, Any] = {}

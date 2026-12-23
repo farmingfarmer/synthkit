@@ -741,6 +741,69 @@ def main():
                   _pub, _gotb, abs(_gotb - _pub)),
               _pub > 0.0 and abs(_gotb - _pub) <= 0.05)
 
+    # ---- THE GUARD HAS AN OFF SWITCH, and it is asserted on the
+    # OUTCOME rather than on the message.  This file records a knot
+    # screen that became a default reachable only by editing a
+    # module constant on the machine holding the data, so its claim
+    # could not be re-measured at all - and it records a flag that
+    # was read and never used as the oldest fault here.  Both halves
+    # below go through `generate` and compare what came out.
+    if _victim is not None:
+        _rep_on, _rep_off = {}, {}
+        G.TOKEN_CARRY = True
+        try:
+            _g_on = G.generate(bp_fire, n_patients=120, seed=11,
+                               report=_rep_on, carry_guard=True)
+            _g_off = G.generate(bp_fire, n_patients=120, seed=11,
+                                report=_rep_off, carry_guard=False)
+        finally:
+            G.TOKEN_CARRY = False
+
+        check("the run RECORDS which way the guard was set, so a "
+              "reader of the artifact can tell the two arms apart "
+              "(on={}, off={})".format(_rep_on.get("carry_guard"),
+                                       _rep_off.get("carry_guard")),
+              _rep_on.get("carry_guard") is True
+              and _rep_off.get("carry_guard") is False)
+
+        check("with the guard OFF nothing is refused, where the "
+              "same blueprint with it ON refuses by name - the "
+              "switch reaches the decision rather than only the "
+              "report",
+              (_rep_on.get("token_carry_refused") or [])
+              and not (_rep_off.get("token_carry_refused") or []))
+
+        check("and the two arms DIFFER in what they produced - a "
+              "switch that changes a message and not the output is "
+              "the read-but-not-used fault this file records as its "
+              "oldest",
+              _g_on["conditions"].astype(str).tolist()
+              != _g_off["conditions"].astype(str).tolist())
+
+    # ---- AND THE FLAG REACHES THE RECORD, through the real
+    # argument builder rather than a list beside it: a parameter the
+    # engine takes and the run fails to record is exactly what the
+    # provenance guard exists to catch.
+    import argparse as _ap
+    _ns = _ap.Namespace()
+    for _k in ("patients", "enforce_constraints", "refine_sweeps",
+               "no_reorder_dates", "no_identities"):
+        setattr(_ns, _k, 0 if _k == "refine_sweeps" else False)
+    _ns.patients = None
+    _ns.carry_guard = False
+    check("`--no-carry-guard` reaches the recorded generate "
+          "arguments, so a run can say which way it was set",
+          PLN._generate_args(_ns).get("carry_guard") is False)
+
+    _ns2 = _ap.Namespace()
+    for _k in ("patients", "enforce_constraints", "refine_sweeps",
+               "no_reorder_dates", "no_identities"):
+        setattr(_ns2, _k, 0 if _k == "refine_sweeps" else False)
+    _ns2.patients = None
+    check("and an unset flag records None rather than False, "
+          "because absent is not the same fact as switched off",
+          PLN._generate_args(_ns2).get("carry_guard") is None)
+
     print("")
     if FAIL:
         print("{} of {} checks failed.".format(FAIL, N))

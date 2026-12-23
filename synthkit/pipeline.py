@@ -412,6 +412,16 @@ def build_parser(prog=None, add_help=True):
              "the gate's pair criteria never saw and has to earn "
              "its default on the extract.")
     ap.add_argument(
+        "--no-carry-guard", dest="carry_guard",
+        action="store_false", default=None,
+        help="turn the carry's token guard OFF. It is ON whenever "
+             "--token-carry is, and it refuses the carry on a token "
+             "whose published parent is another column's size - the "
+             "one shape the per-pair arm measured inverting on the "
+             "real extract. This is the arm that measures against "
+             "it; a default with no off switch cannot be measured "
+             "against at all.")
+    ap.add_argument(
         "--no-visit-rhythm", dest="visit_rhythm",
         action="store_false", default=None,
         help="turn the visit-rhythm reallocation OFF. It is ON by "
@@ -2655,6 +2665,7 @@ def _generate_args(a):
         # `--visit-rhythm` and `--no-visit-rhythm` can reach the
         # one parameter without either silently winning.
         "visit_rhythm": getattr(a, "visit_rhythm", None),
+        "carry_guard": getattr(a, "carry_guard", None),
         "carry_date_children": bool(
             getattr(a, "carry_date_children", False)),
         "n_patients": a.patients or None,
