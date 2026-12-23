@@ -3,6 +3,48 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **TWO FULL-EXTRACT SEEDS NOW AGREE ON THE RHYTHM SWAP, AND THE
+  SECOND IS A RANGE RATHER THAN A SECOND POINT (2026-12-22/23,
+  800 patients, one flag apart on each).**
+      quantity              seed 11        seed 37
+      same-day OFF           0.0361         0.0381
+      same-day ON            0.1279         0.1279
+      the SOURCE's share     0.1279         0.1279
+      spans moved          0 of 800       0 of 800
+      span mean off / on   2235.79/2235.79  2159.12/2159.12
+      date multiset        IDENTICAL      IDENTICAL
+      swaps accepted          5,220          5,224
+      pairs related               -            148
+      close                     125            122
+      INVERTED                    1              1
+      own-column INVERTED         0              0
+      dynamics tracked        39/92          37/92
+      gate, OFF against ON  IDENTICAL      IDENTICAL
+  **It lands the published figure to four decimals on both seeds,
+  moves not one of 1,600 patient spans, and leaves every gate
+  criterion identical twice.** The span MEAN agreeing to two
+  decimals within each arm is the per-patient guarantee surfacing
+  in an aggregate, and it differs BETWEEN seeds (2235.79 against
+  2159.12) which is what shows the two runs are genuinely
+  different draws rather than one run read twice.
+- **AND THE PAIRS KEY WAS WRONG IN THE FIRST ARM, which is the
+  sixteenth instance of that fault here.** It read
+  `summary.pairs_related`, which `compare` does not write - the
+  contract calls it `pairs` - so the arm printed `pairs 0` beside
+  `close 70`. **A close count cannot exceed the pairs it is drawn
+  from**, and that internal contradiction is what gave it away
+  rather than any check. Fixed, and seed 37 reads 148 pairs, which
+  is the figure this file already records for a full-extract run.
+- **WHAT IS STILL OWED BEFORE THE DEFAULT MOVES: a third seed, by
+  this file's own precedent.** The conditional token draw became a
+  default on THREE paired seeds of the extract, and that is the
+  bar a default has met here before. Two is a range and not yet
+  three, so the flag stays OFF and seed 20260731 is running. The
+  span, the multiset and the exactness are STRUCTURAL and need no
+  third draw - a permutation guarded on both sides cannot move
+  them however the seed falls - and "costs nothing on the gate" is
+  the clause the seeds are for.
+
 - **TWO MORE CANDIDATES FOR THE `Oral` REGRESSION ARE REFUTED, AND
   THE FIXTURE CANNOT REACH THE FAULT AT ALL (2026-12-22).** The
   carry's slice arm cost `drug_routes` its carry-over (0.1612 to
