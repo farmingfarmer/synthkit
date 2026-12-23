@@ -19248,6 +19248,37 @@ what follows is what came out wrong anyway.
   nobody will use.
 
 ## Talking to the data machine
+- **A POLLER'S MARKER SET MUST COVER EVERY EXIT, AND MINE COVERED
+  TWO OF THREE - SO A RUN THAT DIED IN SECONDS READ AS RUNNING FOR
+  THIRTY-FIVE MINUTES (2026-12-22).** The poller watched a
+  detached arm's log for `ARMDONE` or `Traceback`. The arm hit its
+  own `print("NOAXIS"); raise SystemExit(2)` guard - which prints
+  NEITHER - so the log held a verdict the whole time and the
+  poller reported RUNNING on every cycle. An empty log is also
+  what a healthy block-buffered run looks like, which this file
+  already records, so nothing else distinguished them either. What
+  settled it in ONE command was `tasklist /fi "imagename eq
+  python.exe" /nh`, which answered **"No tasks are running"** - the
+  machine's own words rather than my echo, and the probe this file
+  already prescribes.
+- **SO THE MARKER IS REGISTERED AT EXIT RATHER THAN ENUMERATED.**
+  `atexit.register(lambda: print("ARMEXIT", flush=True))` fires on
+  a clean finish, on `SystemExit`, and on an uncaught exception
+  alike, so the poller watches ONE string instead of a list of
+  failure modes somebody has to keep complete. Enumerating the
+  ways a run can end is the same shape as enumerating the ways a
+  column can be wrong - the case without a branch is the one the
+  real run finds.
+- **AND THE ARM DIED BECAUSE I BROKE A RULE THIS FILE ALREADY
+  CARRIES.** It called `blueprint.build(df, cat, group_by=...)`
+  with no `time_col`, and the record says in as many words that
+  detection happens in the PIPELINE and not in `build`. With no
+  axis there is no `visit_rhythm` to publish and no rhythm to
+  measure, so the arm correctly refused. `temporal.
+  detect_time_column` is the one the pipeline calls; a measurement
+  script that does not go through the same path is not measuring
+  the shipped path.
+
 - **`tasklist /nh` RENDERS WHERE THE DEFAULT FORM RENDERS ONLY ITS
   HEADER, AND THE MEMORY COLUMN IS THE PROGRESS SIGNAL
   (2026-12-07).** Polling a long fit, `tasklist /fi "imagename eq
