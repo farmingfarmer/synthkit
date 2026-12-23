@@ -391,6 +391,51 @@ def main():
           not any("spac" in str(c.get("name", "")).lower()
                   for c in (_v.get("criteria") or [])))
 
+    # ---- TWO SHAPES A REAL EXTRACT HAS, asserted on the swap
+    # itself with planted input rather than waiting for a cohort
+    # that happens to carry them: patients with a SINGLE VISIT
+    # (who have no gap to make same-day) and MISSING dates on the
+    # axis. A patient with one visit must never be swapped - as a
+    # giver they have no interior date and as a donor losing their
+    # only date would move their whole span.
+    from synthkit.generate import _rhythm_swap as _swap
+    _r = np.random.RandomState(3)
+    _g, _v = [], []
+    for _p in range(90):
+        _k = 1 if _p % 3 == 0 else int(_r.randint(3, 7))
+        for _ in range(_k):
+            _g.append("P%02d" % _p)
+            _v.append(float(_r.randint(0, 40)))
+    for _ in range(7):
+        _g.append("PNA")
+        _v.append(float("nan"))
+    _ga = np.asarray(_g)
+    _vs = pd.Series(_v, dtype=float)
+    _rep = {}
+    _out = _swap(_vs, _ga, 0.30, 11, _rep)
+    _sw = _rep.get("visit_rhythm_swaps") or {}
+    check("the swap reaches its target on a cohort carrying "
+          "single-visit patients and missing dates, rather than "
+          "refusing or crashing on either ({} of {} pairs)".format(
+              _sw.get("pairs_after"), _sw.get("pairs_wanted")),
+          _sw.get("pairs_after") == _sw.get("pairs_wanted"))
+    check("...and the fixture CONTAINS both shapes, so that is "
+          "not a check passing on a cohort without them "
+          "({} single-visit patient(s), {} missing date(s))"
+          .format(sum(1 for x in set(_ga)
+                      if list(_ga).count(x) == 1),
+                  int(_vs.isna().sum())),
+          sum(1 for x in set(_ga) if list(_ga).count(x) == 1) > 20
+          and int(_vs.isna().sum()) == 7)
+    check("...the MISSING dates come back missing - a swap that "
+          "filled one would invent a visit date",
+          int(np.isnan(_out).sum()) == int(_vs.isna().sum()))
+    check("...and the multiset is preserved on the finite values, "
+          "which is the whole claim the pass rests on",
+          bool(np.array_equal(
+              np.sort(_vs.dropna().to_numpy()),
+              np.sort(_out[np.isfinite(_out)]))))
+
     # OFF BY DEFAULT, asserted through generate rather than argued.
     rep_d = {}
     G.generate(copy.deepcopy(bp), seed=5, report=rep_d)

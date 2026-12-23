@@ -802,8 +802,22 @@ def _rhythm_swap(vals, gids, want_same, seed, report=None):
         # BOTH SIDES MUST HOLD X EXACTLY ONCE. A patient already
         # holding it twice has the pair; taking a copy from them
         # breaks one to make one.
-        hs = [g for g, rr in holders.items()
-              if len(rr) == 1 and len(rows_of.get(g, ())) > 1]
+        #
+        # A VISIT-COUNT TEST USED TO SIT HERE AND WAS DEAD CODE,
+        # proven by a mutation that broke NOTHING. The span guards
+        # below already exclude a patient who cannot take part: a
+        # patient with one date has lo == hi, so the interior
+        # candidate list is empty and they cannot GIVE; and
+        # `blo < X < bhi` is false for them, so they cannot
+        # DONATE. The same arithmetic excludes a patient with two
+        # dates, since X is then one of their own endpoints - so
+        # the swap needs a patient with at least THREE distinct
+        # dates on both sides, which is the span guard's own
+        # consequence rather than a separate rule. A guard no
+        # mutation can break implies a protection that lives
+        # somewhere else, and this file records that for a
+        # `_STATE_HINT` exclusion and a redundant campaign guard.
+        hs = [g for g, rr in holders.items() if len(rr) == 1]
         if len(hs) < 2:
             continue
         i1 = int(rng.randint(len(hs)))
