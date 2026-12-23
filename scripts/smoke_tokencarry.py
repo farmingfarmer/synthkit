@@ -249,9 +249,15 @@ def main():
     _tw = G._token_weights
 
     def _blind(mm, sizes, seed, within=None, ctx_fn=None,
-               cross=None, prev=None, carry_p=0.0):
+               cross=None, prev=None, carry_p=0.0,
+               carry_skip=None):
+        # `**_` is deliberately NOT used: a stub that swallows any
+        # keyword would keep passing after the real signature grew
+        # one, which is a check that cannot fail.  Naming each
+        # parameter means a new one breaks here and gets a decision.
         return _tw(mm, sizes, seed, within=within, ctx_fn=ctx_fn,
-                   cross=cross, prev=None, carry_p=0.0)
+                   cross=cross, prev=None, carry_p=0.0,
+                   carry_skip=carry_skip)
 
     G._token_weights = _blind
     try:
@@ -481,6 +487,259 @@ def main():
           not m2.get("published"),
           "absent is not the same fact as zero: {}".format(
               m2.get("why")))
+
+    # ---- THE GUARD FOR THE `Oral` REGRESSION -----------------
+    # The per-pair arm measured three inversions on the real
+    # extract and every one is a `drug_routes` token against
+    # `active_drug_count` - a count column that is NOT that
+    # column's own size. The guard refuses the carry on exactly
+    # that shape. Its PREDICATE is asserted on a PLANTED blueprint,
+    # because no fixture here reaches the inversion: this file
+    # records that the two-regime arm's baseline does not carry the
+    # relationship at all, so such a fixture measures its own
+    # emptiness rather than the guard.
+    bp_plant = {
+        "columns": {"active_drugs": {}, "drug_routes": {},
+                    "active_drug_count": {}, "conditions": {},
+                    "condition_count": {}},
+        "constraints": [
+            {"op": "==", "lhs": "active_drugs__n",
+             "rhs": "active_drug_count"},
+            {"op": "==", "lhs": "conditions__n",
+             "rhs": "condition_count"},
+        ],
+        "relationships": [
+            {"child": "drug_routes__has__Oral",
+             "parents": ["active_drug_count"]},
+            {"child": "drug_routes__has__Topical",
+             "parents": ["active_drug_count"]},
+            {"child": "drug_routes__has__UBC",
+             "parents": ["active_drug_count", "age_at_visit"]},
+            {"child": "active_drugs__has__heparin",
+             "parents": ["active_drug_count"]},
+            {"child": "conditions__has__E11",
+             "parents": ["conditions__n"]},
+            {"child": "drug_routes__has__IV",
+             "parents": ["age_at_visit", "gender"]},
+        ],
+    }
+    fct = G.foreign_count_tokens(bp_plant)
+    check("the guard refuses exactly the three tokens the arm "
+          "measured inverting - a token of one set column against "
+          "ANOTHER column's size ({})".format(
+              sorted(fct.get("drug_routes") or [])),
+          sorted(fct.get("drug_routes") or []) == ["Oral", "Topical",
+                                                   "UBC"])
+
+    check("and it does NOT refuse a token against its OWN column's "
+          "size - the carry and the size move together there, so "
+          "refusing would remove the carry where it is not the "
+          "problem",
+          "heparin" not in (fct.get("active_drugs") or set())
+          and "E11" not in (fct.get("conditions") or set()))
+
+    check("nor a token whose parents are ordinary columns, which "
+          "is most of the vocabulary - a guard that refused those "
+          "would be the carry turned off wearing a predicate",
+          "IV" not in (fct.get("drug_routes") or set()))
+
+    check("and BOTH spellings of a count column are refused - the "
+          "derived `__n` and the real column an `==` declares it "
+          "equal to are one quantity under two names, so a guard "
+          "seeing only one would catch half the shape",
+          sorted(G.foreign_count_tokens({
+              "columns": {"a": {}, "b": {}, "b_count": {}},
+              "constraints": [{"op": "==", "lhs": "b__n",
+                               "rhs": "b_count"}],
+              "relationships": [
+                  {"child": "a__has__T1", "parents": ["b_count"]},
+                  {"child": "a__has__T2", "parents": ["b__n"]}],
+          }).get("a") or []) == ["T1", "T2"])
+
+    # ---- INERT WHERE THE SHAPE IS ABSENT, which is what makes it
+    # safe to ship unconditionally. This fixture publishes no token
+    # against a foreign count, so the guard must refuse NOTHING -
+    # and the carry must still be ASKED for, or this would be
+    # inertness reported about a dial that never ran.
+    gq, repq = run(bp, 120, 11, True)
+    check("on a blueprint with no such token the guard refuses "
+          "nothing, so the carry it ships beside is untouched "
+          "(refused {}, asked {})".format(
+              len(repq.get("token_carry_refused") or []),
+              len(repq.get("token_carry_asked") or [])),
+          not (repq.get("token_carry_refused") or [])
+          and len(repq.get("token_carry_asked") or []) >= 1)
+
+    # ---- AND THE GUARD IS SHOWN TO FIRE, because the four checks
+    # above assert its PREDICATE and a mutation that removed the
+    # filter from the DRAW broke none of them. This fixture has one
+    # set column, so it publishes no token against a foreign count
+    # and the wiring is never reached - a guard whose failure case
+    # cannot be exhibited is a guard nobody should trust.
+    #
+    # The contract is PLANTED rather than the fixture rebuilt: the
+    # guard reads the blueprint, so injecting the declaration is
+    # what exercises the wiring, and this file records that adding
+    # a column to a fixture other checks depend on moves
+    # discovery's orientation and breaks the routing they pin.
+    import copy as _copy
+    bp_fire = _copy.deepcopy(bp)
+    # The tokens live under `marginal`, which is also what the
+    # engine's own draw receives as `m` - read rather than
+    # remembered, after the top-level `tokens` guess returned None
+    # and the precondition check below caught it.
+    _m = ((bp_fire.get("columns") or {}).get("conditions")
+          or {}).get("marginal") or {}
+    _toknames = [t.get("value") for t in (_m.get("tokens") or [])]
+    _victim = _toknames[0] if _toknames else None
+    check("the firing fixture has a token to refuse at all, or the "
+          "two checks below would pass on an absence ({})".format(
+              _victim),
+          _victim is not None)
+    if _victim is not None:
+        bp_fire.setdefault("columns", {})["other"] = {}
+        bp_fire["columns"]["othercount"] = {}
+        bp_fire.setdefault("constraints", []).append(
+            {"op": "==", "lhs": "other__n", "rhs": "othercount"})
+        bp_fire.setdefault("relationships", []).append(
+            {"child": "conditions" + S.HAS + str(_victim),
+             "parents": ["othercount"]})
+
+        check("the planted declaration makes the guard name that "
+              "token - a token of `conditions` against the size of "
+              "`other`",
+              _victim in (G.foreign_count_tokens(bp_fire)
+                          .get("conditions") or set()))
+
+        gf, repf = run(bp_fire, 120, 11, True)
+        ref = repf.get("token_carry_refused") or []
+        check("and the RUN reports the refusal, because a carry "
+              "declined silently cannot be told from a guard that "
+              "never fired ({})".format(
+                  [(r.get("column"), r.get("tokens")) for r in ref]),
+              any(r.get("column") == "conditions"
+                  and _victim in (r.get("tokens") or [])
+                  for r in ref))
+
+        # THE OUTCOME, NOT THE REPORT: a guard that announced
+        # itself and carried the token anyway would pass every
+        # check above.  The control arm plants the SAME shape with
+        # the parent changed to the token's OWN column's size, so
+        # the two blueprints have the same columns, the same
+        # constraint and the same relationship count and differ in
+        # exactly one thing - WHOSE count the parent is.  The first
+        # version of this check compared against the unplanted
+        # blueprint, which differs in several ways at once, so it
+        # would have read a difference whatever the filter did.
+        bp_ctl = _copy.deepcopy(bp_fire)
+        for _rel in bp_ctl.get("relationships") or []:
+            if _rel.get("child") == "conditions" + S.HAS + str(_victim) \
+                    and _rel.get("parents") == ["othercount"]:
+                _rel["parents"] = ["conditions" + S.SIZE]
+        check("the control arm plants the same shape against the "
+              "token's OWN size, so the guard must NOT fire there - "
+              "two arms one parent apart",
+              _victim not in (G.foreign_count_tokens(bp_ctl)
+                              .get("conditions") or set()))
+
+        g_ctl, rep_ctl = run(bp_ctl, 120, 11, True)
+        check("and the control arm reports no refusal, so the two "
+              "differ in the guard firing and not in whether it "
+              "was asked",
+              not (rep_ctl.get("token_carry_refused") or []))
+
+        # ---- AND THE SKIP CHANGES THE DRAW, asserted where the
+        # DECISION is made rather than end to end.  Two whole runs
+        # one parent apart do NOT isolate it: changing a
+        # relationship's parent also changes the routing, so their
+        # outputs differ whatever the filter does - which is why
+        # removing the filter broke neither of the two end-to-end
+        # arms written before this one.  Calling the draw twice on
+        # ONE marginal with ONE seed, once with the skip and once
+        # without, differs in exactly the filter.
+        _mc = ((bp.get("columns") or {}).get("conditions")
+               or {}).get("marginal") or {}
+        _names = [t.get("value") for t in (_mc.get("tokens") or [])]
+        _idx = {nm: i for i, nm in enumerate(_names)}
+        _nrow = 400
+        _prev = np.arange(-1, _nrow - 1, dtype=np.int64)
+        _skip = {_idx[_victim]} if _victim in _idx else set()
+        check("the draw-level arm has an index to skip, or the "
+              "check below compares two identical calls ({})".format(
+                  sorted(_skip)),
+              bool(_skip))
+        _a = G._draw_list(_mc, _nrow, np.random.RandomState(5),
+                          col="conditions", prev=_prev,
+                          carry_p=0.5, carry_skip=None)
+        _b = G._draw_list(_mc, _nrow, np.random.RandomState(5),
+                          col="conditions", prev=_prev,
+                          carry_p=0.5, carry_skip=_skip)
+        check("and handing the draw a skip set CHANGES what it "
+              "produces - same marginal, same seed, same previous "
+              "rows, one skip apart - or the guard is computed and "
+              "wired to nothing",
+              list(map(str, _a)) != list(map(str, _b)))
+
+        # ---- AND THE DRAW ITSELF STOPS CARRYING IT, which the
+        # check above cannot see.  Removing the filter from the
+        # DRAW alone left every arm green, because the SOLVE
+        # filters too and its weights move either way - so the
+        # guard could be calibrated for and not applied, which is
+        # the worst arrangement available: the solve expects fewer
+        # carries than the draw makes and the marginals drift.
+        # What separates them is the refused token's own
+        # recurrence among rows whose PREVIOUS row held it.
+        _sepc = _mc.get("separator", ";")
+
+        def _carried_rate(out):
+            hit = tot = 0
+            for _i in range(_nrow):
+                _p = int(_prev[_i])
+                if _p < 0:
+                    continue
+                if _victim in str(out[_p]).split(_sepc):
+                    tot += 1
+                    if _victim in str(out[_i]).split(_sepc):
+                        hit += 1
+            return (hit / tot if tot else None), tot
+
+        _ra, _ta = _carried_rate(_a)
+        _rb, _tb = _carried_rate(_b)
+        check("the recurrence arm has rows to read on both sides, "
+              "or the comparison below is two Nones ({} and {})".format(
+                  _ta, _tb),
+              _ta >= 40 and _tb >= 40
+              and _ra is not None and _rb is not None)
+        check("and the DRAW stops carrying the refused token - its "
+              "recurrence among rows whose previous row held it "
+              "must fall by at least half ({:.4f} -> {:.4f})".format(
+                  _ra or 0.0, _rb or 0.0),
+              _ra is not None and _rb is not None
+              and _rb < 0.5 * _ra)
+
+        # ---- AND THE SOLVE MUST SEE THE REFUSAL, which neither
+        # check above can tell.  A solve blind to it calibrates
+        # against a draw that carries MORE than the real one does,
+        # so it over-corrects and the token's own published share
+        # comes out low - this file already measures that exact
+        # shape for the carry itself, where seeing it cost 0.0564
+        # of share drift against 0.0923 blind.  Measured here:
+        # 0.0255 seeing the skip against 0.1395 blind, so the
+        # project's own 0.05 share bar separates them 5.5-fold.
+        _nbig = 2000
+        _pbig = np.arange(-1, _nbig - 1, dtype=np.int64)
+        _pub = float((_mc.get("tokens") or [{}])[0].get("p") or 0.0)
+        _ob = G._draw_list(_mc, _nbig, np.random.RandomState(5),
+                           col="conditions", prev=_pbig,
+                           carry_p=0.5, carry_skip=_skip)
+        _gotb = sum(1 for _x in _ob
+                    if _victim in str(_x).split(_sepc)) / float(_nbig)
+        check("and the refused token keeps its PUBLISHED share - a "
+              "solve blind to the refusal over-corrects for carries "
+              "the draw never makes (published {:.4f}, achieved "
+              "{:.4f}, drift {:.4f} against a 0.05 bar)".format(
+                  _pub, _gotb, abs(_gotb - _pub)),
+              _pub > 0.0 and abs(_gotb - _pub) <= 0.05)
 
     print("")
     if FAIL:

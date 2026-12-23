@@ -615,7 +615,8 @@ def _to_integers(out, m):
 
 def _draw_list(m: Dict[str, Any], n: int, rng, cooc=None,
                col=None, ctx_fn=None,
-               prev=None, carry_p=0.0) -> np.ndarray:
+               prev=None, carry_p=0.0,
+               carry_skip=None) -> np.ndarray:
     """Draw a SET per row and join it back into one field.
 
     The size comes from its own observed distribution and the tokens
@@ -625,7 +626,8 @@ def _draw_list(m: Dict[str, Any], n: int, rng, cooc=None,
     modeled - the blueprint says so on the marginal itself."""
     return _draw_list_sized(m, [None] * n, rng, cooc=cooc,
                             prev=prev, carry_p=carry_p,
-                            col=col, ctx_fn=ctx_fn)
+                            col=col, ctx_fn=ctx_fn,
+                            carry_skip=carry_skip)
 
 
 def _invented_labels(inv: Dict[str, Any], n: int, rng):
@@ -2323,7 +2325,7 @@ def _solve_passes(cross, within):
 
 def _token_weights(m, sizes_per_row, seed, within=None,
                    ctx_fn=None, cross=None,
-                   prev=None, carry_p=0.0):
+                   prev=None, carry_p=0.0, carry_skip=None):
     """Sampling weights SOLVED so the drawn shares measure back.
 
     The published token `p` is a SHARE - the fraction of rows whose
@@ -2416,6 +2418,9 @@ def _token_weights(m, sizes_per_row, seed, within=None,
                 _pj = int(prev[int(i)])
                 if _pj >= 0:
                     _cr = _prev_picks.get(_pj)
+                    if _cr and carry_skip:
+                        _cr = [j for j in _cr
+                               if int(j) not in carry_skip]
             # THE SAME DRAW THE REAL ONE USES. Measuring an
             # independent draw while generation draws
             # conditionally would leave the marginals
@@ -2519,7 +2524,7 @@ def _pub_shares(m):
 
 def _draw_list_sized(m, ks, rng, cooc=None, col=None,
                      ctx_fn=None, prev=None, carry_p=0.0,
-                     carry_report=None):
+                     carry_report=None, carry_skip=None):
     """A set per row whose SIZE is handed in, not drawn.
 
     `active_drug_count == active_drugs__n` holds on every source row
@@ -2571,7 +2576,8 @@ def _draw_list_sized(m, ks, rng, cooc=None, col=None,
                            within=within, ctx_fn=ctx_fn,
                            cross=cross,
                            prev=prev if _carry_on else None,
-                           carry_p=carry_p if _carry_on else 0.0)
+                           carry_p=carry_p if _carry_on else 0.0,
+                           carry_skip=carry_skip)
     sep = m.get("separator", ";")
     _shares = _pub_shares(m)
     _budget = _force_budget(_shares, len(ks))
@@ -2595,6 +2601,9 @@ def _draw_list_sized(m, ks, rng, cooc=None, col=None,
             _pj = int(prev[len(out)])
             if _pj >= 0:
                 _cr = _prev_picks.get(_pj)
+                if _cr and carry_skip:
+                    _cr = [j for j in _cr
+                           if int(j) not in carry_skip]
         picked = _pick_row(len(toks), k_, w, rng, within,
                            () if ctx_fn is None
                            else ctx_fn(len(out)), cross,
@@ -2665,6 +2674,71 @@ def _size_partners(bp):
                     and src in cols and isinstance(b, str)
                     and b in cols and _sets.source_of(b) is None):
                 out[src] = b
+    return out
+
+
+def foreign_count_tokens(bp):
+    """set column -> tokens whose published parent is ANOTHER
+    column's size.
+
+    THE CARRY INVERTS EXACTLY THIS SHAPE AND NOTHING ELSE. The
+    per-pair arm measured three flips on the real extract and every
+    one is a `drug_routes` token against `active_drug_count` - not
+    one on `conditions` or `active_drugs`, and not one against its
+    OWN column's size:
+
+        pair, all <- active_drug_count   source     OFF       ON
+        drug_routes__has__Oral          +0.7229  +0.5122  -0.1879
+        drug_routes__has__Topical       +0.2927  +0.3140  -0.1972
+        drug_routes__has__UBC           +0.3654  +0.3245  -0.1265
+
+    The OFF arm HELD all three near source and the carry turned
+    every one negative, so the carry inverts rather than coinciding
+    with a count that moved elsewhere.
+
+    WHY THAT SHAPE AND NOT ANOTHER, as a mechanism rather than a
+    story: the carry makes a token a property of the PERSON, which
+    is the whole point of it and why a patient-block permutation can
+    place one. A count like `active_drug_count` is a property of the
+    VISIT. A route token carried forward therefore stops tracking
+    how many drugs THIS visit had, and a published relationship
+    built on that tracking can go negative. A token against its OWN
+    column's size does not have the conflict, because the carry and
+    the size move together.
+
+    Three other candidates are already refuted and each cost a
+    measurement: excluding every routed token (made the driver
+    relationship WORSE on both shapes), vocabulary size (the carry
+    rises at every size from 8 to 64 tokens), and the two-regime
+    shape (the baseline does not carry the relationship at all, so
+    there is nothing to invert).
+    """
+    partners = _size_partners(bp)
+    # Which set column does a count column belong to.  Both spellings
+    # count: the derived `__n`, and the real column an `==` declares
+    # it equal to - they are one quantity under two names, and a
+    # guard that saw only one of them would refuse half the shape.
+    owner = {}
+    for set_col, real_col in partners.items():
+        owner[real_col] = set_col
+        owner[set_col + _sets.SIZE] = set_col
+    out = {}
+    for rel in (bp.get("relationships") or []):
+        child = rel.get("child")
+        if not isinstance(child, str) or _sets.HAS not in child:
+            continue
+        set_col = _sets.source_of(child)
+        if not set_col:
+            continue
+        token = child.split(_sets.HAS, 1)[1]
+        for par in (rel.get("parents") or []):
+            if not isinstance(par, str):
+                continue
+            own = owner.get(par)
+            if own is None and par.endswith(_sets.SIZE):
+                own = _sets.source_of(par)
+            if own is not None and own != set_col:
+                out.setdefault(set_col, set()).add(token)
     return out
 
 
@@ -3699,6 +3773,10 @@ def generate(blueprint: Dict[str, Any],
     # Set columns whose SIZE the blueprint declares equal to a real
     # column - those sets are drawn at that column's row value.
     size_partners = _size_partners(bp)
+    # Read ONCE from the contract rather than per column: the answer
+    # is a property of the blueprint, and recomputing it per column
+    # is how two reads of one artifact come to disagree.
+    _foreign_tok = foreign_count_tokens(bp)
     # Plain columns the constraints declare EQUAL - the rhs is copied
     # from the lhs outright.
     copy_mismatch: Dict[str, Any] = {}
@@ -3948,6 +4026,27 @@ def generate(blueprint: Dict[str, Any],
                 if _ce is not None and float(_ce) > 0.0:
                     _cq = min(1.0, float(_ce))
             _cprev = prev_row if _cq > 0.0 else None
+            # REFUSE THE CARRY ON A TOKEN WHOSE PUBLISHED PARENT IS
+            # ANOTHER COLUMN'S SIZE. The per-pair arm measured three
+            # inversions on the real extract and every one is that
+            # shape; see `foreign_count_tokens` for the table and for
+            # the three candidates already refuted.
+            _cskip = None
+            if _cq > 0.0:
+                _bad = _foreign_tok.get(c) or set()
+                if _bad:
+                    _names = [t.get("value") for t
+                              in (m.get("tokens") or [])]
+                    _cskip = {i for i, nm in enumerate(_names)
+                              if nm in _bad}
+                    if _cskip and report is not None:
+                        report.setdefault(
+                            "token_carry_refused", []).append(
+                            {"column": c,
+                             "tokens": sorted(
+                                 nm for nm in _names if nm in _bad),
+                             "why": "published parent is another "
+                                    "column's size"})
             if _cq > 0.0 and report is not None:
                 report.setdefault("token_carry_asked", []).append(
                     {"column": c, "asked": round(_cq, 6)})
@@ -3961,7 +4060,7 @@ def generate(blueprint: Dict[str, Any],
                 base = _draw_list_sized(
                     m, sized, rng, cooc=_cooc, col=c,
                     ctx_fn=_cooc_ctx(_cooc, c, m, out, bp),
-                    prev=_cprev, carry_p=_cq)
+                    prev=_cprev, carry_p=_cq, carry_skip=_cskip)
                 if report is not None:
                     report.setdefault("set_size_identity",
                                       []).append(
@@ -3970,7 +4069,7 @@ def generate(blueprint: Dict[str, Any],
                 base = _draw_list(
                     m, n_draw, rng, cooc=_cooc, col=c,
                     ctx_fn=_cooc_ctx(_cooc, c, m, out, bp),
-                    prev=_cprev, carry_p=_cq)
+                    prev=_cprev, carry_p=_cq, carry_skip=_cskip)
             # TOKENS LAND WHERE THEIR PARENTS SAY. Relationships whose
             # child is a derived indicator were dropped for weeks -
             # the whole worst-pairs list on the real extract - and are
