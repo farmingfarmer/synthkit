@@ -84,7 +84,13 @@ def main():
         src = td / "src.csv"
         episodic().to_csv(src, index=False)
 
-        for arm, extra in (("off", []), ("on", ["--visit-rhythm"])):
+        # THE CONTROL ARM MUST ASK FOR OFF NOW. The pass became
+        # the DEFAULT on three paired seeds of the real extract,
+        # so a bare run is no longer a control - and without this
+        # the two arms came out identical at 0.2894, which is two
+        # arms agreeing and therefore one arm.
+        for arm, extra in (("off", ["--no-visit-rhythm"]),
+                           ("on", ["--visit-rhythm"])):
             r = subprocess.run(
                 [sys.executable,
                  str(ROOT / "scripts" / "run_discovery.py"),

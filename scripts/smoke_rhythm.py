@@ -21,6 +21,7 @@ which patient holds which DRAWN date changes, so the multiset -
 and therefore the published marginal - cannot move.
 """
 import copy
+import json
 import sys
 from pathlib import Path
 
@@ -436,13 +437,88 @@ def main():
               np.sort(_vs.dropna().to_numpy()),
               np.sort(_out[np.isfinite(_out)]))))
 
-    # OFF BY DEFAULT, asserted through generate rather than argued.
+    # ---- AND THE PASS'S OWN READING AGREES WITH THE GATE'S,
+    # which is two independent measurements of one quantity. The
+    # pass computes its achieved share inside `_visit_rhythm_pass`
+    # on the reallocated values, BEFORE the date reorder and
+    # before the dates are rendered; the spacing measure computes
+    # it afterwards on the frame a reader receives, through the
+    # same function the blueprint publishes the source figure
+    # with. They have no reason to agree except being right - and
+    # if they ever part, one of them is wrong and no arm can be
+    # read from either.
+    _got = (rep_on.get("visit_rhythm") or {}).get("same_day_got")
+    _seen = (vs1.get("generated") or {}).get("same_day_share")
+    check("the pass's own achieved share equals what the spacing "
+          "measure reads off the written frame ({} against {}) - "
+          "two measurements of one thing, taken on different "
+          "sides of the date reorder".format(_got, _seen),
+          _got is not None and _seen is not None
+          and abs(float(_got) - float(_seen)) < 1e-4)
+
+    # ---- ON BY DEFAULT NOW, AND THE OFF SWITCH WORKS. This
+    # check pinned the opposite for as long as the pass was a
+    # TRADE - the position-dealing mechanism halved the patient
+    # span - and it went red the moment the swap earned the
+    # default on three paired seeds of the real extract. That is
+    # the cycle a characterization test exists to complete:
+    # whoever removes the limit has to come back and rewrite the
+    # record. Both halves are asserted through generate, because
+    # a default nobody can turn off cannot be measured against,
+    # which is the `--raw-knots` lesson.
     rep_d = {}
     G.generate(copy.deepcopy(bp), seed=5, report=rep_d)
-    check("the pass is OFF by default - it is a measured TRADE "
-          "(span {:.0f} against {:.0f} off) and this project does "
-          "not default on fixture evidence".format(on_span, off_span),
-          "visit_rhythm" not in rep_d)
+    check("the pass is ON by default, earned on three paired "
+          "seeds of the real extract where it landed the published "
+          "figure exactly and moved none of 2,400 patient spans",
+          "visit_rhythm" in rep_d)
+    rep_x = {}
+    G.generate(copy.deepcopy(bp), seed=5, report=rep_x,
+               visit_rhythm=False)
+    check("...and it can be turned OFF, so the arm that measures "
+          "against the default is still runnable",
+          "visit_rhythm" not in rep_x)
+
+    # ---- AND THE OFF SWITCH REACHES THE ENGINE THROUGH THE
+    # REAL CLI, asserted on the OUTCOME rather than on a message.
+    # A flag that is parsed and not threaded is this project's
+    # oldest recorded fault, and a run that printed "turning it
+    # off" while leaving it on would read identically.
+    import subprocess as _sp
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as _d:
+        _dp = Path(_d)
+        df.to_csv(_dp / "src.csv", index=False)
+        _ran = {}
+        for _nm, _fl in (("default", []), ("off", ["--no-visit-rhythm"])):
+            _p = _sp.run(
+                [sys.executable, str(Path(__file__).parent
+                                     / "run_discovery.py"),
+                 "--src", str(_dp / "src.csv"),
+                 "--out", str(_dp / _nm),
+                 "--group-by", "person_id",
+                 "--time-col", "visit_start_date", "--generate"] + _fl,
+                capture_output=True, text=True, timeout=900)
+            _fp = _dp / _nm / "fidelity.json"
+            _ran[_nm] = (json.loads(_fp.read_text(encoding="utf-8"))
+                         if _fp.is_file() else {})
+        _gd = (_ran["default"].get("generation") or {})
+        _go = (_ran["off"].get("generation") or {})
+        check("through the real CLI the DEFAULT run applies the "
+              "pass - the flag is threaded, not merely parsed",
+              "visit_rhythm" in _gd)
+        check("...and --no-visit-rhythm genuinely stops it, "
+              "asserted on what the run DID rather than on what "
+              "it said",
+              "visit_rhythm" not in _go)
+        _dd = ((_ran["default"].get("summary") or {})
+               .get("visit_spacing") or {}).get("same_day_drift")
+        _do = ((_ran["off"].get("summary") or {})
+               .get("visit_spacing") or {}).get("same_day_drift")
+        check("...and the two runs READ differently on the spacing "
+              "measure, so the flag changed the output and not "
+              "just a report ({} against {})".format(_dd, _do),
+              _dd is not None and _do is not None and _dd < _do)
 
     # A BLUEPRINT WITHOUT THE RECORD MUST STILL GENERATE.
     old = copy.deepcopy(bp)
@@ -546,7 +622,12 @@ def main():
     # duplicate measure and was deleted rather than shipped.
     from synthkit import pipeline as PL
 
-    g_cmp = G.generate(bp, n_patients=None, seed=11)
+    # THE PASS IS OFF FOR THIS READING, because the point is that
+    # the MEASURE can see a spacing loss - and with the pass on
+    # there is no loss left to see. Reading it with the default
+    # would test the pass, not the instrument.
+    g_cmp = G.generate(bp, n_patients=None, seed=11,
+                       visit_rhythm=False)
     fid = PL.compare(df, g_cmp, bp, "person_id",
                      (bp.get("patients") or {}).get("time_column"))
     vs = (fid.get("summary") or {}).get("visit_spacing") or {}

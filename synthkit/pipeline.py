@@ -412,7 +412,16 @@ def build_parser(prog=None, add_help=True):
              "the gate's pair criteria never saw and has to earn "
              "its default on the extract.")
     ap.add_argument(
-        "--visit-rhythm", action="store_true",
+        "--no-visit-rhythm", dest="visit_rhythm",
+        action="store_false", default=None,
+        help="turn the visit-rhythm reallocation OFF. It is ON by "
+             "default, earned on three paired seeds of the real "
+             "extract; this is the arm that measures against it, "
+             "because a default with no off switch cannot be "
+             "measured against at all.")
+    ap.add_argument(
+        "--visit-rhythm", dest="visit_rhythm",
+        action="store_true", default=None,
         help="reallocate WHICH PATIENT holds which drawn date so "
              "episodes form - a patient gets same-day encounters "
              "and long gaps instead of an even spread. A SWAP: "
@@ -2642,7 +2651,10 @@ def _generate_args(a):
     silently joining the things a run cannot say about itself.
     """
     return {
-        "visit_rhythm": bool(getattr(a, "visit_rhythm", False)),
+        # NONE MEANS "USE THE MODULE DEFAULT", which is how both
+        # `--visit-rhythm` and `--no-visit-rhythm` can reach the
+        # one parameter without either silently winning.
+        "visit_rhythm": getattr(a, "visit_rhythm", None),
         "carry_date_children": bool(
             getattr(a, "carry_date_children", False)),
         "n_patients": a.patients or None,

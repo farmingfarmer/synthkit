@@ -272,14 +272,36 @@ JOINT_RESIDUAL = False
 # already counts as kept, so acting on it can only trade a
 # satisfied pair for a disturbed curve.
 IMPOSE_BAR = 0.2
-# THE DATE RHYTHM SHIPS OFF. On a fixture it takes the same-day
-# share from 0.016 to 0.358 against a source 0.642 - twenty-two
-# times better - and the mean patient span from 858 days to 496
-# against a source 916. That is a TRADE, and this file's own rule
-# is that fixture evidence does not earn a default: five real
-# arms have each overturned or traded away a fixture-measured
-# gain. The flag exists so the paired real arm can be run at all.
-VISIT_RHYTHM = False
+# THE DATE RHYTHM SHIPS ON, EARNED ON THREE PAIRED SEEDS OF THE
+# REAL EXTRACT. It shipped OFF for as long as it was a TRADE: the
+# position-dealing mechanism bought a rhythm by halving the
+# patient span, and this project's rule is that fixture evidence
+# does not earn a default. The swap is not that mechanism, and the
+# trade is gone - the span is preserved EXACTLY for every patient
+# by construction. Measured at 800 patients, one flag apart on
+# each seed, every figure from the run's own artifacts:
+#
+#   seed            11        37     20260731
+#   same-day ON    0.1279    0.1279    0.1279
+#   the SOURCE     0.1279    0.1279    0.1279
+#   spans moved   0 of 800  0 of 800  0 of 800
+#   multiset      IDENTICAL IDENTICAL IDENTICAL
+#   close          125       122       123
+#   INVERTED        1         1         1
+#   own INVERTED    0         0         0
+#   dynamics      39/92     37/92     37/92
+#   gate OFF/ON   IDENTICAL IDENTICAL IDENTICAL
+#
+# It LANDS the published figure to four decimals on all three, not
+# one of 2,400 patient spans moves, and NO gate criterion moves on
+# any of them - so no recorded gate number is invalidated by the
+# default changing, which is what makes the change safe to make.
+# Three paired extract seeds is the bar the conditional token draw
+# met when it became a default, and it is met here.
+#
+# `--no-visit-rhythm` turns it off, because a default with no off
+# switch cannot be measured against - the `--raw-knots` lesson.
+VISIT_RHYTHM = True
 
 # CARRY WHAT THE PATIENT ALREADY HAD INTO THEIR NEXT VISIT.
 #

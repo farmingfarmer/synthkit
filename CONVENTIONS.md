@@ -3,6 +3,72 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE VISIT-RHYTHM PASS IS ON BY DEFAULT, EARNED ON THREE PAIRED
+  SEEDS OF THE REAL EXTRACT (2026-12-23).** It shipped OFF for as
+  long as it was a TRADE - the position-dealing mechanism bought a
+  rhythm by halving the patient span - and the swap is not that
+  mechanism. 800 patients, one flag apart on each seed:
+      seed            11        37     20260731
+      same-day ON    0.1279    0.1279    0.1279
+      the SOURCE     0.1279    0.1279    0.1279
+      spans moved   0 of 800  0 of 800  0 of 800
+      span mean     2235.79   2159.12   2189.83
+      multiset      IDENTICAL IDENTICAL IDENTICAL
+      swaps           5,220     5,224     4,877
+      pairs related       -       148       148
+      close             125       122       123
+      INVERTED            1         1         1
+      own INVERTED        0         0         0
+      dynamics        39/92     37/92     37/92
+      gate OFF/ON   IDENTICAL IDENTICAL IDENTICAL
+  **It lands the published figure to four decimals on all three,
+  moves not one of 2,400 patient spans, and NO gate criterion
+  moves on any of them.** Three paired extract seeds is the bar the
+  conditional token draw met when IT became a default, so the
+  precedent is this file's own rather than a judgment call.
+- **AND THAT NO CRITERION MOVES IS WHAT MAKES THE FLIP SAFE TO
+  MAKE, not merely acceptable.** Every recorded gate figure on
+  this extract was measured with the pass off; if the default
+  moved them, every one would need re-reading and this file's own
+  moved-denominator rule would bite. They are identical on three
+  seeds, so nothing recorded is invalidated.
+- **THE SPAN MEAN DIFFERS BETWEEN SEEDS AND AGREES WITHIN EACH
+  ARM, which is how the three runs are known to be three draws.**
+  2235.79, 2159.12 and 2189.83 across seeds; identical to two
+  decimals between the arms of each. Two arms that agree are
+  normally one arm - here the agreement is the per-patient
+  guarantee surfacing in an aggregate, and the disagreement
+  between seeds is what shows the arms are not one run read
+  three times.
+- **`--no-visit-rhythm` EXISTS, because a default with no off
+  switch cannot be measured against.** That is the `--raw-knots`
+  lesson: the knot screen became a default reachable only by
+  editing a module constant on the machine holding the data, so
+  the claim could not be re-measured at all. Both halves are
+  asserted through the real CLI on the OUTCOME - two runs, one
+  flag apart, where the default run must RECORD the pass and the
+  off run must not, and the two must READ differently on the
+  spacing measure. A run that printed "turning it off" while
+  leaving it on would look identical, and coercing the flag to a
+  bool - which makes the off switch indistinguishable from no flag
+  - turns two checks red.
+- **AND THE NET CAUGHT WHAT THE SUITE DID NOT.** `smoke_rhythm`
+  was green after the flip and `smoke_rhythmread`'s control arm
+  was a BARE run, which now applies the pass - so its two arms came
+  out identical at 0.2894 and its absent-is-not-zero check broke.
+  A control for a pass that is now the default has to ask for OFF
+  explicitly. Run the net; a suite passing is not the tree
+  passing.
+- **AND TWO CHARACTERIZATION TESTS COMPLETED THEIR CYCLE.** The
+  check asserting the pass is OFF by default, and the one
+  asserting the spacing measure can SEE a loss, both went red the
+  moment the default moved - the first because the limit it pinned
+  was removed, the second because with the pass on there is no
+  loss left for the instrument to see, so that reading now asks
+  for the pass off deliberately. Whoever removes a limit has to
+  come back and rewrite the record, which is what those tests are
+  for.
+
 - **TWO FULL-EXTRACT SEEDS NOW AGREE ON THE RHYTHM SWAP, AND THE
   SECOND IS A RANGE RATHER THAN A SECOND POINT (2026-12-22/23,
   800 patients, one flag apart on each).**
