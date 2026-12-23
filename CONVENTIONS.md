@@ -3,6 +3,116 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **WIDENING THE ROWS SO EACH ONE CARRIES THE PREVIOUS VISIT IS
+  REFUTED, AND THE COST IS ARITHMETIC RATHER THAN A TUNING MISS
+  (2026-12-23, `synthkit/widen.py`).** The proposal was to join a
+  patient's past X visits onto one row, synthesize that, and break
+  it back apart. It is a real answer to two recorded blockers - a
+  mutual temporal dependence stops looking like a CYCLE once the
+  previous visit is a different COLUMN, and a widened pair is
+  graded by `close` and `shapes tracked` for free. Built, and
+  measured as two arms one reshape apart on the extract-shaped
+  fixture, same source, same seed, same k:
+      cross-visit pairs published   narrow 0    widened 103
+      numeric within-patient lag-1, kept of source
+        year_of_birth               narrow 100%  widened  98%
+        age_at_visit                narrow 100%  widened  96%
+        active_drug_count           narrow 101%  widened  80%
+      set recurrence excess, kept of source
+        active_drugs                narrow  14%  widened  16%
+        drug_routes                 narrow  23%  widened  17%
+  **The narrow engine ALREADY carries numeric cross-visit structure
+  at 100% and widening makes it WORSE**, and the set half does not
+  move at all - +2 points on one column and -6 on the other, a
+  range that crosses zero. 103 published cross-visit relationships
+  buy nothing in the output, which is the
+  contract-carries-it-and-the-output-does-not shape this file
+  already records for the co-occurrence conditionals.
+- **THE CAUSE IS THAT UNFOLDING INDEPENDENT WINDOWS MANUFACTURES
+  SEAMS, AND THE SHARE IS 1/(X+1).** A generated widened row is
+  independent of every other, so a patient's unfolded sequence is
+  (prev, cur) pairs that do not chain: nothing relates one
+  window's current visit to the next window's previous one.
+  Measured on the run's own output - 1,122 unfolded rows over 107
+  patients is 1,015 within-patient consecutive pairs, of which 561
+  are genuine transitions (one per window) and **454 are SEAMS,
+  45%**. At X=2 that is half by construction. It explains the 80%
+  exactly: 55% of pairs carry the real +0.67 and 45% carry only
+  the patient's shared level.
+- **SO THE TRADE IS NAMED AND IT DOES NOT CLOSE.** The seam share
+  falls as 1/(X+1), so reaching a coherent trajectory needs X near
+  the patient's whole visit count - about 70 on the real extract,
+  which is 70 x 44 file columns and, after set expansion, several
+  times the **4,326 encoded dimensions this engine has already died
+  allocating 1.5 GiB at**. Width rises linearly in X and the seam
+  cost only falls as 1/X, so there is no X where both are
+  acceptable on this cohort.
+- **AND THE SET HALF HAS A FIFTH BLOCKER, DISTINCT FROM THE FOUR ON
+  RECORD: widening makes the structure FINDABLE and the engine
+  still cannot APPLY it.** A `__has__` indicator is DERIVED from
+  the set that was drawn, so `generate` hits
+  `if c in derived and derived[c] in out: continue` before the
+  relationship path - a relationship whose CHILD is an indicator is
+  never applied to the indicator, it is routed to the set column
+  and satisfied by `_informative_sets` rearranging which ROW holds
+  which set. Confirmed from the published list rather than
+  inferred: not one of the 103 cross-visit pairs is a same-token
+  pair, and the genuine ones are cross-column
+  (`conditions__has__Fatigue <- monocytes__lag1`).
+- **AND THE k ANSWER IS CONDITIONAL RATHER THAN FLAT, which is
+  worth keeping whatever happens to the reshape.** Screening after
+  the unfold does NOT rescue the blueprint: the screen decides what
+  may be PUBLISHED, so a fit on an unscreened widened frame has
+  already put the joint into the contract, and unfolding afterwards
+  cannot take it out of an artifact that travels. It IS sufficient
+  where the model is destroyed and only rows are released, which is
+  this file's own prune-after reasoning. Either way the k
+  ARITHMETIC is unchanged, because the floor counts PATIENTS and a
+  widened row belongs to exactly one patient.
+- **A PATIENT-LEVEL COLUMN MUST NOT BE LAGGED, AND SIX OF FORTY
+  WERE.** `gender`, `race`, `ethnicity`, `visit_type`,
+  `admitted_from` and `year_of_birth` are constant within a
+  patient, so their lagged copies were IDENTICAL to their own base
+  column on every row - and discovery duly published
+  `gender <- gender__lag1` as a perfect relationship, which cannot
+  be wrong and therefore says nothing while occupying the
+  predictor and relationship budget a real finding needs.
+  Excluding them took the width 82 to 76 and the cross-visit count
+  109 to 103, so the drop is the vacuous six rather than any
+  finding.
+- **AND THE FIRST ROUND TRIP DIED BECAUSE GENERATION DOES NOT
+  RETURN THE FRAME IT WAS GIVEN.** `KeyError: visit_number__lag1` -
+  the engine INVENTS `visit_number` where entities repeat, so a
+  GENERATED widened frame carries a base column the fitted frame
+  never had. **The round-trip check could not see it, because
+  widen and unfold on ONE frame are symmetric by construction** -
+  the fixture reproduced `unfold(widen(x)) == x` exactly and was
+  blind to the only asymmetry that matters. `unfold` carries such a
+  column forward and NAMES the ones it did, because carrying a
+  current value backwards is correct for a patient-level column and
+  a guess for anything else; the real run reported seven.
+- **AND THE FIXTURE CAN ANSWER TWO OF THE FOUR SET COLUMNS AND NO
+  SPACING QUESTION AT ALL, asserted rather than noted.** Source
+  recurrence excess reads `active_drugs` +0.4025 and `drug_routes`
+  +0.2051 against `conditions` **-0.0027** and `procedures`
+  **-0.0160** - the last two carry no recurrence above their own
+  coincidence floor, so a retention figure on them measures the
+  fixture's own emptiness, which is the fault this file records for
+  the two-regime carry arm. The arm now ASSERTS which columns are
+  readable before testing anything that depends on them and refuses
+  outright if none are. Its same-day share is **0.0** with no
+  readable gap median, so no fixture figure for spacing is quoted
+  here; the real extract's 12.79% is the only place that question
+  can be asked.
+- **WHAT THIS LEAVES, said plainly: the instrument, not the
+  method.** `widen` / `unfold` / `patient_level` / `census` stay as
+  a measurement tool with 19 checks and eight biting mutations -
+  they are what priced the idea, and they price it again on any
+  other cohort for the cost of a reshape. No engine code changed,
+  no default moved, and the whole experiment was two scripts and a
+  fixture rather than the weeks a build would have taken. The
+  cheapest thing about this idea was finding out it does not work.
+
 - **THE CARRY GENUINELY INVERTS, AND IT IS THREE PAIRS RATHER
   THAN ONE - MEASURED AT LAST INSTEAD OF GUESSED (2026-12-23, a
   3,314-row whole-patient slice of the real extract, 56 patients,
