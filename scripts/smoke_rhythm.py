@@ -319,6 +319,52 @@ def main():
               g_on, t_on),
           t_on > 50 and g_on == t_on)
 
+    # ---- AND THE RUN'S OWN SPACING MEASURE SEES IT, ON A
+    # SECOND AXIS. The headline share is one number; the GAP
+    # DISTRIBUTION is the shape, and it moves toward the source
+    # at both ends - the lower quantiles collapse to zero where
+    # the source has zeros, and the tail lengthens, which is what
+    # an episode IS.
+    import synthkit.pipeline as _P
+    f_off = _P.compare(df, out_off, bp, "person_id",
+                       "visit_start_date")
+    f_on = _P.compare(df, out_on, bp, "person_id",
+                      "visit_start_date")
+    vs0 = (f_off.get("summary") or {}).get("visit_spacing") or {}
+    vs1 = (f_on.get("summary") or {}).get("visit_spacing") or {}
+    check("the run's own spacing measure reads the gain - the "
+          "same-day drift against the source falls by about half "
+          "({:.4f} -> {:.4f})".format(
+              vs0.get("same_day_drift", 9.0),
+              vs1.get("same_day_drift", 9.0)),
+          vs1["same_day_drift"] < vs0["same_day_drift"] * 0.7)
+    q0 = (vs0.get("generated") or {}).get("gap_quantiles") or []
+    q1 = (vs1.get("generated") or {}).get("gap_quantiles") or []
+    qs = (vs1.get("source") or {}).get("gap_quantiles") or []
+    check("...and the LOW gap quantiles collapse to zero where "
+          "the source has zeros, so the shape moves and not just "
+          "the headline (p10/p25 {} -> {}, source {})".format(
+              q0[:2], q1[:2], qs[:2]),
+          len(q1) > 2 and q0[0] > 0.0 and q1[0] == 0.0
+          and qs[0] == 0.0)
+
+    # ---- AND THE MEAN GAP CANNOT MOVE AT ALL, WHICH IS WHY
+    # `gap_mean_drift` IS THE WRONG THING TO WATCH HERE. A
+    # patient's within-patient gaps TELESCOPE to their span, so
+    # the mean gap is the span divided by one less than the visit
+    # count - and this pass holds BOTH of those exactly. The pass
+    # redistributes the gaps (more zeros, a longer tail) around a
+    # mean it is structurally unable to change, and a reader told
+    # only that the drift did not move would read that as the
+    # pass doing nothing.
+    check("the MEAN gap is invariant by construction - gaps "
+          "telescope to the span and the span is fixed, so only "
+          "the SHAPE moves ({} both arms)".format(
+              (vs1.get("generated") or {}).get("gap_mean")),
+          abs(float((vs0.get("generated") or {}).get("gap_mean"))
+              - float((vs1.get("generated") or {}).get("gap_mean")))
+          < 1e-9)
+
     # OFF BY DEFAULT, asserted through generate rather than argued.
     rep_d = {}
     G.generate(copy.deepcopy(bp), seed=5, report=rep_d)
