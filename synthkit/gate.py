@@ -375,6 +375,27 @@ def assess(fid: Dict[str, Any],
                     "off_arithmetic", "misses_total",
                     "misses_shown", "column_sets_differ",
                     "columns", "misses", "why")),
+            # REPORTED, NEVER GATED, AND CARRIED WHOLE. Nothing
+            # downstream could see these: the measures reach
+            # `fidelity.json` and the gate's own block is what the
+            # sign-off page and the dashboard metrics read, so a
+            # measurement that never entered here was invisible to
+            # every reader of the verdict - the wired-to-nothing
+            # fault, in the block built to carry reported numbers.
+            # The whole dict travels rather than a picked key list,
+            # because a list is a second place for the truth to
+            # drift and `cross_lag` above already carries that
+            # risk.
+            #
+            # AND THE GATE CANNOT SEE SPACING, WHICH A PAIRED REAL
+            # ARM PROVED RATHER THAN ASSERTED: on a slice of the
+            # extract the rhythm pass took `same_day_drift` from
+            # 0.0509 to 0.0000 and left all NINE criteria
+            # identical, on two files that differ by 142 rows. A
+            # bar here would move a release verdict on a threshold
+            # nobody has measured a basis for.
+            "visit_spacing": s.get("visit_spacing"),
+            "token_persistence": s.get("token_persistence"),
             "tvd": {"accuracy": _tv.get("accuracy"),
                     "univariate": (_tv.get("univariate")
                                    or {}).get("mean_tvd"),

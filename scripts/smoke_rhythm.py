@@ -365,6 +365,32 @@ def main():
               - float((vs1.get("generated") or {}).get("gap_mean")))
           < 1e-9)
 
+    # ---- AND THE GATE'S OWN BLOCK CARRIES IT, because that is
+    # what the sign-off page and the dashboard metrics read. The
+    # measure reached `fidelity.json` and stopped there, so every
+    # reader of the VERDICT was blind to it - a capability wired
+    # to nothing, in the block built to carry reported numbers.
+    import synthkit.gate as _GT
+    _v = _GT.assess(f_on)
+    check("the gate's returned block carries the spacing, so the "
+          "sign-off page and the metrics can see a measurement "
+          "that otherwise stopped at fidelity.json",
+          isinstance(_v.get("visit_spacing"), dict)
+          and _v["visit_spacing"].get("same_day_drift") is not None)
+    check("...and the KEYS are the measure's own, asserted "
+          "against a LIVE compare() rather than a list in the "
+          "gate - a picked list is a second place for the truth "
+          "to drift",
+          set(_v.get("visit_spacing") or {})
+          == set((f_on.get("summary") or {}).get("visit_spacing")
+                 or {}))
+    check("...and it is REPORTED rather than gated - no criterion "
+          "grades spacing, which a paired real arm proved by "
+          "moving the drift to zero and leaving all nine "
+          "identical",
+          not any("spac" in str(c.get("name", "")).lower()
+                  for c in (_v.get("criteria") or [])))
+
     # OFF BY DEFAULT, asserted through generate rather than argued.
     rep_d = {}
     G.generate(copy.deepcopy(bp), seed=5, report=rep_d)

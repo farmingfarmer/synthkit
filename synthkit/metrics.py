@@ -348,6 +348,13 @@ def series(fid: Optional[Dict[str, Any]],
                    "carried_compared", "carried_tracked",
                    "not_readable"):
             out["cross_lag_" + _k] = _n(verdict, "cross_lag", _k)
+        # HOW A PATIENT'S VISITS ARE SPACED, charted over runs.
+        # No gate criterion grades it - a paired real arm took the
+        # drift to zero and left all nine identical - so a trend
+        # line is the only way anybody watching releases would see
+        # this move at all.
+        for _k in ("same_day_drift", "gap_mean_drift"):
+            out["spacing_" + _k] = _n(verdict, "visit_spacing", _k)
         out["bar_direction"] = _n(verdict, "bars", "direction")
         out["bar_close"] = _n(verdict, "bars", "close")
         out["bars_custom"] = _n(verdict, "bars", "custom")
@@ -408,6 +415,14 @@ def catalog() -> List[Dict[str, str]]:
         {"name": "marginals_worst",
          "means": "the worst column's distance from its own "
                   "source distribution"},
+        {"name": "spacing_same_day_drift",
+         "means": "how far the output's share of same-day visits "
+                  "sits from the source's - a patient's visits "
+                  "clustering into episodes, which no criterion "
+                  "grades"},
+        {"name": "spacing_gap_mean_drift",
+         "means": "how far the mean gap between a patient's "
+                  "visits sits from the source's"},
         {"name": "cross_lag_compared",
          "means": "cross-lag entries graded - how columns move "
                   "together ACROSS visits, which no other "
