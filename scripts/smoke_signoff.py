@@ -115,6 +115,43 @@ def main():
               "sentence is actionable rather than a disclaimer",
               "determination" in html)
 
+        # ---- VISIT SPACING REACHES THE PAGE SOMEBODY SIGNS.
+        # The measure reached fidelity.json and the gate's block
+        # and stopped; the one surface a governance reader looks
+        # at said nothing about it. This run has NO time axis, so
+        # it exercises the refusal branch - an absent reading is
+        # not a clean one, which is the distinction this project
+        # draws for every other measure.
+        check("with no time axis the page says the spacing is NOT "
+              "READABLE rather than omitting the section, so a "
+              "reader cannot mistake absent for fine",
+              "Visit spacing" in html
+              and "NOT READABLE" in html)
+
+        # ...and the READABLE branch, driven through the real
+        # builder on a PLANTED block, because reaching it from a
+        # fit would need a second cohort with a date axis and the
+        # branch under test is the renderer's.
+        fp = td / "fidelity.json"
+        _fid = json.loads(fp.read_text(encoding="utf-8"))
+        _fid.setdefault("summary", {})["visit_spacing"] = {
+            "same_day_drift": 0.0918,
+            "source": {"same_day_share": 0.1279},
+            "generated": {"same_day_share": 0.0361}}
+        fp.write_text(json.dumps(_fid), encoding="utf-8")
+        h3, _ = build_signoff(td)
+        check("...and a readable spacing reaches the page with "
+              "BOTH shares, so the number has its source beside "
+              "it rather than standing alone",
+              "3.6%" in h3 and "12.8%" in h3)
+        check("...and it is named as NOT A CRITERION, because a "
+              "paired real arm moved it to zero and left all nine "
+              "identical - a reader must not take it for a bar",
+              "Visit spacing (not a criterion)" in h3)
+        fp.write_text(json.dumps(
+            json.loads(fp.read_text(encoding="utf-8"))),
+            encoding="utf-8")
+
         mp = td / "membership.json"
         mp.write_text(json.dumps({
             "worst_auc_max": 0.52,

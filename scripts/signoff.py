@@ -208,6 +208,35 @@ def build_signoff(run_dir, membership=None, attribute=None,
     # visits is invisible to both - and a file with the coupling
     # destroyed passes every criterion on this page. Reported here
     # because this is the page somebody signs.
+    # HOW A PATIENT'S VISITS ARE SPACED, which no criterion above
+    # asks either and which a clinician reading charts sees
+    # immediately. A paired arm on the whole extract moved the
+    # drift from 0.0918 to zero and left all NINE criteria
+    # identical, on two files differing by 5,220 rows - so the
+    # blindness is measured rather than assumed, and this is the
+    # page somebody signs.
+    _vsp = verdict.get("visit_spacing") or {}
+    _sd = _vsp.get("same_day_drift")
+    if _sd is not None:
+        _vg = (_vsp.get("generated") or {}).get("same_day_share")
+        _vs = (_vsp.get("source") or {}).get("same_day_share")
+        body.append(
+            '<p class="note"><b>Visit spacing (not a '
+            'criterion):</b> the share of a patient\'s '
+            'consecutive visits falling on the SAME DAY is {} '
+            'here against {} in the source &mdash; episodes '
+            'rather than an even spread. No criterion above asks '
+            'this, so a file whose visits are spaced wrongly '
+            'passes them all.</p>'.format(
+                "n/a" if _vg is None else "{:.1%}".format(_vg),
+                "n/a" if _vs is None else "{:.1%}".format(_vs)))
+    elif _vsp.get("note") or _vsp:
+        body.append(
+            '<p class="note"><b>Visit spacing (not a '
+            'criterion):</b> NOT READABLE on this run &mdash; '
+            'spacing needs a time axis on both tables, and an '
+            'absent reading is not a clean one.</p>')
+
     _cl = verdict.get("cross_lag") or {}
     if _cl.get("off_compared"):
         _ot, _oc = _cl["off_tracked"], _cl["off_compared"]
