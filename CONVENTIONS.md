@@ -3,6 +3,45 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE FULL EXTRACT CONFIRMS THE RHYTHM SWAP EXACTLY, AND THE
+  SLICE DID NOT OVERSTATE IT (2026-12-22, 800 patients, seed 11,
+  one flag apart).** The slice arm read 56 patients; this is the
+  whole cohort, and every claim holds at eight hundred:
+      quantity                       OFF         ON
+      same-day share              0.0361     0.1279
+      the SOURCE's own share      0.1279     0.1279
+      patient spans moved        0 of 800   0 of 800
+      patient span mean          2235.79    2235.79
+      date multiset                     IDENTICAL
+      swaps accepted                       5,220
+  **It lands the extract's own published figure to four decimals**
+  - a 3.5-fold move - with not one of eight hundred spans altered
+  and the column's multiset untouched. The span mean reads the
+  same to two decimals on both arms, which is the per-patient
+  guarantee showing up in an aggregate.
+- **AND THE GATE IS IDENTICAL ON EVERY CRITERION AT FULL WIDTH
+  TOO.** close **125**, INVERTED **1**, own-column INVERTED
+  **ZERO**, dynamics tracked **39 of 92** - the same figures on
+  both arms. So the blindness the slice exposed is not a
+  small-cohort artifact: no gate criterion grades spacing at any
+  width, and the only instrument that sees this is
+  `fidelity.summary.visit_spacing`.
+- **AND THE ONE NAMED LIMITATION IS NOW BOUNDED AT FULL WIDTH.** A
+  NON-DATE child of a date is not carried when the date moves, so
+  a numeric drawn from a date's published curve stays put while
+  the date under it changes. On 5,220 moved rows of 55,428 -
+  9.4 percent, twice the slice's share - `close` did not move by a
+  single pair. That is a measured bound rather than an argument,
+  and it is the strongest statement available short of carrying
+  the children.
+- **WHAT THIS DOES NOT YET SETTLE: the default, on one seed.** The
+  span, the multiset and the exactness are STRUCTURAL - a
+  permutation with a guard on both sides cannot move them however
+  the seed falls - but "costs nothing on the gate" is one draw, and
+  this file's oldest rule is to report a range rather than a point.
+  A second full arm at seed 37 is running for exactly that clause,
+  and the flag stays OFF until it reads.
+
 - **THE RHYTHM SWAP LANDS THE REAL EXTRACT'S OWN FIGURE EXACTLY
   AND THE GATE CANNOT SEE IT AT ALL (2026-12-22, a whole-patient
   slice of `phase2_800\tidy_visits.csv`, seed 11, one flag
