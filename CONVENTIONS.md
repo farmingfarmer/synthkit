@@ -3,6 +3,83 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE RHYTHM SWAP LANDS THE REAL EXTRACT'S OWN FIGURE EXACTLY
+  AND THE GATE CANNOT SEE IT AT ALL (2026-12-22, a whole-patient
+  slice of `phase2_800\tidy_visits.csv`, seed 11, one flag
+  apart).** The provenance row count read back **55,428**, which is
+  what confirms the right extract before anything is concluded; the
+  slice is 3,314 rows over 56 patients, and the axis DETECTED is
+  `visit_end_date`, which reproduces the recorded detection.
+  Every figure crossed in WORDS by the machine:
+      quantity                        OFF        ON
+      same-day share               0.0628    0.1191
+      the SOURCE's own share       0.1191    0.1191
+      same_day_drift               0.0509    0.0000
+      patient spans moved          0 of 56   0 of 56
+      date multiset                        IDENTICAL
+      swaps accepted / exhausted           142 / FALSE
+  **The drift goes to ZERO** - the generated share equals the
+  source's to four decimals under the measure's own computation -
+  with no patient's span moved and the column's multiset
+  untouched. The pass did not exhaust, so the extract's own ask is
+  comfortably inside what the swap can reach.
+- **AND EVERY GATE CRITERION IS IDENTICAL BETWEEN THE ARMS, which
+  is a statement about the GATE rather than about the arms.**
+      criterion          OFF        ON
+      pairs related       91        91
+      close               70        70
+      direction kept      85        85
+      INVERTED             2         2
+      own-column pairs    19        19
+      own-column close    12        12
+      own-column INVERTED  2         2
+      dynamics tracked 22/64     22/64
+      own dynamics     12/18     12/18
+  Two arms that agree are normally one arm - but these two
+  generated files DEMONSTRABLY differ: 142 rows hold a different
+  date and the same-day share moves by half its own value. **NO
+  GATE CRITERION GRADES SPACING**, so the one thing this pass
+  exists to fix is invisible to the release verdict, and the only
+  instrument that sees it is `fidelity.summary.visit_spacing`,
+  which is REPORTED and never gated. The arm PROVES that blindness
+  rather than asserting it, which is why the measure was worth
+  building before the mechanism.
+- **SO THE VALUE IS TO THE RECIPIENT, NOT TO THE GATE, AND THAT IS
+  SAID PLAINLY.** A clinician reading charts sees whether a
+  readmitted patient's visits cluster; `close` and `dynamics` do
+  not. The honest headline is that the pass closes the spacing gap
+  completely at ZERO measured cost on nine criteria, and buys
+  nothing any of them can read.
+- **AND MY WORKING HYPOTHESIS IS REFUTED: FIXING THE SPACING DOES
+  NOT MOVE `dynamics tracked`.** The record names three of the
+  five own-column dynamics misses as one date mechanism
+  (`visit_start_date` and `visit_end_date` identical to three
+  decimals, `age_at_visit` computed from a date), and the
+  expectation was that clustering the visits would move their
+  `within_lag1`. It reads **22 of 64 on both arms, 12 of 18
+  own-column on both arms**. `within_lag1` is
+  `(lag1 - icc) / (1 - icc)`, so clustering moves the numerator and
+  the denominator together and the derived figure does not budge -
+  which is the same amplification this file already records for a
+  solver that matched each MEASUREMENT to within 0.03 and moved the
+  DERIVED number the wrong way. Spacing and a patient's own course
+  are different quantities, and a fix for one is not a fix for the
+  other.
+- **WHAT IS STILL OWED FOR A DEFAULT: the full extract.** This is
+  56 patients of 800, and this file records five features that
+  passed their fixtures and were refuted by the extract - a slice
+  is nearer to the extract than a fixture and is still not it. The
+  flag stays OFF, and the help text now carries the measured
+  numbers rather than the old mechanism's.
+- **AND A NAMED LIMITATION: a NON-DATE child of a date is not
+  carried.** The pass moves other DATE columns with the row's own
+  offset, so a declared date-to-date identity survives - but a
+  numeric drawn from a date's published curve stays where it is
+  while the date under it changes, on the 142 rows that moved. On
+  this slice `close` did not move by a single pair, which bounds
+  the cost at 4.3 percent of rows; it is not a proof that the cost
+  is zero at full width.
+
 - **THE VISIT-RHYTHM PASS HAS CONTROL AUTHORITY NOW, AND THE FIX
   WAS THE ONE ITS OWN COMMENT NAMED (2026-12-22).** The recorded
   failure is that the pass's achieved same-day share was FLAT IN
