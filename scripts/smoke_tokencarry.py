@@ -294,11 +294,31 @@ def main():
 
     def _global(cn, mm, base, routed, outd, r, masks=None,
                 fixed_sizes=None, solve_token_targets=True,
-                patient=None):
+                patient=None, patient_blocks=False):
         return _real_inf(cn, mm, base, routed, outd, r, masks,
                          fixed_sizes=fixed_sizes,
                          solve_token_targets=solve_token_targets,
-                         patient=None)
+                         patient=None, patient_blocks=False)
+
+    def _confined(cn, mm, base, routed, outd, r, masks=None,
+                  fixed_sizes=None, solve_token_targets=True,
+                  patient=None, patient_blocks=False):
+        return _real_inf(cn, mm, base, routed, outd, r, masks,
+                         fixed_sizes=fixed_sizes,
+                         solve_token_targets=solve_token_targets,
+                         patient=patient, patient_blocks=False)
+
+    def _none(cn, mm, base, routed, outd, r, masks=None,
+              fixed_sizes=None, solve_token_targets=True,
+              patient=None, patient_blocks=False):
+        return base, None
+
+    G._informative_sets = _none
+    try:
+        norear, _ = run(bp, n_pat, 11, True)
+    finally:
+        G._informative_sets = _real_inf
+    ex_nr, _ = excess_of(norear)
 
     G._informative_sets = _global
     try:
@@ -308,10 +328,33 @@ def main():
     ex_un, _ = excess_of(unres)
     check("the patient restriction is LOAD-BEARING",
           (ex_on or 0.0) > (ex_un or 0.0) + 0.05,
-          "confined {} against unrestricted {}".format(ex_on, ex_un))
+          "blocks {} against unrestricted {}".format(ex_on, ex_un))
     check("unrestricted, the carry is ERASED rather than weakened",
           abs(ex_un or 0.0) < 0.05,
           "unrestricted excess {}".format(ex_un))
+
+    # ---- AND BLOCKS RATHER THAN CONFINING WITHIN THE PATIENT,
+    # which is a correction to the first version of this pass.
+    # Confining the permutation INSIDE each patient keeps only
+    # half the carry, and against a PATIENT-LEVEL driver it serves
+    # the token relationship at exactly what not rearranging at
+    # all serves it - so it paid the whole cost for half the
+    # benefit. A block moves a patient's whole SEQUENCE of sets to
+    # another patient's rows in order, so every consecutive pair
+    # survives and the carry is kept essentially intact.
+    G._informative_sets = _confined
+    try:
+        conf, _ = run(bp, n_pat, 11, True)
+    finally:
+        G._informative_sets = _real_inf
+    ex_cf, _ = excess_of(conf)
+    check("BLOCKS keep more of the carry than confining within one",
+          (ex_on or 0.0) > (ex_cf or 0.0) + 0.05,
+          "blocks {} against within-patient {}".format(ex_on, ex_cf))
+    check("and blocks keep essentially ALL of it",
+          (ex_on or 0.0) > 0.9 * (ex_nr or 0.0),
+          "blocks {} against no rearrangement {}".format(
+              ex_on, ex_nr))
 
     # ---- AND WHAT THE RESTRICTION COSTS STAYS VISIBLE. The
     # rearrangement reports what each routed child was asked for
@@ -397,6 +440,38 @@ def main():
           PLN._generate_args.__doc__ is not None
           and bool(_generate_arg(PLN, _ns)),
           "an unrecorded dial makes a control arm unbuildable")
+
+    # ---- WHICH PATIENTS MAY EXCHANGE A BLOCK, on planted input.
+    # The fixture above gives every patient the same visit count,
+    # so grouping by count is vacuous there and a mutation keying
+    # them all into ONE group broke nothing. Ragged counts are
+    # what the guard is about, and a ragged swap does not degrade
+    # quietly - numpy raises on the assignment.
+    _pat = np.array([0, 0, 0, 1, 1, 2, 2, 2], dtype=np.int64)
+    _ro, _bk = G.block_groups(_pat, None, len(_pat))
+    check("a block group holds only patients of equal visit count",
+          all(len({len(_ro[p]) for p in ps}) == 1
+              for ps in _bk.values()),
+          "groups {}".format({k: v for k, v in _bk.items()}))
+    check("and patients of DIFFERENT counts are kept apart",
+          sorted(len(v) for v in _bk.values()) == [1, 2],
+          "two 3-visit patients may swap, the 2-visit one may not: "
+          "{}".format({k: v for k, v in _bk.items()}))
+    # THE TWO 3-VISIT PATIENTS MUST DIFFER IN THEIR SIZE SEQUENCE
+    # or this check cannot reach the guard: with (1,2,1) and
+    # (1,2,1) they share a group whether or not the sizes are
+    # consulted, and the mutation that drops the size term passed.
+    _sz = [1, 2, 1, 1, 1, 2, 1, 1]
+    _ro2, _bk2 = G.block_groups(_pat, _sz, len(_pat))
+    check("a declared size identity splits them further",
+          len(_bk2) == 3 and all(len(v) == 1 for v in _bk2.values()),
+          "a set drawn at one row's count may not land on a row "
+          "holding a different one: {}".format(
+              {k: v for k, v in _bk2.items()}))
+    check("and the rows of a patient come back IN ORDER",
+          all(list(v) == sorted(v) for v in _ro.values()),
+          "a block carries the patient's sequence, so its order is "
+          "the thing being preserved")
 
     # ---- a column with no readable carry publishes NOTHING ----
     flat = df.copy()

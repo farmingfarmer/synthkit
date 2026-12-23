@@ -2610,10 +2610,54 @@ def _size_partners(bp):
     return out
 
 
+def block_groups(patient, fixed_sizes, n):
+    """Which patients may exchange their whole block of sets.
+
+    A block swap puts one patient's SEQUENCE of sets onto another
+    patient's rows, in order, so the two must be exchangeable
+    without damaging anything the draw already honoured:
+
+      the same VISIT COUNT, because a shorter sequence cannot fill
+        a longer patient's rows - numpy raises on the assignment
+        rather than silently doing something, which is the better
+        failure but still a crash;
+      and, where the sizes are an IDENTITY with another column,
+        the same SIZE SEQUENCE, because each row's set was drawn AT
+        that row's own count and may not land on a row holding a
+        different one.
+
+    A patient with no partner forms a singleton group and is left
+    alone - a no-op for them, which is honest rather than a swap
+    that breaks an invariant.
+
+    THIS IS A FUNCTION BECAUSE IT IS A DECISION. The fixture that
+    exercises the carry gives every patient the same visit count,
+    so grouping by count is vacuous there and a mutation keying
+    every patient into ONE group broke nothing - a statement about
+    the fixture, not the guard.
+    """
+    pa = np.asarray(patient, dtype=np.int64).reshape(-1)
+    rows_of = {}
+    for i in range(n):
+        rows_of.setdefault(int(pa[i]), []).append(i)
+    rows_of = {k: np.asarray(v, dtype=np.int64)
+               for k, v in rows_of.items()}
+    bkey = {}
+    fs = None if fixed_sizes is None else np.asarray(
+        fixed_sizes, dtype=np.int64)
+    for p, rs in rows_of.items():
+        if fs is None:
+            bkey.setdefault(len(rs), []).append(p)
+        else:
+            bkey.setdefault(
+                (len(rs), tuple(int(z) for z in fs[rs])), []).append(p)
+    return rows_of, bkey
+
+
 def _informative_sets(cname, m, base, routed, out, rng,
                       masks=None, fixed_sizes=None,
                       solve_token_targets=True,
-                      patient=None):
+                      patient=None, patient_blocks=False):
     """Rearrange the drawn sets so tokens land where their parents say.
 
     THE MULTISET OF SETS IS UNTOUCHED. Sizes, token shares and
@@ -2866,7 +2910,58 @@ def _informative_sets(cname, m, base, routed, out, rng,
     else:
         group = np.zeros(n, dtype=np.int64)   # rows agreeing so far
 
+    # WHOLE PATIENT BLOCKS, where the driver's signal is BETWEEN
+    # patients rather than within them. Confining the permutation
+    # INSIDE each patient keeps half the carry and - measured -
+    # serves a PATIENT-LEVEL driver at -0.0343, which is exactly
+    # what not rearranging at all serves it at. So for that driver
+    # the confinement pays the whole token cost and collects half
+    # the carry: strictly dominated.
+    #
+    #     driver   arm              carry    driver rho
+    #     patient  within-patient  +0.1870     -0.0343
+    #     patient  none            +0.3765     -0.0343
+    #     row      within-patient  +0.1496     +0.3541
+    #     row      none            +0.3134     +0.0003
+    #
+    # A BLOCK MOVES A PATIENT'S WHOLE SEQUENCE OF SETS TO ANOTHER
+    # PATIENT'S ROWS, IN ORDER, so every consecutive pair survives
+    # intact and the carry is preserved EXACTLY rather than
+    # approximately - the same device `--impose-correlations`
+    # already rests on, where a global reorder took icc 0.83 to
+    # 0.12 and a patient-block one preserved it exactly.
+    #
+    # Blocks are swapped only among patients the swap cannot
+    # damage: the same visit COUNT, because a shorter sequence
+    # cannot fill a longer patient's rows, and - where the sizes
+    # are an identity with another column - the same SIZE SEQUENCE,
+    # because a set drawn at one row's count may not land on a row
+    # holding a different one. Patients with no partner are left
+    # alone, which is a no-op for them and honest.
+    _rows_of = None
+    if patient is not None and patient_blocks:
+        _rows_of, _bkey = block_groups(patient, fixed_sizes, n)
+
+    def _place_blocks(sys_std, x, lam, noise, jit):
+        target = lam * sys_std + np.sqrt(1.0 - lam * lam) * noise
+        new_perm = perm.copy()
+        for _pats in _bkey.values():
+            if len(_pats) < 2:
+                continue
+            _t = np.asarray([float(target[_rows_of[p]].mean())
+                             for p in _pats])
+            _xk = np.asarray([float((x[perm[_rows_of[p]]]
+                                     + jit[_rows_of[p]]).mean())
+                              for p in _pats])
+            _op = np.asarray(_pats)[np.argsort(_t, kind="stable")]
+            _ox = np.asarray(_pats)[np.argsort(_xk, kind="stable")]
+            for _a, _b in zip(_op, _ox):
+                new_perm[_rows_of[int(_a)]] = perm[_rows_of[int(_b)]]
+        return new_perm
+
     def _place(sys_std, x, lam, noise, jit):
+        if _rows_of is not None:
+            return _place_blocks(sys_std, x, lam, noise, jit)
         target = lam * sys_std + np.sqrt(1.0 - lam * lam) * noise
         order_rows = np.lexsort((target, group))
         order_sets = np.lexsort((x[perm] + jit, group))
@@ -3832,7 +3927,8 @@ def generate(blueprint: Dict[str, Any],
                                  [0 if x is None else int(round(x))
                                   for x in sized]),
                     solve_token_targets=solve_token_targets,
-                    patient=(pidx if _cprev is not None else None))
+                    patient=(pidx if _cprev is not None else None),
+                    patient_blocks=_cprev is not None)
                 if _note is not None and report is not None:
                     report.setdefault("sets_informed",
                                       []).append(_note)

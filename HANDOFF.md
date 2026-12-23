@@ -141,8 +141,17 @@ unless the range across both seeds is clean — one seed is not a range.
    |---|---|---|---|
    | dial off | +0.0011 | +0.7870 | 0.0186 |
    | ON, rearrangement global | −0.0081 | +0.7624 | — |
-   | **ON, confined to the patient** (shipped) | **+0.1496** | +0.3541 | 0.0564 |
+   | ON, confined within the patient | +0.1496 | +0.3541 | 0.0564 |
+   | **ON, whole patient BLOCKS** (shipped) | **+0.3158** | +0.1839 | 0.0564 |
    | ON, no rearrangement | +0.3134 | +0.0003 | — |
+
+   Confinement was shipped first and is the WRONG restriction: against a
+   **patient-level** driver it serves the token relationship at −0.0343, which
+   is exactly what not rearranging serves it at, so it paid the whole cost for
+   half the carry. Blocks move a patient's whole sequence of sets onto another
+   patient's rows in order, so every consecutive pair survives — **+0.3158
+   against the +0.3134 no rearrangement achieves**, at the same share cost, with
+   mean set size and empty share unmoved.
 
    `_informative_sets` rearranges which ROW holds which set after the draw, so
    a global permutation does not weaken the carry — it **erases** it. Confining

@@ -16,34 +16,66 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   cap and the displacement rule unchanged. **The carry itself
   works - a planted excess of +0.4512 comes back at +0.3134,
   69%, from absent.**
-- **AND `_informative_sets` ERASES IT, WHICH THE FOUR-ARM CONTROL
-  SETTLES IN ONE TABLE.** That pass rearranges which ROW holds
-  which set after the draw, so a global permutation moves a
-  patient's set onto another patient entirely:
+- **AND `_informative_sets` ERASES IT, WHICH THE CONTROL SETTLES
+  IN ONE TABLE.** That pass rearranges which ROW holds which set
+  after the draw, so a global permutation moves a patient's set
+  onto another patient entirely:
       carry  rearrange    excess   acute~trig
       off    global      +0.0011     +0.7870
       ON     global      -0.0081     +0.7624
       ON     within-pt   +0.1496     +0.3541
+      ON     BLOCKS      +0.3158     +0.1839
       ON     none        +0.3134     +0.0003
       source             +0.4512     +0.7810
   **It is not weakened, it is ERASED - and the rearrangement
   costs nothing when there is no carry to erase (+0.0011 against
   +0.0011), so this is a restriction the carry needs rather than
-  a defect the rearrangement had.** The confinement is to the
-  PATIENT rather than to whole patient BLOCKS because a
-  patient's sets share the carried core, so any order of them
-  still leaves consecutive visits overlapping - and keeping the
-  within-patient freedom is what lets the token relationships be
-  served at all.
+  a defect the rearrangement had.**
+- **AND THE FIRST RESTRICTION I SHIPPED WAS THE WRONG ONE, which
+  a second driver found within the hour.** Confining the
+  permutation INSIDE each patient looked like the middle point,
+  and it is - but only when the token's driver is ROW-level.
+  Against a PATIENT-LEVEL driver, measured on the same fixture
+  family with the driver moved and nothing else changed:
+      driver   arm              carry    driver rho
+      patient  within-patient  +0.1870     -0.0343
+      patient  BLOCKS          +0.3724     +0.3849
+      patient  none            +0.3765     -0.0343
+      row      within-patient  +0.1496     +0.3541
+      row      BLOCKS          +0.3158     +0.1839
+      row      none            +0.3134     +0.0003
+  **Confinement serves a patient-level driver at exactly what NOT
+  REARRANGING serves it at - so it paid the whole token cost and
+  collected half the carry, strictly dominated.** A within-patient
+  permutation cannot reach between-patient structure, which is
+  the same thing `--impose-correlations` measured when a
+  within-patient imposition preserved icc exactly and bought
+  essentially nothing.
+- **SO IT MOVES WHOLE PATIENT BLOCKS, and the carry is preserved
+  essentially intact rather than halved.** A block puts one
+  patient's SEQUENCE of sets onto another patient's rows IN
+  ORDER, so every consecutive pair survives: +0.3158 against the
+  +0.3134 that no rearrangement at all achieves, which is 70% of
+  the source's +0.4512 - double what confinement kept, at the
+  SAME share cost (0.0564) and with the mean set size and the
+  empty share unmoved. Blocks swap only among patients the swap
+  cannot damage - the same visit COUNT, and where the sizes are
+  an identity the same SIZE SEQUENCE - and a patient with no
+  partner is left alone. `block_groups` is a FUNCTION for that
+  reason: the carry fixture gives every patient six visits, so
+  grouping by count is vacuous there and a mutation keying them
+  all into one group broke nothing, which is a statement about
+  the fixture rather than about the guard.
 - **SO IT IS A TRADE ON ONE PERMUTATION AND THE BOARD'S
   EVEN-ODDS CALL WAS RIGHT.** The record already says a third
   objective on one permutation is the shape four token tiers
-  came out near zero-sum on. Measured here: the token
-  relationship runs +0.787 / +0.354 / +0.000 across the three
-  arms while the carry runs +0.000 / +0.150 / +0.313. What is
-  ADDITIVE is the carry in the DRAW; what is zero-sum is the
-  rearrangement, and the carry survives only to the extent the
-  rearrangement is restrained.
+  came out near zero-sum on. What is ADDITIVE is the carry in the
+  DRAW; what is zero-sum is the REARRANGEMENT, and the carry
+  survives only to the extent the rearrangement is restrained.
+  Blocks are the cheapest restraint found - they keep the carry
+  whole and still reach between-patient structure - and on a
+  purely row-level driver they still cost two thirds of it
+  (+0.787 unrestricted against +0.184).
 - **AND THE GUARD I CREDITED FOR PROTECTING THE MARGINALS IS
   NEVER REACHED - 0 OF 100,150 OFFERS.** The first version of
   the comment said the forcing BUDGET bounds the marginal damage
