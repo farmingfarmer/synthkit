@@ -3,6 +3,106 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE VISIT-RHYTHM PASS HAS CONTROL AUTHORITY NOW, AND THE FIX
+  WAS THE ONE ITS OWN COMMENT NAMED (2026-12-22).** The recorded
+  failure is that the pass's achieved same-day share was FLAT IN
+  THE ASK, because it dealt POSITIONS out of a sorted pool at full
+  occupancy and consecutive positions share a date at rate q. Its
+  own comment named the fix - "choosing WHICH dates travel
+  together rather than which POSITIONS" - and left it unbuilt.
+  Built as a SWAP: to give patient A a second copy of a date it
+  already holds, A takes a row holding that date from patient B
+  and hands B one of its own in return. Measured through the real
+  pass, two pool densities x three asks:
+      pool            asked   OLD got        NEW got
+      dense  q 0.92   0.130    0.692          0.130
+      dense  q 0.92   0.300    0.685          0.300
+      dense  q 0.92   0.655    0.697          0.457
+      sparse q 0.50   0.130    0.355          0.130
+      sparse q 0.50   0.300    0.346          0.300
+      sparse q 0.50   0.655    0.326          0.417
+  **It lands .130 and .300 EXACTLY on BOTH pools**, where the old
+  mechanism gave one answer to three asks twice over. The two
+  pools agreeing at a reachable ask is the other half: the
+  achieved share no longer tracks the pool's adjacency.
+- **AND THE RECORDED CASUALTY IS GONE BY CONSTRUCTION, NOT BY
+  TUNING.** The position-dealing pass bought its rhythm by halving
+  the patient span - 1,188 days against a control 2,267 and a
+  source 2,422. A swap cannot do that if the value A gives up is
+  INTERIOR to A and the value B receives sits INSIDE B's own
+  range: then neither patient's earliest or latest date can move.
+  Measured end to end on the episodic fixture, 160 patients:
+      patients whose span moved          ZERO of 160
+      span mean, off arm and on arm      675.61 / 675.61
+      date multiset identical            YES
+      same-day share, off -> on          0.0228 -> 0.2936
+  Both guards are load-bearing: removing EITHER turns the
+  per-patient span check red on its own.
+- **AND A HIGH ASK SATURATES, WHICH IS REPORTED RATHER THAN
+  MISSED.** At an ask of 0.6406 the fixture reaches 0.2936 and the
+  run records `swaps_exhausted`. That rides in the SAME block as
+  the ceiling, because a reader holding only one of them cannot
+  tell a share the pass DECLINED to reach from one it COULD NOT.
+  The real extract's own published figure is 0.13, which is inside
+  the range the pass lands exactly - said here so nobody quotes
+  the saturation as the operating point.
+- **AND THE SEARCH STARTS FROM THE DATES THE POOL HOLDS TWICE,
+  which is a property a swap makes permanent.** A same-day pair
+  can only come from a duplicated date; picking a patient at
+  random and hoping cost 114,800 attempts for 620 accepted swaps.
+  Because a swap EXCHANGES two values the global multiset never
+  moves, so the set of duplicated dates is INVARIANT and can be
+  computed once - the same instrument the repairs and the dials
+  rest on, used to make the search tractable rather than to make
+  a claim.
+- **NOTHING NEW IS DISCLOSED.** The pass rearranges synthetic
+  dates between synthetic patients; the figure it aims at is the
+  k-screened `visit_rhythm` the blueprint already published.
+- **IT STAYS OFF BY DEFAULT.** This is fixture evidence, and this
+  file's own standard for a default is a paired REAL arm - five
+  features have passed their fixtures and been refuted by the
+  extract. Four mutations bite, each on its own target: A's
+  interior guard removed gives one red, B's range guard one, the
+  target ignored four, and the old position-dealing mechanism six.
+  The four checks that pinned the OLD failure were
+  characterization tests and they went red the moment the swap
+  landed, which is the cycle those tests exist to complete - they
+  now pin the response to the target, with the old numbers kept in
+  the comment because they are what the swap had to beat.
+
+- **EXCLUDING A ROUTED TOKEN FROM THE CARRY IS REFUTED, AND THE
+  MEASUREMENT SAYS THE OPPOSITE OF WHAT I PREDICTED
+  (2026-12-22).** The carry's paired slice arm cost `drug_routes`
+  its carry-over and manufactured an inversion on
+  `drug_routes__has__Oral <- active_drug_count`, and the candidate
+  fix was to refuse the carry on tokens `_informative_sets` is
+  already placing by their parents - two objectives, one
+  permutation. Measured on both driver shapes, one file apart:
+      driver level   arm                    carry excess   driver rho
+      patient        source                     +0.5163      +0.7878
+      patient        carry OFF                  +0.0545      +0.6859
+      patient        carry ON, routed carried   +0.3724      +0.3849
+      patient        carry ON, routed EXCLUDED  +0.3616      +0.2767
+      row            source                     +0.4512      +0.7810
+      row            carry OFF                  +0.0011      +0.7870
+      row            carry ON, routed carried   +0.3158      +0.1839
+      row            carry ON, routed EXCLUDED  +0.3144      +0.0783
+  **The exclusion keeps the carry and makes the token
+  relationship WORSE on both shapes** - 0.3849 to 0.2767 and
+  0.1839 to 0.0783. Carrying the routed token forward is what
+  makes it a property of the PERSON, which the patient-block
+  permutation can then place; excluded, its placement within a
+  patient is random and a block move cannot reach it. Reverted,
+  and the share drift it also cost (0.0564 to 0.0821, with the
+  blind-solve arm then BEATING the seeing one) is the second
+  reason.
+- **SO THE COMPETITION IS REAL AND THE EXCLUSION IS NOT ITS FIX.**
+  Even with the routed token carried, the driver falls from 0.686
+  to 0.385 - the carry costs that relationship about half. That is
+  the shape this file already records for four earlier token
+  tiers: a third objective on one permutation. What is NOT
+  established is a fix for it, and the `Oral` regression stands as
+  an open item with its measured cause rather than a third guess.
 - **THE SOURCE'S VISIT SPACING WAS PUBLISHED ALL ALONG AND THE
   OUTPUT'S WAS NEVER GRADED (2026-12-22,
   `fidelity.summary.visit_spacing`).** `blueprint._visit_rhythm`

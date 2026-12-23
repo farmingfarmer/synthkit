@@ -727,6 +727,135 @@ def _draw_categorical(m: Dict[str, Any], n: int, rng) -> np.ndarray:
     return rng.choice(vals, size=n, p=p)
 
 
+def _rhythm_swap(vals, gids, want_same, seed, report=None):
+    """Exchange dates between patients until same-day pairs land.
+
+    ONE SWAP, ONE PAIR. To give patient A a second copy of a date
+    X they already hold, A takes a row holding X from some other
+    patient B and hands B one of their own dates in return. After
+    the within-patient reorder sorts them, A's two copies of X sit
+    adjacent and their gap is zero - which is what a same-day
+    encounter IS.
+
+    THE SPAN IS PRESERVED EXACTLY, FOR BOTH PATIENTS, BY
+    CONSTRUCTION - and that is the casualty the position-dealing
+    version paid: it bought a rhythm by halving the patient span
+    (2,267 days -> 1,188 against a source 2,422). Here the value A
+    gives up must be INTERIOR to A, and the value B receives must
+    fall INSIDE B's own range, so neither patient's earliest or
+    latest date can move. Every patient's span comes out identical
+    to the unflagged arm, which is an assertion rather than a
+    hope.
+
+    AND IT CANNOT OVERSHOOT, because it is draw-measure-adjust
+    rather than a plan: each accepted swap is re-counted on the
+    two patients it touched, and the loop stops the moment the
+    achieved count reaches the ask. The recorded failure was a
+    pass whose achieved share was FLAT IN THE ASK - .692/.685/.697
+    against asks of .13/.30/.655 - because nothing it did was
+    measured against the target.
+    """
+    import numpy as _np
+    # .copy() IS LOAD-BEARING: to_numpy can hand back a READ-ONLY
+    # view, and the first run of this pass died on
+    # `assignment destination is read-only` at the swap itself.
+    v = pd.to_numeric(vals, errors="coerce").to_numpy(
+        dtype=float).copy()
+    n = len(v)
+    rows_of = {}
+    for i in range(n):
+        if _np.isfinite(v[i]):
+            rows_of.setdefault(gids[i], []).append(i)
+    pats = [g for g, r in rows_of.items() if len(r) > 1]
+    gaps = sum(len(rows_of[g]) - 1 for g in pats)
+    if gaps <= 0:
+        return v
+
+    def _pairs(g):
+        srt = _np.sort(v[rows_of[g]])
+        return int((srt[1:] == srt[:-1]).sum())
+
+    have = sum(_pairs(g) for g in pats)
+    want = int(round(float(want_same) * gaps))
+    by_val = {}
+    for i in range(n):
+        if _np.isfinite(v[i]):
+            by_val.setdefault(float(v[i]), set()).add(i)
+
+    rng = _np.random.RandomState((int(seed) + 7717) % (2 ** 32))
+    started, tries = have, 0
+    # A SAME-DAY PAIR CAN ONLY COME FROM A DATE THE POOL HOLDS
+    # TWICE, so the search starts from those rather than from a
+    # random patient and a hope. A swap exchanges two values, so
+    # the global multiset NEVER MOVES - which means the set of
+    # duplicated dates is INVARIANT and this list stays correct
+    # for the whole loop. Picking blind first cost 114,800
+    # attempts for 620 accepted swaps, a 0.5% hit rate.
+    dup = [x for x, rr in by_val.items() if len(rr) >= 2]
+    cap = max(2000, 40 * max(0, want - have))
+    while have < want and tries < cap and dup:
+        tries += 1
+        X = float(dup[int(rng.randint(len(dup)))])
+        holders = {}
+        for r in by_val.get(X, ()):
+            holders.setdefault(gids[int(r)], []).append(int(r))
+        # BOTH SIDES MUST HOLD X EXACTLY ONCE. A patient already
+        # holding it twice has the pair; taking a copy from them
+        # breaks one to make one.
+        hs = [g for g, rr in holders.items()
+              if len(rr) == 1 and len(rows_of.get(g, ())) > 1]
+        if len(hs) < 2:
+            continue
+        i1 = int(rng.randint(len(hs)))
+        i2 = int(rng.randint(len(hs)))
+        if i1 == i2:
+            continue
+        ga, gb = hs[i1], hs[i2]
+        va = v[rows_of[ga]]
+        vb = v[rows_of[gb]]
+        lo, hi = float(va.min()), float(va.max())
+        blo, bhi = float(vb.min()), float(vb.max())
+        # X MUST BE INTERIOR TO B, and the value B receives must
+        # sit INSIDE B's own range - so neither patient's earliest
+        # or latest date can move and both spans are exact.
+        if not (blo < X < bhi):
+            continue
+        cand = [r for r in rows_of[ga]
+                if lo < v[r] < hi and v[r] != X
+                and blo <= v[r] <= bhi]
+        if not cand:
+            continue
+        r_a = int(cand[int(rng.randint(len(cand)))])
+        r_b = int(holders[gb][0])
+        y = float(v[r_a])
+        before = _pairs(ga) + _pairs(gb)
+        by_val[y].discard(r_a)
+        by_val[X].discard(r_b)
+        v[r_a], v[r_b] = X, y
+        by_val.setdefault(X, set()).add(r_a)
+        by_val.setdefault(y, set()).add(r_b)
+        after = _pairs(ga) + _pairs(gb)
+        if after <= before:
+            # A SWAP THAT DID NOT PAY IS UNDONE.
+            by_val[X].discard(r_a)
+            by_val[y].discard(r_b)
+            v[r_a], v[r_b] = y, X
+            by_val.setdefault(y, set()).add(r_a)
+            by_val.setdefault(X, set()).add(r_b)
+            continue
+        have += (after - before)
+    if report is not None:
+        report["visit_rhythm_swaps"] = {
+            "pairs_before": int(started),
+            "pairs_after": int(have),
+            "pairs_wanted": int(want),
+            "within_patient_gaps": int(gaps),
+            "attempts": int(tries),
+            "exhausted": bool(have < want),
+        }
+    return v
+
+
 def _visit_rhythm_pass(df, gid, dcols, time_col, rhythm, seed,
                        report=None):
     """Reallocate drawn dates between patients so episodes form.
@@ -822,136 +951,17 @@ def _visit_rhythm_pass(df, gid, dcols, time_col, rhythm, seed,
     # occupancy does not take away.
     q_adj = (float((_np.diff(pool) == 0).mean())
              if len(pool) > 1 else 0.0)
-    # A RUN OF LENGTH L CONTRIBUTES L-1 SAME-DAY PAIRS OF L GAPS,
-    # so the mean run length that lands a share p is 1/(1-p).
-    mean_run = 1.0 / max(1e-6, (1.0 - min(0.95, want_same)))
-    rng = _np.random.RandomState((int(seed) + 7717) % (2 ** 32))
-
-    span_q = (rhythm or {}).get("span_quantiles") or None
-    gap_mean = (rhythm or {}).get("gap_mean") or None
-    total_days = float(pool[-1] - pool[0]) if len(pool) > 1 else 0.0
-
-    rows_of = {}
-    for i, g in enumerate(gids):
-        rows_of.setdefault(g, []).append(i)
-
-    # ALLOCATED IN ROUNDS, NOT PATIENT BY PATIENT. The pool is
-    # consumed EXACTLY - every drawn date goes to somebody - so
-    # occupancy reaches 100% and a greedy walk gives the first
-    # patients their whole window and the last ones whatever is
-    # left. Measured: spans collapsed to 485 days against a source
-    # 916 while the windows themselves were the right size. One
-    # run each per round spreads the contention evenly.
-    taken = _np.zeros(n, dtype=bool)
-    assigned = _np.full(len(df), _np.nan, dtype=float)
-    plan = {}
-    for g, rows in rows_of.items():
-        need = len(rows)
-        wid = n
-        tgt = None
-        if gap_mean and gap_mean > 0:
-            tgt = float(need - 1) * float(gap_mean)
-        elif span_q:
-            tgt = float(span_q[int(rng.randint(0, len(span_q)))])
-        if tgt is not None and span_q:
-            tgt = max(float(span_q[0]), min(float(span_q[-1]), tgt))
-        if tgt is not None and total_days > 0:
-            wid = int(max(need, min(n, n * (tgt / total_days))))
-        lo = int(rng.randint(0, max(1, n - wid + 1)))
-        hi = min(n, lo + wid)
-        n_runs = max(1, int(round(need / max(1.0, mean_run))))
-        starts = []
-        for r in range(n_runs):
-            frac = 0.0 if n_runs == 1 else (r / float(n_runs - 1))
-            base = lo + frac * max(0, (hi - lo - 1))
-            jit = (hi - lo) * 0.12 * (rng.rand() - 0.5)
-            starts.append(int(min(max(lo, base + jit), max(lo, hi - 1))))
-        plan[g] = {"need": need, "lo": lo, "hi": hi,
-                   "starts": starts, "got": [], "si": 0}
-
-    live = [g for g in plan]
-    while live:
-        nxt = []
-        for g in live:
-            st = plan[g]
-            if len(st["got"]) >= st["need"]:
-                continue
-            start = st["starts"][st["si"] % len(st["starts"])]
-            st["si"] += 1
-            # A GEOMETRIC RUN LENGTH WAS BUILT HERE AND
-            # MEASURED USELESS. The idea was to take several
-            # rows of the same date together so a same-day
-            # burst forms. Measured on the same fixture and
-            # seed, same-day share: 0.358 with the draw,
-            # 0.353 with runs of ONE. The concentration comes
-            # from the WINDOW, not from the run - a tight
-            # window over a pool with repeated dates already
-            # hands a patient the same date twice. A dial that
-            # buys nothing is a thing to delete, which this
-            # file says about a set-size coupling and a
-            # ceiling-mass field. `mean_run` survives because
-            # it still sets HOW MANY episodes a patient gets.
-            # THE REAL EXTRACT REFUTED THIS LINE. Taking TWO
-            # adjacent positions on every run, while `n_runs` is
-            # computed for a MEAN run of 1/(1-p), asks for about
-            # 2 x 0.87 = 1.74 positions per visit - so nearly
-            # every visit arrives as half of a pair. Whether that
-            # pair is SAME-DAY depends on how many rows share a
-            # date, which the fixture and the extract disagree
-            # about by a factor of five:
-            #
-            #   rows per distinct date   asked   got
-            #   fixture, about 2.5       0.655  0.315   UNDERshoot
-            #   extract, about 12.3      0.130  0.590   OVERshoot
-            #
-            # One line, two opposite errors, and the fixture
-            # showed the one that looks like a shortfall. The
-            # geometric run-length draw that was deleted here on
-            # the grounds that it "buys nothing" was measured on
-            # the fixture alone, whose pool cannot reach the
-            # mechanism - so it was not measured at all.
-            #
-            # The honest fix is to draw L so its mean lands the
-            # published share GIVEN the pool's own repeat density,
-            # or to solve the share by draw-measure-adjust the way
-            # `_token_weights` does. Until then this pass is
-            # refuted on the real extract and the flag stays off.
-            L = max(1, min(2, st["need"] - len(st["got"])))
-            jpos, step = start, 0
-            while step < L and jpos < n:
-                if not taken[jpos]:
-                    taken[jpos] = True
-                    st["got"].append(jpos)
-                jpos += 1
-                step += 1
-            if len(st["got"]) < st["need"]:
-                nxt.append(g)
-        if not nxt:
-            break
-        if nxt == live:
-            # NOBODY ADVANCED - the remaining windows are full.
-            # Fill from the nearest free position so a crowded
-            # window costs width rather than the whole range.
-            free = _np.where(~taken)[0]
-            for g in live:
-                st = plan[g]
-                shortfall = st["need"] - len(st["got"])
-                if shortfall <= 0 or not len(free):
-                    continue
-                centre = (st["lo"] + st["hi"]) // 2
-                free = free[~taken[free]]
-                if not len(free):
-                    break
-                near = free[_np.argsort(_np.abs(free - centre))]
-                for jpos in near[:shortfall]:
-                    taken[jpos] = True
-                    st["got"].append(int(jpos))
-            break
-        live = nxt
-
-    for g, st in plan.items():
-        for row, jpos in zip(rows_of[g], st["got"]):
-            assigned[row] = pool[jpos]
+    # CHOOSE WHICH DATES TRAVEL TOGETHER, NOT WHICH POSITIONS -
+    # which is the fix the comment above names and the reason this
+    # pass now has control authority over the thing it exists to
+    # set. Dealing POSITIONS out of a sorted pool cannot work at
+    # full occupancy: whatever is asked, a patient ends up with
+    # consecutive positions and those share a date at rate q.
+    # EXCHANGING VALUES between two patients has no such ceiling -
+    # it is a swap, so the pool is still consumed exactly once and
+    # the multiset cannot move, and the loop STOPS when the
+    # measured share reaches the ask, so it cannot overshoot.
+    assigned = _rhythm_swap(vals, gids, want_same, seed, report)
 
     out = df.copy()
     newv = pd.Series(assigned, index=df.index)
@@ -988,8 +998,20 @@ def _visit_rhythm_pass(df, gid, dcols, time_col, rhythm, seed,
         ga = _np.asarray(gaps, dtype=float) if gaps else _np.zeros(0)
         before = _np.sort(vals.dropna().to_numpy(dtype=float))
         after = _np.sort(newv.dropna().to_numpy(dtype=float))
+        _sw = report.get("visit_rhythm_swaps") or {}
         report["visit_rhythm"] = {
             "column": col,
+            # THE SATURATION RIDES BESIDE THE CEILING, because a
+            # reader holding only one of them cannot tell a share
+            # the swap DECLINED to reach from one it COULD NOT. A
+            # high ask runs out of patients with an interior date
+            # to trade, and that is a reported limit rather than a
+            # silent miss.
+            "swaps_exhausted": (bool(_sw.get("exhausted"))
+                                if _sw else None),
+            "swaps_accepted": (int(_sw.get("pairs_after", 0))
+                               - int(_sw.get("pairs_before", 0))
+                               if _sw else None),
             "same_day_asked": round(want_same, 4),
             "same_day_got": (round(float((ga == 0).mean()), 4)
                              if len(ga) else None),

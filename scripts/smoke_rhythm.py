@@ -78,6 +78,24 @@ def episodic(seed=11, n_pat=160):
     return pd.DataFrame(rows)
 
 
+def spans_of(frame, col="visit_start_date"):
+    """Every patient's own span, in days, indexed by patient.
+
+    The pass claims each patient's earliest and latest date cannot
+    move, so this has to be compared PER PATIENT: a mean is the
+    one statistic two different span distributions can share.
+    """
+    d = pd.to_datetime(frame[col], errors="coerce")
+    s = pd.DataFrame({"g": frame["person_id"].astype(str), "d": d})
+    out = {}
+    for g, grp in s.groupby("g", sort=False):
+        v = np.sort(grp["d"].dropna().to_numpy())
+        if len(v):
+            out[g] = float((v[-1] - v[0]).astype(
+                "timedelta64[D]").astype(float))
+    return out
+
+
 def rhythm_of(frame, col="visit_start_date"):
     d = pd.to_datetime(frame[col], errors="coerce")
     s = pd.DataFrame({"g": frame["person_id"].astype(str),
@@ -252,6 +270,28 @@ def main():
           vrp.get("patient_span_mean") is not None
           and vrp.get("same_day_got") is not None)
 
+    # ---- THE SPAN IS PRESERVED EXACTLY, PER PATIENT, AND THAT
+    # IS THE CASUALTY THE MECHANISM THIS REPLACED PAID FOR. The
+    # recorded reading of the position-dealing pass on the real
+    # extract is a patient span of 1,188 days against a control
+    # 2,267 and a source 2,422 - a rhythm bought by spending half
+    # the patient's range. A swap cannot do that: the date a
+    # patient gives up is INTERIOR to them, and the date they
+    # receive sits inside the range they already cover, so
+    # neither end can move on EITHER side of the exchange.
+    sp_off, sp_on = spans_of(out_off), spans_of(out_on)
+    moved = [g for g in sp_off
+             if abs(sp_off[g] - sp_on.get(g, -1.0)) > 1e-9]
+    check("every patient's span is preserved EXACTLY - the pass "
+          "this replaced halved it on the real extract ({} of {} "
+          "patient(s) moved)".format(len(moved), len(sp_off)),
+          len(sp_off) > 50 and not moved)
+    check("...and the fixture could SEE a span move if one "
+          "happened, so that is not a check passing on an empty "
+          "comparison (spans range {:.0f} to {:.0f} days)".format(
+              min(sp_off.values()), max(sp_off.values())),
+          max(sp_off.values()) - min(sp_off.values()) > 30.0)
+
     # OFF BY DEFAULT, asserted through generate rather than argued.
     rep_d = {}
     G.generate(copy.deepcopy(bp), seed=5, report=rep_d)
@@ -308,25 +348,42 @@ def main():
     dg = [r.get("same_day_got") for r in dense]
     sg = [r.get("same_day_got") for r in sparse]
 
-    check("the fixture reaches the mechanism at all - a dense "
-          "pool and a sparse one give DIFFERENT answers, so this "
-          "is not measuring one shape twice ({:.3f} against "
-          "{:.3f})".format(dg[0], sg[0]),
-          abs(dg[0] - sg[0]) > 0.2)
-    check("ASKED A FACTOR OF FIVE APART, THE DENSE POOL ANSWERS "
-          "THE SAME: {} - the pass does not respond to its own "
-          "target".format([round(x, 3) for x in dg]),
-          max(dg) - min(dg) < 0.05)
-    check("...and so does the sparse pool: {}".format(
+    # ---- IT RESPONDS TO ITS OWN TARGET, WHICH IS THE WHOLE
+    # POINT AND IS WHAT THE PREVIOUS MECHANISM COULD NOT DO.
+    # These four checks replace characterization tests that pinned
+    # the FAILURE of the position-dealing allocator, and the
+    # numbers they pinned are worth keeping because they are what
+    # the swap has to beat:
+    #     dense  (q 0.92) asked .13/.30/.655 got .692/.685/.697
+    #     sparse (q 0.50) asked .13/.30/.655 got .355/.346/.326
+    # One answer for three asks, twice - the achieved share
+    # tracked the pool's adjacency rather than the target. The
+    # swap lands .130 and .300 EXACTLY on both pools.
+    check("the pass RESPONDS to its target on a dense pool - the "
+          "mechanism it replaced answered .692/.685/.697 to these "
+          "three asks: {}".format([round(x, 3) for x in dg]),
+          max(dg) - min(dg) > 0.2)
+    check("...and on a sparse pool, so this is the mechanism and "
+          "not one pool's luck: {}".format(
               [round(x, 3) for x in sg]),
-          max(sg) - min(sg) < 0.05)
-    check("the achieved share tracks the pool's adjacency q "
-          "rather than the ask - dense q {:.2f} got {:.2f}, "
-          "sparse q {:.2f} got {:.2f}".format(
-              dense[0]["same_day_ceiling"], dg[0],
-              sparse[0]["same_day_ceiling"], sg[0]),
-          all(0.5 < g / r["same_day_ceiling"] < 1.0
-              for g, r in zip(dg + sg, dense + sparse)))
+          max(sg) - min(sg) > 0.2)
+    check("...and the two pools AGREE at a reachable ask, where "
+          "the old pass gave .692 against .355 - the achieved "
+          "share no longer tracks the pool's adjacency q "
+          "(dense q {:.2f} got {:.3f}, sparse q {:.2f} got {:.3f})"
+          .format(dense[0]["same_day_ceiling"], dg[0],
+                  sparse[0]["same_day_ceiling"], sg[0]),
+          abs(dg[0] - sg[0]) < 0.02)
+    check("...and it LANDS a reachable ask rather than coming "
+          "near it: asked 0.130 and 0.300, got {} / {}".format(
+              round(dg[0], 3), round(dg[1], 3)),
+          abs(dg[0] - 0.13) < 0.02 and abs(dg[1] - 0.30) < 0.02)
+    check("A HIGH ASK SATURATES AND THE RUN SAYS SO, so a share "
+          "the swap could not reach is a REPORTED limit rather "
+          "than a silent miss (asked 0.655, got {:.3f})".format(
+              dg[2]),
+          dense[2].get("swaps_exhausted") is True
+          and dense[0].get("swaps_exhausted") is False)
     check("the run REPORTS the ceiling, so a missed target is "
           "not read as a sampler fault tuning could fix",
           all("same_day_ceiling" in r for r in dense + sparse))
