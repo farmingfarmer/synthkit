@@ -3,6 +3,55 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **TWO MORE CANDIDATES FOR THE `Oral` REGRESSION ARE REFUTED, AND
+  THE FIXTURE CANNOT REACH THE FAULT AT ALL (2026-12-22).** The
+  carry's slice arm cost `drug_routes` its carry-over (0.1612 to
+  0.0858) while RAISING `active_drugs` (0.1773 to 0.3414), and
+  manufactured an inversion. Three mechanisms have now been tried.
+  **VOCABULARY SIZE** was the obvious one - `drug_routes`
+  publishes 14 tokens against `active_drugs`' 64 - and the carry
+  never reverses:
+      vocab  seed    source     carry OFF    carry ON
+          8    11    +0.2918      -0.0036     +0.1289
+          8    37    +0.2809      +0.0049     +0.1280
+         14    11    +0.3703      -0.0100     +0.2227
+         14    37    +0.3521      +0.0081     +0.2147
+         24    11    +0.4324      +0.0009     +0.2955
+         36    11    +0.4512      -0.0020     +0.3308
+         64    11    +0.4677      -0.0078     +0.3751
+         64    37    +0.4740      +0.0017     +0.3645
+  **UP on every cell, on both seeds.** A thin vocabulary WEAKENS
+  the carry - 44 percent of source retained at eight tokens
+  against 80 percent at sixty-four - and does not turn it around.
+- **AND THE TWO-REGIME SHAPE CANNOT REPRODUCE AN INVERSION BECAUSE
+  THE BASELINE DOES NOT CARRY THE RELATIONSHIP IN THE FIRST
+  PLACE.** The record names `drug_routes`' structure - acute
+  visits hold many drugs and no Oral, ambulatory visits few drugs
+  and Oral - so a fixture was built where a broad token's presence
+  tracks the set size:
+      arm          broad~count   carry excess
+      SOURCE           -0.8841        +0.1301
+      carry OFF        +0.0091        -0.0091
+      carry ON         -0.0045        +0.0674
+  The source relates those two at **-0.88 and the OFF arm reads
+  +0.01** - the relationship is ABSENT before the carry is
+  involved, so there is nothing for the carry to invert and the
+  arm measures its own emptiness. Seed 37 agrees (-0.8842, +0.0074,
+  +0.0140). That is this file's own
+  fixture-must-contain-the-thing rule: a within-row competitive
+  draw destroys a regime relationship whatever the carry does.
+- **SO THE NEXT STEP IS A MEASUREMENT AND NOT A FIFTH GUESS, AND
+  IT IS NAMED.** My carry arm recorded the inversion COUNT and not
+  WHICH PAIRS, so I do not know what the OFF arm read for
+  `drug_routes__has__Oral <- active_drug_count` - only that the ON
+  arm read -0.138 against a source +0.703. If the OFF arm was also
+  near zero then the carry did not invert anything and the count
+  moved for some other reason, which is a different fault with a
+  different fix. A count cannot answer a question about WHICH -
+  this file records that for a dropped-edge report and for a
+  twelve-pair difference guessed at four times - and the arm needs
+  to carry the per-pair detail before anybody builds a guard.
+
 - **THE FULL EXTRACT CONFIRMS THE RHYTHM SWAP EXACTLY, AND THE
   SLICE DID NOT OVERSTATE IT (2026-12-22, 800 patients, seed 11,
   one flag apart).** The slice arm read 56 patients; this is the
