@@ -122,11 +122,37 @@ unless the range across both seeds is clean — one seed is not a range.
    | `active_drugs` | **+0.5805** | +0.0636 | 11.0% |
    | `conditions` | **+0.1950** | +0.0051 | **2.6%** |
    | `procedures` | +0.0707 | +0.0104 | 14.7% |
+   | `drug_routes` | +0.5218 | +0.1330 | 25.5% |
 
    The old 25.2%/1.7% were RAW rates; the generated 1.7% turns out to be
    mostly chance (raw 0.0168 against a floor of 0.0117). Read it on any past
    run with `scripts/persistence_check.py SRC RUNDIR` — no fit needed.
    **`active_drugs` is the biggest single temporal gap on the file.**
+
+   **The mechanism is now BUILT, OFF, behind `--token-carry`** — a token the
+   patient held last visit is offered to this one at the published excess,
+   through the forcing tier's own `owed` set, so it takes the broad-token cap
+   and the displacement rule unchanged. **The dial off is byte-identical to
+   HEAD** (same digest from a detached worktree). It is a **TRADE** and all
+   three costs are measured on a fixture planting a carry of 0.4512 excess
+   and a routed child at +0.781:
+
+   | arm | carry excess | routed child | worst share drift |
+   |---|---|---|---|
+   | dial off | +0.0011 | +0.7870 | 0.0186 |
+   | ON, rearrangement global | −0.0081 | +0.7624 | — |
+   | **ON, confined to the patient** (shipped) | **+0.1496** | +0.3541 | 0.0564 |
+   | ON, no rearrangement | +0.3134 | +0.0003 | — |
+
+   `_informative_sets` rearranges which ROW holds which set after the draw, so
+   a global permutation does not weaken the carry — it **erases** it. Confining
+   that pass to the patient is what lets any of it survive, and it spends
+   token-relationship fidelity to do so. The share cost is a third thing: an
+   ACUTE token that never recurs is offered as often as a chronic one, and the
+   weight solve seeing the carry halves that (0.0923 → 0.0564) without removing
+   it — 0.0564 is over this project's own 0.05 bar. **Every number here is a
+   fixture whose trigger is purely row-level, the worst case for a
+   patient-confined permutation; the paired real arm decides the dial.**
 4. **`--lags` was never switched on for the deliverable** — and it is NOT the
    free improvement this line used to call it. Read off `jr_off_s11`'s own
    fidelity: of the 7 cross-lag entries the source carries, the engine

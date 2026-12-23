@@ -3,6 +3,129 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A PATIENT COMES BACK WITH WHAT THEY HAD NOW, AND THE
+  REARRANGEMENT TAKES IT STRAIGHT BACK OFF THEM (2026-12-22,
+  `--token-carry`).** The measured gap was that a quarter of a
+  real visit's condition tokens recur at the same patient's next
+  visit against 1.7% generated - absent rather than weakened,
+  because `lag_parents` is read ONLY inside `_apply_numeric` and
+  cross-visit structure never reached a set column at all. The
+  draw is already per-row and auto-regressive, so the mechanism
+  is ADDITIVE: a token the patient held at their previous visit
+  joins the forcing tier's own `owed` set, taking the broad-token
+  cap and the displacement rule unchanged. **The carry itself
+  works - a planted excess of +0.4512 comes back at +0.3134,
+  69%, from absent.**
+- **AND `_informative_sets` ERASES IT, WHICH THE FOUR-ARM CONTROL
+  SETTLES IN ONE TABLE.** That pass rearranges which ROW holds
+  which set after the draw, so a global permutation moves a
+  patient's set onto another patient entirely:
+      carry  rearrange    excess   acute~trig
+      off    global      +0.0011     +0.7870
+      ON     global      -0.0081     +0.7624
+      ON     within-pt   +0.1496     +0.3541
+      ON     none        +0.3134     +0.0003
+      source             +0.4512     +0.7810
+  **It is not weakened, it is ERASED - and the rearrangement
+  costs nothing when there is no carry to erase (+0.0011 against
+  +0.0011), so this is a restriction the carry needs rather than
+  a defect the rearrangement had.** The confinement is to the
+  PATIENT rather than to whole patient BLOCKS because a
+  patient's sets share the carried core, so any order of them
+  still leaves consecutive visits overlapping - and keeping the
+  within-patient freedom is what lets the token relationships be
+  served at all.
+- **SO IT IS A TRADE ON ONE PERMUTATION AND THE BOARD'S
+  EVEN-ODDS CALL WAS RIGHT.** The record already says a third
+  objective on one permutation is the shape four token tiers
+  came out near zero-sum on. Measured here: the token
+  relationship runs +0.787 / +0.354 / +0.000 across the three
+  arms while the carry runs +0.000 / +0.150 / +0.313. What is
+  ADDITIVE is the carry in the DRAW; what is zero-sum is the
+  rearrangement, and the carry survives only to the extent the
+  rearrangement is restrained.
+- **AND THE GUARD I CREDITED FOR PROTECTING THE MARGINALS IS
+  NEVER REACHED - 0 OF 100,150 OFFERS.** The first version of
+  the comment said the forcing BUDGET bounds the marginal damage
+  by construction, which is the forcing tier's own guarantee and
+  was the whole safety argument for the design. Instrumented
+  over a run it refused ZERO carried offers, and removing it
+  entirely breaks no check. **What actually protects them is the
+  WEIGHT SOLVE SEEING THE CARRY**, because the carry offers every
+  previously-held token at one rate, so an ACUTE token that
+  never really recurs is offered as often as a chronic one:
+      dial off                       worst share drift 0.0186
+      dial ON, solve sees the carry                    0.0564
+      dial ON, solve BLIND to it                       0.0923
+  with the acute token itself at 0.284 in the source against
+  **0.376** generated when the solve is blind. The solve HALVES
+  the cost and does not remove it - 0.0564 is over this
+  project's own 0.05 share bar - which is the third reason the
+  dial is OFF.
+- **THE SOLVE'S SAMPLE IS ORDERED AND CONTIGUOUS WHEN THE CARRY
+  IS ON, because a random sample has no previous visit in it.**
+  The solve exists so the drawn shares measure back and it can
+  only do that by measuring the draw generation will make; rows
+  are patient-blocked and in visit order, so a contiguous prefix
+  is whole patients plus at most one partial.
+- **AND THE DIAL OFF IS BYTE-IDENTICAL TO HEAD, asserted against
+  a WORKTREE rather than argued.** Same fixture, same seed, the
+  same digest `4ce61c373d956cc2` from the patched tree and from
+  a detached checkout of HEAD. That is the property that makes a
+  change inside `_pick_row`, `_token_weights` and
+  `_draw_list_sized` safe to ship at all.
+- **FOUR MUTATIONS BITE AND THE FIFTH IS RECORDED AS NOT
+  LOAD-BEARING**: the carry never firing gives four red, the
+  rearrangement unconfined two, a solve blind to the carry two,
+  an unordered sample one - and the budget, none, with the
+  measurement in its place.
+- **AND TWO OF MY OWN BARS SAT BELOW BOTH MEASURED VALUES.** The
+  ordered-sample check first tested the weights moving at all
+  (1e-6), which an unordered sample also does - a random draw of
+  4,000 of 5,200 rows still contains adjacent pairs, so the
+  carry fires occasionally. The second bar, 0.006, was taken
+  from a DIFFERENT fixture's marginal; on the suite's own column
+  the pair is **0.034367 ordered against 0.007684 unordered**, so
+  0.006 is under both. A bar quoted from the wrong column is the
+  same fault as a number quoted from the wrong file.
+- **AND THE FIXTURE'S ROUTING TURNED ON A SET'S ITERATION
+  ORDER.** `held |= fresh` and `held = keep | fresh` hold the
+  same tokens and do NOT iterate in the same order, because a
+  Python set's order follows its insertion history - so the
+  per-token `rand()` draws diverge, discovery orients the
+  columns differently, and `_informative_sets` stops being
+  called at all. With it uncalled, every check about restraining
+  the rearrangement passed while testing nothing. The suite
+  asserts the routing RAN and that it ran on a child of skill
+  over 0.5, because a weak routed child cannot price the
+  restriction either - the first fixture's only child was the
+  set SIZE at skill 0.105.
+- **AND THE CONFINEMENT IS PER COLUMN, ONLY WHERE A CARRY IS
+  ACTUALLY ASKED FOR.** The restriction is passed as the patient
+  index for that column's own call, and it is passed as None when
+  the blueprint publishes no readable carry for it - so a set
+  column with nothing to carry keeps the GLOBAL rearrangement and
+  loses none of its token fidelity. On the real extract one of
+  four set columns has no size partner and the four differ widely
+  in how much they carry, so a dial that confined every
+  rearrangement at once would have spent fidelity on columns the
+  carry never touches.
+- **AND PUBLISHING IT COSTS NOTHING AT FIT TIME, measured rather
+  than waved away.** The carry rate is one pass over the visit
+  pairs plus five permutations for the floor: **0.01s of a 3.56s
+  build, 0.2%**, on a 1,560-row fixture with one set column.
+  Scaled to the extract's 55,428 rows and four set columns that
+  is about a second and a half against a fit that takes
+  twenty-odd minutes. A correctness measure that quietly made a
+  deployment slower would be a bad trade, so it was timed.
+- **WHAT IS NOT CLAIMED: anything about the real extract.** The
+  fixture's acute trigger is purely ROW-LEVEL, which is the
+  worst case for a patient-confined rearrangement - a real
+  token's signal is partly a property of the person, where a
+  confined permutation has more to work with. Six fixture gains
+  have been overturned or traded by a paired real arm, the most
+  recent this week, so the arm decides it.
+
 - **NOTHING IN THE GATE ASKS WHETHER A PATIENT KEEPS A DIAGNOSIS,
   AND ON THE REAL EXTRACT THE ANSWER IS ALMOST NEVER (2026-12-22,
   `synthkit/persistence.py`).** The nine criteria are direction,

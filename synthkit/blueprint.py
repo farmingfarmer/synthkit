@@ -1724,6 +1724,40 @@ def build(df: pd.DataFrame,
         if _cl is not None:
             patients["cross_lag"] = _cl
 
+    # WHAT A PATIENT CARRIES FROM ONE VISIT TO THE NEXT.
+    #
+    # A quarter of the real extract's diagnosis tokens recur at the
+    # same patient's next visit and this engine reproduced 1.7% of
+    # that - about what independent draws give by coincidence, so
+    # the structure was ABSENT rather than weakened. Nothing in the
+    # contract carried it, so generation had nothing to apply.
+    #
+    # IT IS k-SAFE FOR THE REASON THE TOKEN SHARES ARE: one
+    # aggregate per COLUMN over every patient, never per token and
+    # never per patient. And the COINCIDENCE FLOOR is published
+    # beside the rate because the rate alone is not readable - a
+    # next visit re-draws from the same vocabulary, so some tokens
+    # repeat by chance, and how many is a property of the
+    # vocabulary rather than of the generator. The EXCESS over that
+    # floor is the carry-over, and it is the number generation aims
+    # at.
+    if group_by and group_by in df.columns:
+        from . import persistence as _pers
+        _sc = [c for c, cm in columns.items()
+               if ((cm.get("marginal") or {}).get("type") == "list")]
+        if _sc:
+            _pm = _pers.measure(df, group_by, time_col, columns=_sc)
+            for _c in _sc:
+                _row = ((_pm or {}).get("columns") or {}).get(_c) or {}
+                if not _row.get("readable"):
+                    continue
+                columns[_c]["marginal"]["carry"] = {
+                    "recurrence": _row.get("recurrence"),
+                    "coincidence_floor": _row.get("coincidence_floor"),
+                    "excess": _row.get("excess"),
+                    "pairs": _row.get("pairs"),
+                }
+
     # WHICH TOKENS TRAVEL TOGETHER.
     #
     # About 110 of the 135 pairs the real extract's gate

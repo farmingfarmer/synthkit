@@ -281,6 +281,22 @@ IMPOSE_BAR = 0.2
 # gain. The flag exists so the paired real arm can be run at all.
 VISIT_RHYTHM = False
 
+# CARRY WHAT THE PATIENT ALREADY HAD INTO THEIR NEXT VISIT.
+#
+# Measured on the real extract: a quarter of a visit's condition
+# tokens also appeared at that patient's PREVIOUS visit (25.2% over
+# 197,189 tokens) and this engine reproduced 1.7% - about what
+# independent draws give by coincidence, so the structure was
+# ABSENT rather than weakened. It is structural rather than a
+# tuning miss: `lag_parents` is read ONLY inside `_apply_numeric`,
+# so cross-visit structure was NUMERIC-ONLY and never reached a set
+# column at all.
+#
+# OFF BY DEFAULT, because this project records SIX fixture-measured
+# fidelity gains that a paired real arm later overturned or traded
+# away. The flag exists so that arm can be run at all.
+TOKEN_CARRY = False
+
 # CARRY A DATE'S CHILDREN THROUGH THE REORDER. The within-patient
 # date reorder moves a date column's values and leaves every
 # other column where it was, so a child drawn from a date's curve
@@ -576,7 +592,8 @@ def _to_integers(out, m):
 
 
 def _draw_list(m: Dict[str, Any], n: int, rng, cooc=None,
-               col=None, ctx_fn=None) -> np.ndarray:
+               col=None, ctx_fn=None,
+               prev=None, carry_p=0.0) -> np.ndarray:
     """Draw a SET per row and join it back into one field.
 
     The size comes from its own observed distribution and the tokens
@@ -585,6 +602,7 @@ def _draw_list(m: Dict[str, Any], n: int, rng, cooc=None,
     shares past tolerance on the real extract. Co-occurrence is not
     modeled - the blueprint says so on the marginal itself."""
     return _draw_list_sized(m, [None] * n, rng, cooc=cooc,
+                            prev=prev, carry_p=carry_p,
                             col=col, ctx_fn=ctx_fn)
 
 
@@ -1984,7 +2002,8 @@ COOC_FORCE_DEPTH = 1
 
 
 def _pick_row(n_tok, k_, w, rng, within=None, ctx=None,
-              cross=None, share=None, budget=None):
+              cross=None, share=None, budget=None,
+              carry=None, carry_p=0.0):
     """One row's tokens, drawn AUTO-REGRESSIVELY.
 
     WHY THIS EXISTS AND WHAT IT REPLACES. The draw was
@@ -2035,7 +2054,10 @@ def _pick_row(n_tok, k_, w, rng, within=None, ctx=None,
             hit = within.get(j)
             if hit is not None:
                 mult[hit["idx"]] *= hit["mu"]
-    if COOC_FORCE_MIN is None or not picks:
+    _carry_on = bool(carry) and carry_p > 0.0
+    if not picks:
+        return picks
+    if COOC_FORCE_MIN is None and not _carry_on:
         return picks
 
     # ---- THE FORCING PASS ------------------------------------
@@ -2076,10 +2098,59 @@ def _pick_row(n_tok, k_, w, rng, within=None, ctx=None,
             # untestable comment.
             owed.add(j2)
 
-    for name in (ctx or ()):
-        _owe((cross or {}).get(name))
-    for i in picks:
-        _owe((within or {}).get(i))
+    if COOC_FORCE_MIN is not None:
+        for name in (ctx or ()):
+            _owe((cross or {}).get(name))
+        for i in picks:
+            _owe((within or {}).get(i))
+
+    # ---- THE CARRY -------------------------------------------
+    # A real patient comes back with their chronic conditions; this
+    # engine drew every visit's set from scratch. A token the same
+    # patient held at their PREVIOUS visit is offered here with
+    # probability `carry_p`.
+    #
+    # IT JOINS `owed` RATHER THAN BRINGING ITS OWN MACHINERY, so a
+    # carried token takes the BROAD-TOKEN CAP (a token on over half
+    # the rows keeps its own placement, because forcing one flipped
+    # a guarded negative correlation to positive) and the
+    # DISPLACEMENT RULE (it displaces the weakest pick that was not
+    # itself forced, so the row keeps the length the published size
+    # grid drew for it). Two halves each deciding what forcing
+    # means is how they come to disagree.
+    #
+    # WHAT DOES *NOT* PROTECT THE MARGINALS HERE IS THE BUDGET, and
+    # that is said plainly because the first version of this
+    # comment credited it. The budget caps each token at its own
+    # published share in rows, which is the forcing tier's
+    # guarantee - and it is never reached by the carry: instrumented
+    # over a whole run it refused ZERO of 100,150 carried offers,
+    # and removing the guard entirely breaks no check.
+    #
+    # WHAT DOES PROTECT THEM IS THE WEIGHT SOLVE SEEING THE CARRY.
+    # The carry offers every previously-held token at one rate, so
+    # an ACUTE token that never really recurs is offered as often
+    # as a chronic one and its share inflates. Measured on a
+    # fixture planting both, worst token-share drift against the
+    # source:
+    #     dial off                      0.0186
+    #     dial ON, solve sees the carry 0.0564
+    #     dial ON, solve BLIND to it    0.0923
+    # with the acute token itself reading 0.284 in the source
+    # against 0.376 generated when the solve is blind. The solve
+    # halves the cost and does not remove it - which is one of the
+    # three reasons this dial is OFF by default.
+    if _carry_on:
+        for j2 in carry:
+            j2 = int(j2)
+            if j2 in picked:
+                continue
+            if share is not None and \
+                    float(share[j2]) > COOC_FORCE_MAX_SHARE:
+                continue
+            if float(rng.uniform()) < carry_p:
+                owed.add(j2)
+
     if not owed:
         return picks
 
@@ -2193,7 +2264,8 @@ def _solve_passes(cross, within):
 
 
 def _token_weights(m, sizes_per_row, seed, within=None,
-                   ctx_fn=None, cross=None):
+                   ctx_fn=None, cross=None,
+                   prev=None, carry_p=0.0):
     """Sampling weights SOLVED so the drawn shares measure back.
 
     The published token `p` is a SHARE - the fraction of rows whose
@@ -2229,9 +2301,21 @@ def _token_weights(m, sizes_per_row, seed, within=None,
     # Trials on a SAMPLE of rows: the solve needs the k distribution,
     # not every row, and six calibration passes over 55k rows would
     # cost more than the draw itself.
-    samp = (np.arange(n) if n <= 4000 else
-            np.random.RandomState(seed % (2 ** 31)).choice(
-                n, 4000, replace=False))
+    _carry_on = prev is not None and carry_p > 0.0
+    # THE SAMPLE IS ORDERED AND CONTIGUOUS WHEN THE CARRY IS ON.
+    # The solve exists so the drawn shares measure back, and it can
+    # only do that by measuring the draw generation will actually
+    # make. A row's carry comes from the row BEFORE it, so a random
+    # unordered sample has no previous visit to carry from and the
+    # solve would calibrate a draw that never happens - the two
+    # halves disagreeing about the column's contents, which is the
+    # one fault this file records more than any other. Rows are
+    # patient-blocked and in visit order, so a contiguous prefix is
+    # whole patients plus at most one partial.
+    samp = (np.arange(n) if n <= 4000
+            else (np.arange(4000) if _carry_on
+                  else np.random.RandomState(seed % (2 ** 31)).choice(
+                      n, 4000, replace=False)))
     # THE CONDITIONALS ARE SOLVED TOO, NOT ONLY THE MARGINALS.
     #
     # A published lift is a nudge: multiplying a weight by 3.4
@@ -2263,11 +2347,17 @@ def _token_weights(m, sizes_per_row, seed, within=None,
         whit = {}
         ctrig = {}
         chit = {}
+        _prev_picks = {}
         for i in samp:
             k_ = ks[i]
             if k_ <= 0:
                 continue
             names = () if ctx_fn is None else ctx_fn(int(i))
+            _cr = None
+            if _carry_on:
+                _pj = int(prev[int(i)])
+                if _pj >= 0:
+                    _cr = _prev_picks.get(_pj)
             # THE SAME DRAW THE REAL ONE USES. Measuring an
             # independent draw while generation draws
             # conditionally would leave the marginals
@@ -2275,7 +2365,10 @@ def _token_weights(m, sizes_per_row, seed, within=None,
             # the column's contents.
             picks = _pick_row(len(toks), k_, ww, r2, within,
                               names, cross, share=p_pub,
-                              budget=_budget)
+                              budget=_budget,
+                              carry=_cr, carry_p=carry_p)
+            if _carry_on:
+                _prev_picks[int(i)] = picks
             got[picks] += 1.0
             if not picks:
                 continue
@@ -2367,7 +2460,8 @@ def _pub_shares(m):
 
 
 def _draw_list_sized(m, ks, rng, cooc=None, col=None,
-                     ctx_fn=None):
+                     ctx_fn=None, prev=None, carry_p=0.0,
+                     carry_report=None):
     """A set per row whose SIZE is handed in, not drawn.
 
     `active_drug_count == active_drugs__n` holds on every source row
@@ -2414,13 +2508,17 @@ def _draw_list_sized(m, ks, rng, cooc=None, col=None,
             ks2.append(min(max(int(round(float(k))), 0), len(toks)))
     within, cross = ({}, {}) if not (cooc and col) \
         else _cooc_index(cooc, col, toks)
+    _carry_on = prev is not None and carry_p > 0.0
     _t, w = _token_weights(m, ks2, int(rng.randint(0, 2 ** 31)),
                            within=within, ctx_fn=ctx_fn,
-                           cross=cross)
+                           cross=cross,
+                           prev=prev if _carry_on else None,
+                           carry_p=carry_p if _carry_on else 0.0)
     sep = m.get("separator", ";")
     _shares = _pub_shares(m)
     _budget = _force_budget(_shares, len(ks))
     out = []
+    _prev_picks = {}
     for k_ in ks2:
         if k_ == 0:
             # EMPTY, NOT MISSING. A patient with zero drugs still has
@@ -2434,10 +2532,18 @@ def _draw_list_sized(m, ks, rng, cooc=None, col=None,
             # the row is MISSING remains the presence mask's job.
             out.append("")
             continue
+        _cr = None
+        if _carry_on:
+            _pj = int(prev[len(out)])
+            if _pj >= 0:
+                _cr = _prev_picks.get(_pj)
         picked = _pick_row(len(toks), k_, w, rng, within,
                            () if ctx_fn is None
                            else ctx_fn(len(out)), cross,
-                           share=_shares, budget=_budget)
+                           share=_shares, budget=_budget,
+                           carry=_cr, carry_p=carry_p)
+        if _carry_on:
+            _prev_picks[len(out)] = picked
         out.append(sep.join(sorted(toks[i] for i in picked)))
     return np.asarray(out, dtype=object)
 
@@ -2506,7 +2612,8 @@ def _size_partners(bp):
 
 def _informative_sets(cname, m, base, routed, out, rng,
                       masks=None, fixed_sizes=None,
-                      solve_token_targets=True):
+                      solve_token_targets=True,
+                      patient=None):
     """Rearrange the drawn sets so tokens land where their parents say.
 
     THE MULTISET OF SETS IS UNTOUCHED. Sizes, token shares and
@@ -2724,10 +2831,38 @@ def _informative_sets(cname, m, base, routed, out, rng,
     # between rows of the SAME size, or the rearrangement breaks the
     # identity it was drawn to honor. Group by size from the start;
     # every later child then arranges within those groups.
+    # AND A CARRIED COLUMN MAY ONLY MOVE A SET WITHIN ITS OWN
+    # PATIENT, for the same reason a sized one may only move it
+    # between rows of the same size: the rearrangement would
+    # otherwise undo the thing the draw was just asked for.
+    #
+    # MEASURED, on a fixture planting a carry of 0.55 - four arms,
+    # one seed, the dial and this restriction the only differences:
+    #     carry off, rearranged      excess -0.0010
+    #     carry off, not rearranged  excess -0.0020
+    #     carry ON,  rearranged      excess -0.0050
+    #     carry ON,  not rearranged  excess +0.3663
+    # A GLOBAL permutation does not weaken the carry, it ERASES it,
+    # and it costs nothing when there is no carry to erase - so
+    # this is a restriction the carry needs rather than a defect
+    # the rearrangement had.
+    #
+    # WITHIN the patient rather than whole patient BLOCKS, which is
+    # the other arrangement this project has measured: a patient's
+    # sets all share the carried core, so any order of them still
+    # leaves consecutive visits overlapping, and keeping the
+    # within-patient freedom is what lets the token relationships
+    # still be served at all.
+    _keys = []
+    if patient is not None:
+        _keys.append(np.asarray(patient, dtype=np.int64).reshape(-1))
     if fixed_sizes is not None:
-        _, group = np.unique(np.asarray(fixed_sizes, dtype=np.int64),
-                             return_inverse=True)
-        group = group.astype(np.int64)
+        _keys.append(np.asarray(fixed_sizes,
+                                dtype=np.int64).reshape(-1))
+    if _keys:
+        _stack = np.stack(_keys, axis=1)
+        _, group = np.unique(_stack, axis=0, return_inverse=True)
+        group = np.asarray(group, dtype=np.int64).reshape(-1)
     else:
         group = np.zeros(n, dtype=np.int64)   # rows agreeing so far
 
@@ -3277,6 +3412,7 @@ def generate(blueprint: Dict[str, Any],
              reorder_dates: bool = True,
              visit_rhythm: Optional[bool] = None,
              carry_date_children: Optional[bool] = None,
+             token_carry: Optional[bool] = None,
              enforce_identities: bool = True,
              use_cooccurrence: bool = True,
              # OFF BY DEFAULT, ON FIXTURE EVIDENCE ALONE. Three
@@ -3392,6 +3528,20 @@ def generate(blueprint: Dict[str, Any],
     pidx = np.repeat(np.arange(n_pat), counts)
     visit_no = np.concatenate([np.arange(1, c + 1) for c in counts]) \
         if n_pat else np.array([], dtype=int)
+    # THE PREVIOUS VISIT OF THE SAME PATIENT, as a row index, or -1
+    # for a first visit. Rows are patient-blocked and in visit order
+    # by construction, so the previous visit is the previous ROW as
+    # long as it belongs to the same patient - the same fact the lag
+    # parents already rest on, which is why no new machinery is
+    # needed to find it. A first visit genuinely has no previous
+    # value, and -1 says so rather than silently wrapping to the
+    # patient before.
+    _carry_run = (token_carry if token_carry is not None
+                  else TOKEN_CARRY)
+    prev_row = np.full(n_rows, -1, dtype=np.int64)
+    if n_rows > 1:
+        _same = pidx[1:] == pidx[:-1]
+        prev_row[1:][_same] = np.arange(n_rows - 1)[_same]
 
     # Set columns whose SIZE the blueprint declares equal to a real
     # column - those sets are drawn at that column's row value.
@@ -3630,6 +3780,24 @@ def generate(blueprint: Dict[str, Any],
             # because the two were drawn independently - and the `==`
             # repair only patched the scaffolding column, which is
             # dropped before the file is written.
+            # WHAT THIS COLUMN CARRIES ACROSS A VISIT. The
+            # blueprint publishes the EXCESS over the coincidence
+            # floor - the share of a visit's tokens that recur at
+            # the same patient's next visit BEYOND what independent
+            # draws already give - and that excess is what the draw
+            # is asked for. Asking for the raw recurrence would
+            # double-count the coincidence the vocabulary produces
+            # on its own.
+            _cq = 0.0
+            if _carry_run and not per_patient \
+                    and len(prev_row) == n_draw:
+                _ce = (m.get("carry") or {}).get("excess")
+                if _ce is not None and float(_ce) > 0.0:
+                    _cq = min(1.0, float(_ce))
+            _cprev = prev_row if _cq > 0.0 else None
+            if _cq > 0.0 and report is not None:
+                report.setdefault("token_carry_asked", []).append(
+                    {"column": c, "asked": round(_cq, 6)})
             sized = None
             partner = size_partners.get(c)
             if partner and partner in out and not per_patient:
@@ -3639,7 +3807,8 @@ def generate(blueprint: Dict[str, Any],
                          for x in pv.to_numpy(dtype=float)]
                 base = _draw_list_sized(
                     m, sized, rng, cooc=_cooc, col=c,
-                    ctx_fn=_cooc_ctx(_cooc, c, m, out, bp))
+                    ctx_fn=_cooc_ctx(_cooc, c, m, out, bp),
+                    prev=_cprev, carry_p=_cq)
                 if report is not None:
                     report.setdefault("set_size_identity",
                                       []).append(
@@ -3647,7 +3816,8 @@ def generate(blueprint: Dict[str, Any],
             else:
                 base = _draw_list(
                     m, n_draw, rng, cooc=_cooc, col=c,
-                    ctx_fn=_cooc_ctx(_cooc, c, m, out, bp))
+                    ctx_fn=_cooc_ctx(_cooc, c, m, out, bp),
+                    prev=_cprev, carry_p=_cq)
             # TOKENS LAND WHERE THEIR PARENTS SAY. Relationships whose
             # child is a derived indicator were dropped for weeks -
             # the whole worst-pairs list on the real extract - and are
@@ -3661,7 +3831,8 @@ def generate(blueprint: Dict[str, Any],
                     fixed_sizes=(None if sized is None else
                                  [0 if x is None else int(round(x))
                                   for x in sized]),
-                    solve_token_targets=solve_token_targets)
+                    solve_token_targets=solve_token_targets,
+                    patient=(pidx if _cprev is not None else None))
                 if _note is not None and report is not None:
                     report.setdefault("sets_informed",
                                       []).append(_note)

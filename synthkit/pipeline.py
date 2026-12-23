@@ -426,6 +426,28 @@ def build_parser(prog=None, add_help=True):
              "916, which is a trade only a paired real arm can "
              "settle.")
     ap.add_argument(
+        "--token-carry", action="store_true",
+        help="carry what a patient already had into their next "
+             "visit. A quarter of the real extract's condition "
+             "tokens recur at the same patient's PREVIOUS visit "
+             "and this engine reproduces 1.7%% - about what "
+             "independent draws give by coincidence, so the "
+             "structure is ABSENT rather than weakened. A token "
+             "the patient held last visit is offered to this one "
+             "at the rate the blueprint publishes as the EXCESS "
+             "over the coincidence floor. OFF: it is a TRADE, and "
+             "all three costs are measured. It needs the set "
+             "rearrangement confined to the patient, which spends "
+             "token-relationship fidelity (a planted child at "
+             "+0.781 source reads +0.787 unconfined against "
+             "+0.354 confined); it costs token SHARES, worst "
+             "drift 0.0186 -> 0.0564 against a 0.05 bar, because "
+             "an acute token that never recurs is offered as "
+             "often as a chronic one; and every measurement so "
+             "far is a FIXTURE whose trigger is purely row-level, "
+             "which is the worst case for a patient-confined "
+             "rearrangement. The paired real arm decides it.")
+    ap.add_argument(
         "--joint-residual", action="store_true",
         help="let a CYCLIC column's residual carry the published "
              "rank structure the cycle trim discarded. "
@@ -2627,6 +2649,8 @@ def _generate_args(a):
             getattr(a, "impose_correlations", False)),
         "joint_residual": bool(
             getattr(a, "joint_residual", False)),
+        "token_carry": bool(
+            getattr(a, "token_carry", False)),
         # LEFT AT ITS DEFAULT ON PURPOSE, and recorded as such.
         # `--presence-rerank` sets the module CONSTANT, which
         # `dials` already carries; this parameter is the other
