@@ -3,6 +3,63 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE CARRY GENUINELY INVERTS, AND IT IS THREE PAIRS RATHER
+  THAN ONE - MEASURED AT LAST INSTEAD OF GUESSED (2026-12-23, a
+  3,314-row whole-patient slice of the real extract, 56 patients,
+  seed 11, one flag apart).** The open question was stated
+  precisely: the first carry arm recorded the inversion COUNT and
+  not WHICH PAIRS, so nobody could say whether the carry inverted
+  a relationship the baseline HELD or merely coincided with a
+  count moving for another reason - two different faults with
+  two different fixes. The per-pair arm answers it:
+      pair, all <- active_drug_count   source     OFF       ON
+      drug_routes__has__Oral          +0.7229  +0.5122  -0.1879
+      drug_routes__has__Topical       +0.2927  +0.3140  -0.1972
+      drug_routes__has__UBC           +0.3654  +0.3245  -0.1265
+  **The OFF arm HELD all three near their source values and the
+  carry turned every one of them negative.** So the carry inverts;
+  it is not a count that moved elsewhere. Three flips exactly,
+  reported as three by the arm's own count.
+- **AND EVERY FLIP IS THE SAME SHAPE: a `drug_routes` TOKEN
+  AGAINST ANOTHER COLUMN'S SET SIZE.** Not one flip is on
+  `conditions` or `active_drugs`, and not one is against its own
+  column's size. The carry excess tells the same story from the
+  other side:
+      column          source      OFF       ON
+      conditions     +0.1747   +0.0144  +0.0721
+      active_drugs   +0.5728   +0.2373  +0.4385
+      drug_routes    +0.5420   +0.2042  +0.1220
+  **Two columns go UP and `drug_routes` goes DOWN** - which
+  reproduces the recorded 0.1612 to 0.0858 in direction and
+  magnitude on a different build, so it is the column and not the
+  draw. `drug_routes` is also the column this file records as
+  declaring NO size partner of its own on this blueprint.
+- **THE CANDIDATE MECHANISM IS NAMED AND NOT MEASURED.** The carry
+  makes a token a property of the PERSON - that is the whole point
+  of it, and it is why the patient-block permutation can place
+  one. `active_drug_count` is a property of the VISIT. A route
+  token carried forward therefore stops tracking how many drugs
+  THIS visit had, and a relationship built on that tracking can go
+  negative. That is a story until somebody measures it, and this
+  file's rule is that a plausible explanation stated as the
+  explanation is the fault it records for a boilerplate account of
+  498 ungrounded claims.
+- **AND THE GATE COST IS LARGER THAN THE FIRST ARM RECORDED, which
+  is said rather than smoothed over.** close **70 to 33** of 91
+  related pairs and INVERTED **2 to 5**, against a recorded 68 to
+  37 and 0 to 2. The own-column figures are IDENTICAL at 2 both
+  arms, as before. The OFF arm's own baseline differs (2 inverted
+  here against 0 recorded), so these two arms are not the same
+  measurement twice and only the DIRECTION transfers - which is
+  this file's own rule about a moved baseline.
+- **SO THE FLAG STAYS OFF AND THE NEXT STEP IS NARROWER THAN IT
+  WAS.** A guard has something specific to refuse now: a carried
+  token whose published relationship is with a COUNT COLUMN THAT
+  IS NOT ITS OWN. Whether that is the right rule is a measurement
+  rather than a fourth guess, and three candidates are already
+  refuted - excluding routed tokens, vocabulary size, and the
+  two-regime shape.
+
 - **THE VISIT-RHYTHM PASS IS ON BY DEFAULT, EARNED ON THREE PAIRED
   SEEDS OF THE REAL EXTRACT (2026-12-23).** It shipped OFF for as
   long as it was a TRADE - the position-dealing mechanism bought a
