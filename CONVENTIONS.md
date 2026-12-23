@@ -3,6 +3,100 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE SOURCE'S VISIT SPACING WAS PUBLISHED ALL ALONG AND THE
+  OUTPUT'S WAS NEVER GRADED (2026-12-22,
+  `fidelity.summary.visit_spacing`).** `blueprint._visit_rhythm`
+  has measured the source since the rhythm pass was built, so the
+  pass has something to aim at. Nothing measured the OUTPUT the
+  same way, so a run could lose the rhythm entirely and say
+  nothing - which is what happens: on the extract-shaped fixture
+  the same-day share reads **0.6406 in the source against 0.0199
+  generated**, and on the real extract 0.1279 against 0.0361 with
+  the typical gap 9 days against 13 and the span about right. The
+  rhythm is wrong and the range is not.
+- **AND I BUILT A SECOND COPY OF THE MEASURE BEFORE CHECKING
+  WHETHER ONE EXISTED.** `synthkit/rhythm.py` was written,
+  checked, mutation-tested and DELETED the same hour, because
+  `_visit_rhythm` already did the measurement - with a patient
+  floor on CONTRIBUTORS rather than gaps, and the span published
+  beside the gaps because the pass can buy one by spending the
+  other. That is the two-halves fault this file records more than
+  any other, committed by somebody who had re-read the rule that
+  morning. The comparison CALLS the existing function on both
+  tables, and a check asserts the source figure it reports is
+  IDENTICAL to the one the blueprint publishes.
+- **AND I OVERWROTE AN EXISTING SUITE TO DO IT.**
+  `scripts/smoke_rhythm.py` already existed - 346 lines, on
+  exactly this subject - and `cat >` replaced it silently. The net
+  caught it through `smoke_rhythmread.py`, which imports
+  `episodic` from it. Restored from git, and the new checks went
+  INTO that suite rather than into a parallel one. This file
+  already records the same fault destroying SYNTH_V1's DataSpec,
+  and it has now happened twice in one session. **`ls` the target,
+  or use a name the repo does not already carry.**
+- **AND THE FIRST COMPARISON MEASURED TWO DIFFERENT QUANTITIES
+  AND RETURNED A BELIEVABLE NUMBER.** It took the generated side
+  along `gt`, the ORDERING axis, which falls back to
+  `visit_number` - so consecutive gaps are exactly one everywhere
+  and the output read a perfectly plausible **same-day share of
+  0.0 beside a source of None**. Both sides take the same DATE
+  column now, and a run with no axis measurable on both tables
+  reports NOT READABLE rather than a number. A wrong column that
+  fails by returning something believable is worse than one that
+  raises, and the mutation restoring it turns four checks red
+  with `same-day None against 0.0` printed.
+- **REPORTED, NEVER GATED**, the position `token_persistence` and
+  the cross-lag block already take, and the SPAN rides beside the
+  rhythm because a pass that concentrates a patient's visits buys
+  the one by spending the other - which is the trade
+  `--visit-rhythm` is already on record making.
+
+- **THE CARRY'S FIRST REAL PAIRED ARM: ONE COLUMN DOUBLES, ONE IS
+  UNTOUCHED, ONE HALVES - AND THE REGRESSION HAS A NAMED CAUSE
+  (2026-12-22, tc_valoff against tc_val).** Same source, same
+  seed, one flag apart, on a 3,000-row slice of
+  `phase2_800\\tidy_visits.csv`. **The denominator is UNMOVED at
+  92 pairs**, so this is a comparison rather than two readings.
+  The carry EXCESS, source against each arm:
+      column         source     OFF        ON
+      active_drugs   0.5464   0.1773    0.3414
+      conditions     0.1884   0.0179    0.0178
+      drug_routes    0.5064   0.1612    0.0858
+  **`active_drugs` goes from 32% of the source's carry-over to
+  62%; `drug_routes` falls from 32% to 17%.**
+- **AND THE GATE COST IS REAL: close 68 -> 37 of 92, and
+  `pairs_inverted` 0 -> 2.** The own-column figures are
+  IDENTICAL - 19 pairs, 15 close, ZERO own-column inversions on
+  both arms - so every lost pair is set-token scaffolding, which
+  is where four earlier token tiers also spent themselves. An
+  inversion is still the one verdict this project calls an
+  absolute stop, and it appears only with the flag.
+- **THE CAUSE IS A NARROW COLUMN WITH ONE BROAD TOKEN, read off
+  the run's own blueprint rather than guessed.** `drug_routes`
+  publishes **14 tokens with `Oral` at 0.3434**; `active_drugs`
+  publishes 64 with its top at 0.0767. The broad-token cap that
+  protects the forcing tier is **0.5**, so it does not fire on
+  Oral at all. The inverted pair is `drug_routes__has__Oral ~
+  active_drug_count`, source **+0.703** against a generated
+  **-0.138** - the same two-regime relationship this file already
+  records a forcing tier flipping, where acute visits carry many
+  drugs and no Oral while ambulatory visits carry few and Oral.
+  Carrying Oral forward fights exactly that.
+- **SO THE NEXT MOVE IS THE ONE THIS FILE ALREADY NAMED FOR THE
+  FORCING TIER: refuse on a column whose published relationships
+  would change sign**, rather than lowering a cap until this one
+  extract passes. Not built; named with its mechanism measured.
+- **AND THE SLICE IS 56 PATIENTS, WHICH IS SAID RATHER THAN
+  GLOSSED.** This file records a 100-patient cut scoring BETTER
+  on close than the 800 while publishing less, so a thin cohort
+  is not a small version of the real one. What this arm
+  establishes is the MECHANISM - the carry reaches real data, it
+  helps a wide column and harms a narrow one, and it manufactures
+  an inversion - not a release verdict. The full-extract arm is
+  still owed and should wait until the Oral regression is
+  addressed, because an arm costs an hour and this one already
+  named what to fix.
+
 - **A PATIENT COMES BACK WITH WHAT THEY HAD NOW, AND THE
   REARRANGEMENT TAKES IT STRAIGHT BACK OFF THEM (2026-12-22,
   `--token-carry`).** The measured gap was that a quarter of a

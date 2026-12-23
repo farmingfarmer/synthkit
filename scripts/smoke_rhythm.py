@@ -335,6 +335,57 @@ def main():
           sparse[2]["ask_outside_band"] is True
           and dense[0]["ask_outside_band"] is False)
 
+    # ---- AND THE OUTPUT IS GRADED AGAINST IT ON EVERY RUN.
+    # The blueprint has published the SOURCE's spacing all along,
+    # so the pass has something to aim at - but nothing measured
+    # the OUTPUT the same way, so a run could lose the rhythm
+    # entirely and say nothing. `fidelity.summary.visit_spacing`
+    # now carries both sides, through THIS SAME function rather
+    # than a second copy of it: a first cut of that block was a
+    # duplicate measure and was deleted rather than shipped.
+    from synthkit import pipeline as PL
+
+    g_cmp = G.generate(bp, n_patients=None, seed=11)
+    fid = PL.compare(df, g_cmp, bp, "person_id",
+                     (bp.get("patients") or {}).get("time_column"))
+    vs = (fid.get("summary") or {}).get("visit_spacing") or {}
+    check("the run REPORTS the output's visit spacing, not just "
+          "the source's - a gap nobody measures is a gap nobody "
+          "sees ({})".format(vs.get("why")),
+          bool(vs.get("source")) and bool(vs.get("generated")))
+    check("...and it is the SAME function the blueprint publishes "
+          "the source figure with - two halves measuring one "
+          "thing is how they come to disagree",
+          (vs.get("source") or {}).get("same_day_share")
+          == (vr or {}).get("same_day_share"))
+    check("the loss this fixture plants is VISIBLE in the report "
+          "- same-day {} against {}, drift {}".format(
+              (vs.get("source") or {}).get("same_day_share"),
+              (vs.get("generated") or {}).get("same_day_share"),
+              vs.get("same_day_drift")),
+          (vs.get("same_day_drift") or 0) > 0.5)
+    check("the SPAN rides beside it, because a pass can buy the "
+          "rhythm by spending the range",
+          vs.get("median_span_source") is not None
+          and vs.get("median_span_generated") is not None)
+
+    # BOTH SIDES ON THE SAME DATE COLUMN. With no axis this run
+    # can measure on both tables, it must report NOT READABLE -
+    # not a plausible number. A first cut used the ORDERING axis
+    # for the generated side, which falls back to `visit_number`,
+    # so it compared the source's spacing in DAYS against the
+    # output's spacing in VISIT NUMBER and produced a perfectly
+    # believable same-day share of 0.0 beside a source of None.
+    bp_no = copy.deepcopy(bp)
+    bp_no["patients"]["time_column"] = None
+    fid_no = PL.compare(df, g_cmp, bp_no, "person_id", None)
+    vs_no = (fid_no.get("summary") or {}).get("visit_spacing") or {}
+    check("with no usable date axis it REFUSES rather than "
+          "returning a plausible number - absent is not clean",
+          vs_no.get("generated") is None
+          and vs_no.get("source") is None
+          and bool(vs_no.get("why")))
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))

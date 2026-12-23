@@ -2856,6 +2856,81 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
                                     "column, so there is no token "
                                     "that could carry over"}
 
+    # WHEN THE VISITS HAPPEN, as against what is in them.
+    #
+    # Every criterion here grades the CONTENTS of a visit, and
+    # `token_persistence` above grades what a patient keeps between
+    # them. Nothing graded the SPACING of the output. Measured by
+    # hand on the real extract: one return visit in eight is
+    # same-day in the source against one in twenty-eight in ours,
+    # with the typical gap 9 days against 13, while the overall
+    # span a patient is followed for is about right - so the
+    # rhythm is wrong and the range is not, and no run said so.
+    #
+    # THE MEASUREMENT ALREADY EXISTED AND IS CALLED, NOT REBUILT.
+    # `blueprint._visit_rhythm` has published this for the SOURCE
+    # all along, so the generate pass has something to aim at; it
+    # carries the patient floor (contributors, never gaps - one
+    # person seen two hundred times would otherwise supply the
+    # whole distribution) and publishes the SPAN beside the gaps,
+    # because the pass can buy one by spending the other. What
+    # nothing did was measure the OUTPUT the same way and report
+    # the difference. A first cut of this block was a second copy
+    # of that function, which is the fault this project records
+    # more than any other, and it was deleted rather than shipped.
+    # BOTH SIDES ON THE SAME DATE COLUMN, which is not `gt`.
+    # `gt` is the ORDERING axis and falls back to `visit_number`;
+    # measuring spacing along it gives a gap of exactly one
+    # everywhere, so a first cut compared the source's spacing in
+    # DAYS against the output's spacing in VISIT NUMBER and
+    # returned a perfectly plausible same-day share of 0.0 while
+    # the source read None. A wrong column that fails by returning
+    # something believable is worse than one that raises.
+    from synthkit import blueprint as _BPR
+    _rh_col = time_col if (time_col and time_col in df.columns
+                           and time_col in g.columns) else None
+    _rh_src = (_BPR._visit_rhythm(df, group_by, _rh_col)
+               if _rh_col else None)
+    _rh_gen = (_BPR._visit_rhythm(g, group_by, _rh_col)
+               if _rh_col else None)
+    if _rh_src and _rh_gen:
+        def _d(key):
+            a, b = _rh_src.get(key), _rh_gen.get(key)
+            if a is None or b is None:
+                return None
+            return round(abs(float(a) - float(b)), 6)
+        _sp_s = (_rh_src.get("span_quantiles") or [None] * 6)
+        _sp_g = (_rh_gen.get("span_quantiles") or [None] * 6)
+        _mid = len(_sp_s) // 2
+        visit_spacing = {
+            "source": _rh_src,
+            "generated": _rh_gen,
+            "same_day_drift": _d("same_day_share"),
+            "gap_mean_drift": _d("gap_mean"),
+            # THE SPAN IS REPORTED BESIDE THE RHYTHM for the reason
+            # the source-side measure already gives: a pass can
+            # raise the same-day share by concentrating a patient's
+            # visits, which buys the rhythm by spending the range.
+            "median_span_source": _sp_s[_mid] if _sp_s else None,
+            "median_span_generated": _sp_g[_mid] if _sp_g else None,
+            "note": "how a patient's consecutive visits are spaced, "
+                    "source against generated, through the same "
+                    "function the blueprint publishes the source "
+                    "figure with. Reported, never gated.",
+        }
+    else:
+        # ABSENT IS NOT CLEAN: a cross-sectional cohort, or one
+        # with too few patients contributing a gap, has no spacing
+        # to reproduce - a different fact from one that lost it.
+        visit_spacing = {
+            "source": _rh_src, "generated": _rh_gen,
+            "column": _rh_col,
+            "why": "not readable on one side or the other - either "
+                   "no date axis this run could measure on both "
+                   "tables, or too few patients with two visits "
+                   "for the patient floor",
+        }
+
     # DYNAMICS FIDELITY, source against generated. ds/dg already
     # hold each column's within-patient structure; nothing had
     # ever COMPARED them, so "a patient's course over time" was
@@ -3296,6 +3371,7 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
             "dynamics_ok": dyn_ok,
             "cross_lag": cross_lag,
             "token_persistence": token_persistence,
+            "visit_spacing": visit_spacing,
             # WORST FIRST, and scaffolding flagged - four fifths of
             # the graded surface on this extract is search
             # machinery dropped before the file is written, and a

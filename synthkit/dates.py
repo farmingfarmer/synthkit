@@ -52,6 +52,31 @@ def day_format(fmt: str) -> str:
     return fmt
 
 
+def numeric_days(s):
+    """A date column as NUMBERS of days, or None.
+
+    ONE IMPLEMENTATION, shared. This lived in the standalone
+    rhythm reader while `rhythm.py` needed the same conversion -
+    two halves each deciding how to read a date is how they come
+    to disagree, which this project records for token screening,
+    the scaffolding predicate and both categorical draw paths.
+
+    A date column is read as NUMBERS where it is numeric.
+
+    The engine's own date columns are days, and `_dcols` requires a
+    numeric kind because the sort is numeric. Reading them with
+    `to_datetime` is the wrong-type fault: days-since-epoch parse as
+    NANOSECONDS and every patient lands on one instant.
+    """
+    d = pd.to_numeric(s, errors="coerce")
+    if d.notna().sum() >= 20:
+        return d.astype(float)
+    t = pd.to_datetime(s, errors="coerce")
+    if t.notna().sum() < 20:
+        return None
+    return (t - t.min()).dt.days.astype(float)
+
+
 def date_kind(s: pd.Series) -> Optional[Dict[str, Any]]:
     """How this column is written as a date, or None if it is not one.
 

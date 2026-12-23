@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 
 from scripts.sayn import annotate  # noqa: E402
+from synthkit.dates import numeric_days  # noqa: E402,F401
 
 
 def read_table(path):
@@ -47,21 +48,6 @@ def read_table(path):
                        low_memory=False)
 
 
-def numeric_days(s):
-    """A date column is read as NUMBERS where it is numeric.
-
-    The engine's own date columns are days, and `_dcols` requires a
-    numeric kind because the sort is numeric. Reading them with
-    `to_datetime` is the wrong-type fault: days-since-epoch parse as
-    NANOSECONDS and every patient lands on one instant.
-    """
-    d = pd.to_numeric(s, errors="coerce")
-    if d.notna().sum() >= 20:
-        return d.astype(float)
-    t = pd.to_datetime(s, errors="coerce")
-    if t.notna().sum() < 20:
-        return None
-    return (t - t.min()).dt.days.astype(float)
 
 
 def rhythm(df, gid, dcol):
