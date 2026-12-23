@@ -292,6 +292,33 @@ def main():
               min(sp_off.values()), max(sp_off.values())),
           max(sp_off.values()) - min(sp_off.values()) > 30.0)
 
+    # ---- AND THE PASS RUNS BEFORE THE WITHIN-PATIENT REORDER,
+    # which is what turns a swapped duplicate into a same-day GAP
+    # rather than two equal dates sitting apart in the row layout.
+    # The order is load-bearing and nothing asserted it: run the
+    # reallocation AFTER the sort and a patient's dates come back
+    # out of order, which is a property this project measured from
+    # 0.2% of patients to 100% and should not lose to a rhythm.
+    def _in_order(frame):
+        d = pd.to_datetime(frame["visit_start_date"], errors="coerce")
+        t = pd.DataFrame({"g": frame["person_id"].astype(str), "d": d})
+        good = 0
+        tot = 0
+        for _, grp in t.groupby("g", sort=False):
+            v = grp["d"].to_numpy()
+            tot += 1
+            if len(v) < 2 or bool((v[1:] >= v[:-1]).all()):
+                good += 1
+        return good, tot
+
+    g_on, t_on = _in_order(out_on)
+    check("a patient's dates still come back IN ROW ORDER with "
+          "the pass on - the reallocation runs BEFORE the "
+          "within-patient reorder, and after it the swap would "
+          "leave the layout unsorted ({} of {} patients)".format(
+              g_on, t_on),
+          t_on > 50 and g_on == t_on)
+
     # OFF BY DEFAULT, asserted through generate rather than argued.
     rep_d = {}
     G.generate(copy.deepcopy(bp), seed=5, report=rep_d)
