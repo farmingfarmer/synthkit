@@ -41,18 +41,23 @@ Synthetic clinical data generator and model-evaluation instrument. Core rule: le
   exclusions with reasons rather than a list of files somebody
   maintains. Whack-a-mole is a signal the guard is in the wrong
   place, and writing a guard does not exempt it from that.
-- **THE THIRD SUITE IS NOT A MISSING FILE AND IS NOT THE LIBRARY
-  VERSIONS EITHER - BOTH CANDIDATES REFUTED, AND IT IS OPEN.**
-  The image resolves fresh at build time, so it carries
-  **scikit-learn 1.10.0, pandas 3.1.2, numpy 2.5.5** against
-  1.9.0 / 3.0.5 / 2.5.2 on both of this project's machines - and
-  its stderr carries a 1.10-only `FutureWarning` about a new
-  `alpha` parameter, which looked like the answer. A venv built
-  by resolving fresh, exactly as the Dockerfile does, runs
-  `smoke_vendorexam` at **33 of 33**. So the versions are a real
-  difference and not this fault, and `/tmp` is writable so it is
-  not the non-root user either. Named as open rather than
-  attributed to the nearest available difference.
+- **THE THIRD SUITE IS OPEN, AND THREE CANDIDATES ARE REFUTED BY
+  MEASUREMENT RATHER THAN BY ARGUMENT.** `smoke_vendorexam` reads
+  nothing outside `scripts/` and a `TemporaryDirectory`, so it is
+  not a missing `COPY`. The image resolves fresh at build time
+  and carries **scikit-learn 1.10.0, pandas 3.1.2, numpy 2.5.5**
+  against 1.9.0 / 3.0.5 / 2.5.2 on both of this project's
+  machines - and its stderr carries a 1.10-only `FutureWarning`
+  about a new `alpha` parameter, which looked like the answer. A
+  venv resolving exactly as the Dockerfile does runs it at **33
+  of 33**. And the image runs as a non-root user with the source
+  tree owned by root, so a tree built to the image's own COPY
+  list was made READ-ONLY and run on that same fresh venv: **33
+  of 33 again**, with the writability reported as False to prove
+  the arm was real. Three differences, three refutations, and no
+  fourth cause is named - a plausible explanation stated as the
+  explanation is the fault this file records for a boilerplate
+  account of 498 ungrounded claims.
 - **AND THE REASON I COULD NOT JUST READ WHICH CHECKS FAILED IS A
   DEFECT IN THE RUNNER, NOT A LIMIT OF THE LOG.**
   `run_all_smokes` captures each suite's output and prints the

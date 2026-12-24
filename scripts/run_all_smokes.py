@@ -75,6 +75,34 @@ def main() -> int:
               "THE WHOLE NET - the other shards must pass too."
               .format(a.shard + 1, a.shards, len(suites), n_all),
               flush=True)
+    # SAY WHAT THIS RAN ON, BEFORE IT RUNS. Both of this project's
+    # version faults were diagnosed AFTER the fact by asking a
+    # machine what was installed, which only works while somebody
+    # still has that machine - and a container is thrown away. The
+    # image pins the interpreter and resolves the libraries fresh,
+    # so two runs of one commit can differ by a library nobody
+    # wrote down: the first real deployment carried scikit-learn
+    # 1.10 against 1.9 on both development machines and nothing in
+    # the log said so.
+    #
+    # The writability of the working directory and the effective
+    # user are here for the same reason: the image runs as a
+    # non-root user with the source tree owned by root, and a
+    # suite that cannot write where it expects to fails for a
+    # reason that reads as a code defect.
+    _stack = ["python " + sys.version.split()[0]]
+    for _mod in ("pandas", "numpy", "sklearn", "scipy"):
+        try:
+            _stack.append(_mod + " " + __import__(_mod).__version__)
+        except Exception:
+            _stack.append(_mod + " ABSENT")
+    print("stack: " + " | ".join(_stack), flush=True)
+    _root = SCRIPTS.parent
+    print("where: uid {} | cwd {} | source tree writable: {}"
+          .format(os.getuid() if hasattr(os, "getuid") else "n/a",
+                  _root, os.access(str(_root), os.W_OK)),
+          flush=True)
+
     total = 0
     failed = []
     t0 = time.time()
