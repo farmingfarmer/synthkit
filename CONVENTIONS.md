@@ -3,6 +3,47 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **TWO DAYS OF INFERENCE AGAINST AN ERROR THAT READS THE SAME
+  WHATEVER THE CAUSE, AND THE ANSWER WAS ONE PRINTED LINE
+  (2026-12-24).** `Not authorized to perform
+  sts:AssumeRoleWithWebIdentity` is returned for every cause -
+  wrong role, wrong audience, wrong subject, a missing provider -
+  so it is a REFUSAL WITH NO DIAGNOSIS. Five candidates were
+  eliminated by changing one thing at a time and re-reading the
+  same sentence: the role ARN, the secret, the audience in the
+  token request, `sts:TagSession`, and finally session tagging
+  removed outright. Each elimination was sound and none of them
+  was the fault.
+- **THE ONE VALUE THE POLICY IS MATCHED AGAINST WAS INVISIBLE
+  THROUGHOUT.** The OIDC token is masked in the logs
+  (`add-mask: ***`) and `configure-aws-credentials` never decodes
+  it, so `sub` appears NOWHERE however verbose the logging. A
+  search of the logs for it is structurally unable to find it -
+  the same shape as a geometry check that cannot see SVG text, or
+  a content check that cannot see a dead script. Printing it took
+  a dozen lines:
+      sub   repo:ORG@<owner-id>/REPO@<repo-id>:ref:refs/heads/main
+      aud   sts.amazonaws.com
+  **The owner id and the repository id are spliced into the names
+  with `@`.** The policy matched `repo:ORG/REPO:*`, which cannot
+  match that string.
+- **AND THE PREDICTION HELD, WHICH IS WHY IT WAS WORTH STATING.**
+  Told that GitHub had changed its subject claims, the recorded
+  reasoning was that a TRAILING wildcard survives an appended
+  field, so the format must differ EARLIER in the string. It
+  differs in both the org segment and the repo segment, in the
+  middle, which is exactly the case a trailing `*` cannot reach.
+  A prediction that names where a difference must be is worth
+  more than one that names whether there is one.
+- **AND THE FIX IS WRITTEN SO THE DIGITS DO NOT MATTER, because
+  those digits were read off a screen.** `repo:ORG@*/REPO@*:*`
+  pins the exact org and the exact repo - a GitHub repo name
+  cannot contain `@`, so `REPO@*` can only ever be that repo -
+  and survives the ids changing. This file's own rule is that a
+  digit off that channel is an artifact rather than a
+  measurement, so the remedy is a form that does not rest on one
+  rather than a transcription nobody can check.
+
 - **THE CARRY'S GUARD IS BUILT AND IT REFUSES THE SHAPE THE ARM
   MEASURED, AND THREE OF MY OWN CHECKS WERE UNSOUND BEFORE THEY
   WERE SOUND (2026-12-23, `foreign_count_tokens`).** The per-pair
