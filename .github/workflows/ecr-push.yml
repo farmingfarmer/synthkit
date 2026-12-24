@@ -72,6 +72,24 @@ jobs:
         with:
           role-to-assume: ${{ secrets.SYNTHKIT_OPS_DEV }}
           aws-region: ${{ env.AWS_REGION }}
+          # SESSION TAGGING OFF, to take a variable OUT of a
+          # diagnosis rather than to fix a known fault. The action
+          # applies SEVEN session tags by default (GitHub,
+          # Repository, Workflow, Action, Actor, Branch, Commit),
+          # and tagging needs `sts:TagSession` in the role's trust
+          # policy as well as `sts:AssumeRoleWithWebIdentity`.
+          # Six theories have now failed to move the denial, and
+          # the debug line that prompted this one reports what the
+          # ACTION does rather than what AWS permits - so it can
+          # neither confirm nor refute the theory. With tagging
+          # off: if the assume succeeds, tagging was the cause; if
+          # it still fails, tagging is ELIMINATED. Either way the
+          # next step is known rather than guessed.
+          #
+          # The tags are genuinely useful in CloudTrail - they say
+          # which repo and which commit did what - so this comes
+          # back out once the assume works.
+          role-skip-session-tagging: true
 
       - uses: aws-actions/amazon-ecr-login@v2
         id: login
