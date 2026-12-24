@@ -1,14 +1,20 @@
 # Build the SynthKit image and push it to ECR.
 #
-# NOT WIRED UP YET. It needs three things the AWS side owns, set as
-# repository VARIABLES (not secrets - none of these is one):
+# It needs TWO things the AWS side owns:
 #
-#   AWS_ECR_ROLE_ARN   the OIDC role GitHub assumes. It needs ECR
-#                      push only - this workflow does nothing else.
-#   AWS_ECR_REGISTRY   e.g. 123456789012.dkr.ecr.us-west-2.amazonaws.com
-#   AWS_ECR_REPOSITORY e.g. synthkit
+#   SYNTHKIT_OPS_DEV    a SECRET holding the OIDC role ARN. It needs
+#                       ECR push only - this workflow does nothing
+#                       else. Named to match the role itself, which
+#                       is what the AWS side created.
+#   AWS_ECR_REPOSITORY  a VARIABLE holding the ECR repository name.
 #
-# Until all three exist the job SKIPS rather than failing, so a repo
+# THE REGISTRY IS NOT CONFIGURED, deliberately. The ECR login action
+# already outputs it, so asking somebody to type an account-specific
+# hostname as well is a third thing to get wrong for no gain - and a
+# wrong one fails at the push rather than at the login, which reads
+# as a permissions problem.
+#
+# Until both exist the job SKIPS rather than failing, so a repo
 # without them stays green - but it also prints why, because a job
 # that silently does nothing is indistinguishable from one nobody
 # configured.
@@ -44,9 +50,8 @@ jobs:
         id: cfg
         run: |
           missing=""
-          [ -z "${{ vars.AWS_ECR_ROLE_ARN }}" ]   && missing="$missing AWS_ECR_ROLE_ARN"
-          [ -z "${{ vars.AWS_ECR_REGISTRY }}" ]   && missing="$missing AWS_ECR_REGISTRY"
-          [ -z "${{ vars.AWS_ECR_REPOSITORY }}" ] && missing="$missing AWS_ECR_REPOSITORY"
+          [ -z "${{ secrets.SYNTHKIT_OPS_DEV }}" ] && missing="$missing SYNTHKIT_OPS_DEV(secret)"
+          [ -z "${{ vars.AWS_ECR_REPOSITORY }}" ]  && missing="$missing AWS_ECR_REPOSITORY(variable)"
           if [ -n "$missing" ]; then
             echo "SKIPPING - not configured yet. Missing:$missing"
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -65,10 +70,11 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         if: steps.cfg.outputs.ready == 'true'
         with:
-          role-to-assume: ${{ vars.AWS_ECR_ROLE_ARN }}
+          role-to-assume: ${{ secrets.SYNTHKIT_OPS_DEV }}
           aws-region: ${{ env.AWS_REGION }}
 
       - uses: aws-actions/amazon-ecr-login@v2
+        id: login
         if: steps.cfg.outputs.ready == 'true'
 
       # linux/amd64 is NOT a default - Fargate runs x86_64 and this
@@ -79,8 +85,8 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: |
           docker build --platform linux/amd64 \
-            -t "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}" \
-            -t "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:latest" \
+            -t "${{ steps.login.outputs.registry }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}" \
+            -t "${{ steps.login.outputs.registry }}/${{ vars.AWS_ECR_REPOSITORY }}:latest" \
             .
 
       # Prove the image works BEFORE it reaches a registry anyone
@@ -91,12 +97,12 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: |
           docker run --rm --entrypoint python \
-            "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}" \
+            "${{ steps.login.outputs.registry }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}" \
             /opt/synthkit/scripts/run_all_smokes.py
 
       - name: Push
         if: steps.cfg.outputs.ready == 'true'
         run: |
-          docker push "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}"
-          docker push "${{ vars.AWS_ECR_REGISTRY }}/${{ vars.AWS_ECR_REPOSITORY }}:latest"
+          docker push "${{ steps.login.outputs.registry }}/${{ vars.AWS_ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}"
+          docker push "${{ steps.login.outputs.registry }}/${{ vars.AWS_ECR_REPOSITORY }}:latest"
           echo "Pushed ${{ steps.tag.outputs.tag }}"

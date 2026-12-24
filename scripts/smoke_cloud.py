@@ -952,11 +952,42 @@ def main():
     check("an ECR push workflow exists", _wf.exists())
     if _wf.exists():
         _w = _wf.read_text(encoding="utf-8")
-        # No long-lived AWS keys. The role is assumed through
+        # NO LONG-LIVED AWS KEYS. The role is assumed through
         # GitHub's OIDC provider, so there is nothing to leak and
         # nothing to rotate.
-        check("ECR push uses OIDC and references NO secrets",
-              "id-token: write" in _w and "secrets." not in _w)
+        #
+        # This used to assert `"secrets." not in _w`, which is a
+        # SPELLING rather than the property - the
+        # predicate-does-not-match-the-thing fault this file
+        # records more than any other. A role ARN is an
+        # IDENTIFIER, not a credential: it grants nothing on its
+        # own, and the AWS side here created it as a repository
+        # SECRET, so banning the word banned the wrong thing. What
+        # must never appear is an access KEY.
+        _keyish = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+                   "AWS_SESSION_TOKEN",
+                   "aws-access-key-id", "aws-secret-access-key")
+        _found = [k for k in _keyish if k in _w]
+        check("ECR push assumes a role through OIDC and stores no "
+              "AWS KEY ({})".format(_found or "none"),
+              "id-token: write" in _w
+              and "role-to-assume:" in _w
+              and not _found)
+
+        # And a secret may only carry the ROLE. Any other secret
+        # reference is something nobody has justified, so it has to
+        # be looked at rather than waved through by a loosened rule.
+        import re as _re
+        _secrefs = sorted(set(_re.findall(r"secrets\.([A-Za-z0-9_]+)",
+                                          _w)))
+        _rolesec = _re.search(
+            r"role-to-assume:\s*\$\{\{\s*secrets\.([A-Za-z0-9_]+)",
+            _w)
+        _allowed = {_rolesec.group(1)} if _rolesec else set()
+        check("and the only secret it reads is the one holding the "
+              "role ARN ({} allowed, {} referenced)".format(
+                  sorted(_allowed) or "none", _secrefs or "none"),
+              set(_secrefs) <= _allowed)
         # Fargate is x86_64. This repo has already shipped an
         # arm64 image built on a laptop, which fails with "exec
         # format error" and reads as a broken image.
