@@ -3,6 +3,71 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **THE OIDC CHAPTER CLOSED, AND THE THING THAT BLOCKED THE PUSH
+  NEXT WAS A FILE I RECORDED MISSING SIX WEEKS AGO AND LEFT
+  (2026-12-24).** With the subject condition rewritten against the
+  `@`-spliced ids the role assumption went through, the image
+  built, and the run reached `Run the check suite inside the
+  image` - four steps past the assume, where every previous
+  failure died inside two minutes. The duration was the tell
+  before the status was: 1m05, 1m35, 1m59 against thirteen
+  minutes and still running.
+- **AND THE RUN FAILED ON THREE SUITES, OF WHICH I READ ONE OFF
+  THE SCREEN AND ATTRIBUTED ALL THREE.** `smoke_cloud`,
+  `smoke_gui` and `smoke_vendorexam`. One `FAIL:` line was
+  visible, I named its cause, and wrote up the run as that cause.
+  A single line of a 430-line log is a sample, and a sample is
+  not a census - this file's own rule about reading a verdict
+  before the numbers under it, committed on the first real
+  deployment the project has ever had.
+- **TWO OF THE THREE ARE SIX MISSING `COPY` LINES, FOUND ONE AT A
+  TIME.** `vendor_model.py` is the stand-in vendor `smoke_gui`
+  grades on the planted exam, and
+  `.github/workflows/ecr-push.yml` is what `smoke_cloud` reads to
+  assert no long-lived AWS key is in the deployment - **so the
+  one suite that audits the deployment could not run inside the
+  deployment.** Both reproduced exactly by building a tree with
+  the image's own COPY list: red there, green after. An editable
+  install exposes only the `synthkit` PACKAGE, so a root-level
+  module absent from the image cannot be imported at all.
+- **AND THE FIRST VERSION OF THE GUARD WAS AT THE WRONG LEVEL,
+  WHICH THE SAME RUN PROVED WITHIN THE HOUR.** It scanned
+  root-level TRACKED FILES, so a NESTED path was exactly the
+  thing it could not see - and `.github/` slipped past it while I
+  was writing it. It also needed `git`, which the image does not
+  have, so it could never fire where it was needed. The level is
+  the PATHS the suites read, scanned from the suite sources: it
+  catches both, runs inside the image, and leaves two declared
+  exclusions with reasons rather than a list of files somebody
+  maintains. Whack-a-mole is a signal the guard is in the wrong
+  place, and writing a guard does not exempt it from that.
+- **THE THIRD SUITE IS NOT A MISSING FILE AND IS NOT THE LIBRARY
+  VERSIONS EITHER - BOTH CANDIDATES REFUTED, AND IT IS OPEN.**
+  The image resolves fresh at build time, so it carries
+  **scikit-learn 1.10.0, pandas 3.1.2, numpy 2.5.5** against
+  1.9.0 / 3.0.5 / 2.5.2 on both of this project's machines - and
+  its stderr carries a 1.10-only `FutureWarning` about a new
+  `alpha` parameter, which looked like the answer. A venv built
+  by resolving fresh, exactly as the Dockerfile does, runs
+  `smoke_vendorexam` at **33 of 33**. So the versions are a real
+  difference and not this fault, and `/tmp` is writable so it is
+  not the non-root user either. Named as open rather than
+  attributed to the nearest available difference.
+- **AND THE REASON I COULD NOT JUST READ WHICH CHECKS FAILED IS A
+  DEFECT IN THE RUNNER, NOT A LIMIT OF THE LOG.**
+  `run_all_smokes` captures each suite's output and prints the
+  LAST SIX LINES - so a suite that fails early and then passes
+  twenty more checks reports `2 FAILED` followed by `ok 30..33`,
+  and **names not one of the failures**. Demonstrated both ways
+  on a planted suite: the old runner prints five `ok` lines and a
+  count, the new one prints the `FAIL:` lines first. A report
+  that gives a count where a reader needs a name is the fault
+  this file records for a dropped-edge report and for a
+  twelve-pair difference guessed at four times - and here it cost
+  a 36-minute container cycle that had its own answer in hand.
+  The tail still rides along, because a CRASHED suite has no
+  `FAIL:` line at all and that shape is on this file repeatedly.
+
 - **TWO DAYS OF INFERENCE AGAINST AN ERROR THAT READS THE SAME
   WHATEVER THE CAUSE, AND THE ANSWER WAS ONE PRINTED LINE
   (2026-12-24).** `Not authorized to perform

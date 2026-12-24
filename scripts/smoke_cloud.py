@@ -20,6 +20,7 @@ only against a mock is tested against the mock.
 """
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -947,6 +948,58 @@ def main():
     check("the image still exposes NO inbound port - batch reads "
           "and writes S3 and never listens",
           not any(ln.startswith("EXPOSE") for ln in _df.splitlines()))
+
+    # EVERY PATH A SUITE READS MUST EITHER TRAVEL OR BE DECLARED
+    # NOT TO. Six have now been found missing from the image one
+    # at a time - docs/, requirements.txt, Dockerfile, .gitignore,
+    # readmit_demo.json, vendor_model.py - and the sixth,
+    # .github/, was found by a real ECR deployment rather than by
+    # the net. Whack-a-mole is a signal the guard is at the wrong
+    # level, and the first version of THIS guard proved it: it
+    # scanned root-level tracked files only, so a nested path was
+    # exactly the thing it could not see, and .github/ slipped it
+    # on the same run. The level is the paths themselves.
+    #
+    # It reads the suite SOURCES rather than git, so it runs
+    # inside the image too, where there is no repository to list.
+    NOT_IN_IMAGE = {
+        "CONVENTIONS.md": "the lab notebook does not travel - the "
+                          "stub above is the deliberate substitute",
+        "data": "generated fixture tables; .dockerignore refuses "
+                "data/ outright so a record cannot ride a layer",
+    }
+    _needed = set()
+    for _q in sorted((ROOT / "scripts").glob("smoke_*.py")):
+        _t = _q.read_text(encoding="utf-8", errors="replace")
+        for _m in re.finditer(r'ROOT((?:\s*/\s*"[^"]+")+)', _t):
+            _parts = re.findall(r'"([^"]+)"', _m.group(1))
+            if _parts:
+                _needed.add(_parts[0])
+    _copied = " ".join(ln for ln in _df.splitlines()
+                       if ln.startswith("COPY"))
+    # A guard whose inventory comes back empty passes trivially,
+    # which is the worst kind of clean - this project has shipped
+    # one before, in a scan whose source tree was empty.
+    check("the path inventory is non-empty, so the guard is "
+          "reading something: {} top-level path(s)"
+          .format(len(_needed)),
+          len(_needed) >= 8)
+    _undeclared = sorted(f for f in _needed
+                         if f not in _copied and f not in NOT_IN_IMAGE)
+    check("every path a suite reads is either COPYed into the "
+          "image or declared not to be: {}"
+          .format(_undeclared or "none undeclared"),
+          not _undeclared)
+    # And the declaration must describe the tree as it IS: a name
+    # that is also COPYed says two opposite things, and a reason
+    # for something nobody reads is a comment about code that has
+    # gone.
+    _both = sorted(f for f in NOT_IN_IMAGE if f in _copied)
+    check("nothing is both copied and declared absent: {}"
+          .format(_both or "none"), not _both)
+    _stale = sorted(f for f in NOT_IN_IMAGE if f not in _needed)
+    check("the declaration names nothing the suites stopped "
+          "reading: {}".format(_stale or "none"), not _stale)
 
     _wf = ROOT / ".github" / "workflows" / "ecr-push.yml"
     check("an ECR push workflow exists", _wf.exists())

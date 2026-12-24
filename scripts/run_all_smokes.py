@@ -101,7 +101,27 @@ def main() -> int:
             failed.append(suite.name)
             print("FAIL  {:<32} {}".format(suite.name, last),
                   flush=True)
-            for line in (r.stdout or "").splitlines()[-6:]:
+            # THE FAILING CHECKS, NOT JUST THE TAIL. Each suite's
+            # output is captured, so a `FAIL:` line printed early
+            # and followed by twenty passing checks was DISCARDED
+            # - the log showed `2 FAILED` and then `ok 30..33`,
+            # which names the count and not one of the checks.
+            # That is a report a reader cannot act on, and it cost
+            # a 36-minute container run that had to be diagnosed
+            # by reproducing the environment instead of reading
+            # what it already said.
+            _out = (r.stdout or "").splitlines()
+            _bad = [ln for ln in _out if ln.startswith("FAIL")]
+            for line in _bad[:12]:
+                print("      " + line, flush=True)
+            if len(_bad) > 12:
+                print("      ... and {} more FAIL line(s)"
+                      .format(len(_bad) - 12), flush=True)
+            # The tail still rides along: a suite that CRASHED has
+            # no FAIL line at all, and this project records that
+            # shape repeatedly - a traceback and no `FAIL:` is
+            # indistinguishable from a check that cannot fail.
+            for line in _out[-6:]:
                 print("      " + line, flush=True)
             if r.stderr:
                 for line in r.stderr.splitlines()[-4:]:

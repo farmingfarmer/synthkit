@@ -57,6 +57,23 @@ COPY requirements.txt Dockerfile .dockerignore .gitignore ./
 # `readmit_demo.json` is a generator SPEC - columns, rules and
 # outcomes, no records - and `smoke_hybrid` reads it by name.
 COPY readmit_demo.json ./
+# AND THE STAND-IN VENDOR, which is the FIFTH file found this way
+# and the first found by a real deployment rather than by running
+# the net here. `smoke_gui` grades a vendor on the planted exam
+# through `vendor_model:predict`; an editable install exposes only
+# the `synthkit` PACKAGE, so a root-level module that is not in
+# the image cannot be imported at all. `showdown` then catches the
+# import error, records `vendor_error` and omits `vendor` - so the
+# check reads as a graded vendor that scored nothing rather than
+# as a missing file. Seventeen lines, no records.
+COPY vendor_model.py ./
+# AND THE DEPLOYMENT DEFINITION ITSELF, which is the SIXTH file
+# found this way. `smoke_cloud` asserts an ECR push workflow
+# exists and reads it to check no long-lived AWS key is in it -
+# so without this the one suite that audits the deployment fails
+# inside the deployment. It carries the secret's NAME and no
+# value; nothing here is a credential.
+COPY .github ./.github
 
 # THE LAB NOTEBOOK DOES NOT TRAVEL, AND A STUB KEEPS THE NET
 # HONEST. `.dockerignore` refuses CONVENTIONS.md for the same
