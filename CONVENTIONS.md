@@ -3,6 +3,170 @@
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming
+- **A REFUSED COMMAND CAN LEAVE A DANGLING, UNCOMMITTED LINE ON
+  THE CONSOLE, AND THE NEXT COMMAND THEN TYPES ONTO THE END OF
+  IT - WHICH PUT A FRAGMENT OF MY OWN COMMAND TEXT IN FRONT OF A
+  GIT CREDENTIAL PROMPT (2026-12-28).** A `rmdir /s /q` was
+  correctly REFUSED by the destructive-command guard before it
+  ran - that part worked. The NEXT command, a plain `git clone`,
+  was sent two seconds later and was NOT refused - and the
+  screen then showed git prompting for a password against a
+  URL whose USERNAME segment was garbled with what reads as
+  escape-sequence remnants of `title Command Prompt`, which
+  this bridge appends to every command it sends. The refusal
+  stopped the COMMAND from running; it did not clear whatever
+  had already been typed onto the console's input line before
+  the refusal fired, so the next command's keystrokes landed on
+  the end of that leftover text rather than on a fresh prompt.
+- **NOTHING WAS TYPED INTO THE PROMPT, AND NOTHING LANDED ON
+  DISK.** `ctrl+c` was sent immediately rather than answering
+  it, and a follow-up check confirmed the target directory was
+  ABSENT - no partial clone, no credential entered. The
+  near-miss is real even though the outcome was clean: this is
+  the first time a REFUSED guard's own side effect produced a
+  prompt asking for a secret.
+- **THE FIX IS THE ONE THIS FILE ALREADY PRESCRIBES FOR EVERY
+  OTHER SHAPE OF THIS FAULT: VERIFY THE PROMPT IS CLEAN BEFORE
+  SENDING THE NEXT COMMAND, ESPECIALLY RIGHT AFTER A
+  REFUSAL.** A refusal is not a guarantee the console came back
+  to a known state - it is a guarantee that one specific action
+  did not complete. Treat it the same as a stale screen: read
+  before typing again, not after.
+
+- **THE CARRY GUARD'S FIRST REAL ARM: IT DOES NOT CLEAR THE
+  REGRESSION IT WAS BUILT FOR, AND IT ADDS A SECOND ONE
+  (2026-12-28, a whole-patient slice of
+  `phase2_800\tidy_visits.csv`, confirmed 55,428 source rows,
+  26 patients / 2,963 rows sliced, seed 11).** Three arms, OFF /
+  RAW (`--token-carry --no-carry-guard`) / GUARD
+  (`--token-carry`), same denominator of 94 related pairs on all
+  three - so this is one comparison, not three readings. The
+  decisive signal is the gate's own FLIP TEST
+  (`source * generated < 0 and abs(generated) >= 0.1`),
+  computed by the script from the unmangled float in each run's
+  own fidelity.json - not re-derived by hand from a screen, so
+  it survives the channel this project already distrusts for
+  digits:
+      arm     flips (named, by the gate's own rule)
+      OFF       7
+      RAW       7  (loses the `Charge` flip OFF had, GAINS
+                    `drug_routes__has__Oral <- active_drug_count`)
+      GUARD     6  (keeps Oral, GAINS
+                    `drug_routes__has__UBC <- active_drug_count`)
+  **`drug_routes__has__Oral <- active_drug_count` is the exact
+  pair this guard was named for - source positive (~+0.70),
+  OFF positive (~+0.59), RAW inverted (~-0.21), GUARD STILL
+  INVERTED (~-0.24), by the gate's own test, on both arms where
+  the carry is on.** The guard does not stop it.
+- **AND IT ADDS A SECOND NAMED INVERSION ON THE SIBLING TOKEN,
+  WHICH NEITHER OFF NOR RAW HAS.** `drug_routes__has__UBC <-
+  active_drug_count` appears in `FLIPS GUARD` and in NEITHER
+  `FLIPS OFF` NOR `FLIPS RAW` - a flip the unguarded carry did
+  not even produce, present only once the refusal is added. The
+  magnitude on that one line is NOT trusted here - the printed
+  digits for it decode inconsistently against the gate's own
+  pass/fail verdict, which is exactly the letter-for-digit OCR
+  confusion this project's own spelling scheme exists to avoid
+  and did not fully avoid this time - but the MEMBERSHIP in
+  `FLIPS GUARD` is the script's own computed verdict on the
+  unmangled float, not a manual decode, and that membership is
+  reproduced identically across two independent re-reads of the
+  static log.
+- **THE SLICE IS THIN, AND THAT IS NAMED RATHER THAN SMOOTHED
+  OVER.** 26 patients is well under the 56-patient slice this
+  file already uses for other carry measurements, and this
+  file's own rule is that a thin cohort is not a small version
+  of the real one - a 100-patient cut has been recorded scoring
+  BETTER on `close` than the 800 while publishing less. So this
+  is a measured NEGATIVE on this slice, not yet a verdict on the
+  guard: the two live readings are (a) that the mechanism
+  reaches real data and is reproducible, which fixture evidence
+  alone could not show, and (b) that on this slice it has not
+  done the one thing it was built to do. A wider patient slice
+  or the full 800 is the next arm, not a fifth guess at the
+  magnitude from a screen.
+- **THE ARM'S OWN PLUMBING IS WHAT MADE THIS READABLE AT ALL.**
+  The driver was rebuilt from scratch this session after the
+  scratchpad holding the previous one was cleared, grounded in
+  the gate's own flip predicate read from `pipeline.py` rather
+  than restated, with the set columns declared to the carry
+  measure rather than inferred. Its first fixture arm came back
+  byte-identical across all three arms and, read against the
+  blueprint rather than taken as success, turned out to be
+  measuring a cohort whose own carry excess was negative
+  throughout - the fixture could not exhibit the fault at all,
+  which is why the real extract was the only place this
+  question could be asked.
+
+- **A PREDICATE AIMED AT THE OCR CHANNEL IS AS UNTRUSTWORTHY AS A
+  DIGIT READ OFF IT, AND MINE REPORTED A RUNNING JOB AS FINISHED
+  TWICE (2026-12-28).** Polling a 36-minute workflow, the loop
+  was `grep -qi "in progress"` and it broke out on its FIRST
+  iteration - then printed, directly underneath its own verdict,
+  a screen still reading `icprogress` and `in proaress`. A
+  tolerant `pro.?ress` then failed a second time on a THIRD
+  spelling, `icprogeess`. The phrase is two words and eleven
+  characters, so a single mangled character defeats a literal
+  match, and the failure direction is the dangerous one: a false
+  NEGATIVE on "is it still running" reads as "the work is done".
+  This file already records the same shape for a `^FAIL` grep
+  matching the word "failures" in PASSING lines, and for a
+  `suite..s..FAILED` regex that could not match
+  `1 suite(s) FAILED`. The rule generalises: **this project's own
+  digits-do-not-survive rule applies to PATTERNS, not only to
+  numbers.**
+- **AND THE ROBUST FORM IS NOT A BETTER PATTERN, IT IS NOT READING
+  THE WORD.** Chasing spellings is unbounded - three in three
+  attempts. What IS reliable on that channel is a DURATION, and
+  it was available the whole time: the OIDC failures ran 1m05,
+  1m35 and 1m59 against 36m for a full run, so a mangled digit
+  still leaves the magnitude obvious. The poll became a single
+  wait of the known run length followed by one read. Both
+  verdicts were caught by the same thing - a conclusion printed
+  directly above the evidence against it, which is this file's
+  own internal-contradiction alarm.
+
+- **THE CARRY ARM IS REBUILT AND ITS FIXTURE CANNOT PRICE THE
+  GUARD, WHICH IS READ OFF THE CONTRACT RATHER THAN INFERRED FROM
+  THREE ARMS AGREEING (2026-12-28).** The arm driver was lost with
+  a cleared scratchpad and written again against the real
+  interfaces: the flip rule READ OFF `pipeline.py`
+  (`abs(source) >= 0.1` to relate, `source * generated < 0 and
+  abs(generated) >= 0.1` to invert) rather than restated, because
+  the previous version counted pairs under the relate floor and so
+  reported flips the gate does not; and the set columns DECLARED
+  to the carry measure, never inferred, because a generated set
+  column is emptier than its source and an inferred separator then
+  returns None and every cell reads as one token.
+- **ON AN 859-ROW FIXTURE ALL THREE ARMS CAME OUT BYTE-IDENTICAL,
+  AND THAT IS THE ENGINE BEING RIGHT.** Same md5 for off, raw and
+  guard, with `carry_guard` recorded True / False / True - so the
+  flag reaches generate and the plumbing works. The blueprint says
+  why nothing moved:
+      column         recurrence   floor    excess
+      conditions        0.0444    0.0471  -0.0027
+      active_drugs      0.0234    0.0371  -0.0138
+      procedures        0.0053    0.0079  -0.0026
+  **Every excess is NEGATIVE** - less cross-visit recurrence than
+  independent draws give by chance - so the blueprint publishes no
+  readable carry, the engine correctly passes None, and there is
+  nothing for the carry to invert or the guard to refuse. Three
+  arms that agree are normally one arm; here the CONTRACT names
+  the reason, which is the difference between a measurement and a
+  coincidence.
+- **SO THE PLUMBING IS VALIDATED AND THE EFFECT IS NOT, said
+  apart.** What the fixture proved: the slice takes whole
+  patients, the flags land, the fidelity fields are asserted
+  against the live file, the denominator is checked, a bad
+  invocation REFUSES loudly (`--k` is not a `run_discovery` flag -
+  it belongs to the latent CLI) and the exit marker fires. What it
+  cannot prove: that the guard removes the inversion, because its
+  source carries nothing. Reading three clean arms as validation
+  would be the measures-its-own-emptiness fault this file already
+  records for the two-regime carry arm. The extract's own recorded
+  excesses - active_drugs +0.5728, drug_routes +0.5420,
+  conditions +0.1747 - are what will exercise it.
+
 - **THE OIDC CHAPTER CLOSED, AND THE THING THAT BLOCKED THE PUSH
   NEXT WAS A FILE I RECORDED MISSING SIX WEEKS AGO AND LEFT
   (2026-12-24).** With the subject condition rewritten against the
