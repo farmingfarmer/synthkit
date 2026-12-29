@@ -47,6 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # installed - which the data machine's zipball flow is not.
 from synthkit.measured import measured  # noqa: E402
 from synthkit import rearrange as _RA  # noqa: E402
+from synthkit import blueprint as _B
 
 # Only partners the SOURCE relates at least this strongly are
 # solved for. The gate counts a pair as related at 0.1, so a
@@ -844,7 +845,7 @@ def main(argv=None):
                       "(held)" if sn["held_others"]
                       else "<- OVER the 0.10 drift bar"))
 
-    time_col = bp.get("time_column") or None
+    time_col = _B.time_column(bp)
     ordinals = bp.get("ordinals") or None
     print("\nre-measuring the WHOLE gate on the repaired table...")
     fid2 = compare(src, rep, bp, a.group_by, time_col,

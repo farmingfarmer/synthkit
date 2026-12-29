@@ -1639,7 +1639,7 @@ def main():
                     group_by="person_id")
     _g = _gX(_bp, n_patients=200, seed=4)
     _fid = _cX(_df, _g, _bp, "person_id",
-               _bp.get("time_column"))
+               B.time_column(_bp))
     _s = _fid["summary"]
     check("a healthy run reports ZERO published tokens missing "
           "from the output - {} published, {} never emitted"
@@ -1659,7 +1659,7 @@ def main():
                              if x.strip() and x.strip() != _gone)
                     for v in _g["conds"].fillna("")]
     _fid2 = _cX(_df, _g2, _bp, "person_id",
-                _bp.get("time_column"))
+                B.time_column(_bp))
     _s2 = _fid2["summary"]
     check("...and a token the output never carries is COUNTED "
           "rather than skipped - {} never emitted after one "

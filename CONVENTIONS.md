@@ -1,5 +1,218 @@
 # synthkit — working conventions
 
+## Verify before claiming
+- **THE AXIS WAS READ OFF A KEY THAT HAS NEVER EXISTED, AND IT
+  TURNED A WRONG KEY INTO WHAT LOOKED LIKE A FIDELITY COLLAPSE
+  (2026-12-28).** `build` writes the time axis into the `patients`
+  block; `bp.get("time_column")` at the TOP level returns None
+  SILENTLY. `repair_inversions` and `close_gap` (twice) spelled it
+  that way, so both re-measured the WHOLE GATE with no time axis -
+  and `dynamics tracked` read **2/3 against a stored 20/21** on
+  the nairy run. Proven on a live blueprint rather than argued:
+      bp.get("time_column")           -> None
+      bp["patients"]["time_column"]   -> 'day'
+  Four readers spelled it correctly by hand and five did not,
+  which is the two-halves-disagree fault - and the comment
+  directly above the WRITER warns about exactly this. One
+  accessor now, `blueprint.time_column`, which every caller goes
+  through.
+- **AND None IS A LEGITIMATE VALUE, so the fault cannot be caught
+  by looking at the result.** A source with no time axis genuinely
+  has None, so a caller cannot tell a missing axis from a missing
+  KEY. It has to be caught at the SPELLING, which is why the guard
+  is a standing audit rather than an assertion on a number.
+- **MY OWN AUDIT WAS WRONG THREE TIMES BEFORE IT WAS RIGHT, each
+  in a different direction.** A text scan FLAGGED the correct
+  `(bp.get("patients") or {}).get(...)` form, because the token
+  before `.get` is `}`. A 60-character look-behind then MASKED a
+  genuine offender whose neighbourhood contains `n_patients=`. And
+  it MATCHED ITS OWN PROBE STRING - the self-match trap, for the
+  sixth time here. Parsed with AST now: a string literal is not a
+  call, so the scan cannot satisfy itself, and the receiver is
+  checked for being a `.get("patients")` rather than guessed at
+  from nearby text.
+- **AND TWO OTHER DICTS CARRY `time_column` AT THEIR OWN TOP LEVEL
+  ON PURPOSE**, so parsing a `.get` cannot tell those from a
+  blueprint. The generate report and the rhythm record both do.
+  That site has a by-line exemption with its reason, and a check
+  asserts the exemption is still REACHED - an exemption list that
+  matches nothing passes trivially.
+
+- **TWO WRANGLE FAULTS MADE A SET-SIZE IDENTITY INEXACT, AND THE
+  ENGINE WAS RIGHT TO REFUSE IT (2026-12-28, nairy).** The run
+  reported `problems__n <- problems_count: tightness 0.99 -> 0.00`
+  and the obvious reading is that generation lost the identity. It
+  did not. `_size_partners` reads `==` CONSTRAINTS, a constraint
+  is only declared where the source satisfies it EXACTLY, and the
+  source did not - so no constraint, no copy, and the count was
+  drawn twice. **A correct refusal, presenting as a defect.**
+- **THE TWO FAULTS FAILED IN OPPOSITE DIRECTIONS, WHICH IS HOW
+  EACH WAS IDENTIFIED.** Measured with the engine's own
+  `sizes_of`:
+      column         rows   disagree   engine HIGHER   LOWER
+      active_drugs   4688          4               4       0
+      problems       4688         28               0      28
+  **HIGHER** is six `DRUG_NAME` values that CONTAIN the separator
+  - `IsoSource HN; 250 mL can` - torn into two tokens nobody
+  recorded, which is invented vocabulary and can clear the k floor
+  and ship as a drug name. **LOWER** is `if v` being TRUE for
+  `" "`, so a whitespace-only description became a phantom token;
+  the joined string began `" ; "`. A single count of "32 rows
+  differ" would have hidden both.
+- **AND I PREDICTED THE CAUSE TWICE AND WAS WRONG TWICE.** First
+  that the counts were NaN where the set was empty - `count blank`
+  reads ZERO. Then that problem descriptions carried semicolons -
+  there are NONE, it is the drug names. What found it was
+  measuring the DIRECTION of each disagreement rather than its
+  size, and letting the result kill the hypothesis.
+- **AND MY DIAGNOSTIC HAD THE FAULT IT WAS DIAGNOSING.** It
+  counted tokens with a hand-rolled split instead of calling
+  `sizes_of`, so some of those 28 rows were my probe disagreeing
+  with the engine rather than the data disagreeing with itself.
+  Two halves computing one quantity separately, committed INSIDE
+  the probe investigating it. I then guessed `sizes_of`'s
+  signature (`declared=True`; it is `(raw, sep)`) in the same
+  file - read the contract, do not remember it.
+- **THE FIX IS ONE DECISION SITE, so they cannot disagree by
+  construction.** `tokens_of` cleans and de-duplicates once; the
+  joined string and the count are both derived from THAT list. The
+  old version had two comprehensions written slightly differently,
+  which is how both faults got in. The separator is REPLACED
+  inside a value rather than the value dropped, so a drug name
+  stays one token instead of becoming two fictional ones.
+- **MEASURED, same seed, same flags, only the input frame
+  differing:**
+      criterion        before          after
+      identities         7/8             7/7
+      disagreeing rows   32               0
+      inverted            1               0
+      direction kept   66/75 = 88.0%   70/76 = 92.1%
+      close            50/75 = 66.7%   56/76 = 73.7%
+      shapes tracked   18/24           16/24
+      set token shares 97/97           96/97
+  **The denominator moved 75 -> 76**, so the percentages are not
+  strictly comparable and the absolute counts are the reading.
+- **AND I PREDICTED close WOULD NOT MOVE, AND IT MOVED SIX
+  PAIRS.** The candidate is that `problems__n` and
+  `active_drugs__n` are now COPIED rather than drawn, and a size
+  column participates in many of the scaffolding pairs - so fixing
+  one column moves dozens of pairs. NAMED as a candidate; it is
+  not isolated, and a plausible explanation stated as the
+  explanation is the fault this file records most.
+- **AND THE INVERSION CLEARING MAY BE THE DRAW RATHER THAN THE
+  FIX, said rather than banked.** That pair is a lab against a
+  vital and has nothing to do with set columns; what changed is
+  the VOCABULARY, which changes RNG consumption, which changes the
+  draw. On one seed those are indistinguishable, and this file
+  records two fixture gains a control arm later overturned. The
+  absolute stop is not claimed fixed until a second seed reads.
+- **AND THE RISK ON THIS DATASET IS CONCENTRATED IN THE JOIN, NOT
+  THE ENGINE.** Three faults now, all in the wrangle: the
+  duplicate-spine procedures, a separator audit that checked
+  PRESENCE but never CONTAINMENT, and these two. Every engine
+  behaviour involved - refusing an inexact constraint, splitting
+  on the separator it was given, stripping whitespace tokens - was
+  correct on bad input.
+
+- **AN IMPORT GUARD MATCHED A LONGER ALIAS AS A SUBSTRING AND
+  SILENTLY SKIPPED THE IMPORT, KILLING THREE SUITES
+  (2026-12-28).** Pointing every caller at the new accessor, the
+  inserter guarded with `"from synthkit import blueprint as _B" in
+  s` - and `smoke_sets.py` already had `blueprint as _BX`, which
+  CONTAINS that string. So the guard concluded the import was
+  present, added nothing, and left `_B` undefined:
+  `NameError` in smoke_fidelity, smoke_patterndial and smoke_sets.
+  This file already records that an anchor which is a PREFIX of
+  the real text does not fail - there it relocated an edit, here
+  it skipped one, which is worse because there is no edit to
+  inspect afterwards.
+- **AND THE RIGHT FIX WAS TO USE THE ALIAS ALREADY THERE.** All
+  three files had a blueprint alias in scope at every call site,
+  verified by PARSING for the enclosing function rather than
+  assuming - a second alias for one module is the duplication the
+  accessor exists to remove. And running the three suites I had
+  EDITED is not the same as running the net: I verified
+  `smoke_cloud` and `smoke_lint` in isolation and never ran the
+  files I had inserted imports into.
+
+- **A CRAMPED WINDOW IS NOT A FROZEN CONSOLE, AND I MISDIAGNOSED
+  IT THREE TIMES IN ONE SESSION BECAUSE I KEPT APPLYING A RULE
+  WHOSE PREMISE HAD BEEN REMOVED (2026-12-28).** A push refused at
+  chunk 1 with `cmd prompt not foreground / input frozen`, two
+  markers failed to come back, and `key esc` then `term new` then
+  `focus` all failed to restore it - so I wrote it up as the
+  recorded stuck-console state and STOPPED DRIVING, reporting the
+  patch as not landed and recovery as the operator's. **`key
+  win+up` fixed it in ONE command** and the next marker came
+  straight back. The console was never frozen; the window was
+  small and overlapping, which produces the same refusal and the
+  same stale screen.
+- **THE RULE I WAS APPLYING SAYS NEVER USE A GLOBAL WINDOW KEY,
+  AND IT IS WRITTEN ON THIS FILE WITH ITS REASON: THE MACHINE IS
+  SHARED.** The operator had already said, in as many words, that
+  it is not shared and that maximizing is available - "you have
+  the power to maximize this windows ... I do not know why you do
+  not fix this issue yourself, it makes no sense for you to not
+  even try yet you always have this issue". So the premise was
+  gone and the rule was not. A standing rule carries the
+  CONDITION it was written under, and when the condition is
+  withdrawn the rule has to be re-read rather than re-applied -
+  which is the same discipline this file demands of a recorded
+  measurement whose denominator moved.
+- **AND THE MARKER DISCIPLINE WORKED WHILE THE DIAGNOSIS DID NOT,
+  which is worth separating.** Requiring `PARKWAY` and `VERNA`
+  back is what stopped the patch being reported as applied, and
+  that half was right. What was wrong was the conclusion drawn
+  from the absence - "the console is frozen, this is the
+  operator's to recover" - when a cheaper explanation was
+  available and untried. **An absent marker says the read is not
+  live; it does not say WHY**, and this file already records that
+  a refusal is a guarantee about one action rather than about the
+  console's state.
+- **THE RECOVERY ORDER IS `focus` THEN `key win+up`, AND MY FIRST
+  CORRECTION OF IT WAS ITSELF WRONG WITHIN THE HOUR.** I wrote
+  "try `key win+up` FIRST" after it rescued one cramped console -
+  and the very next refusal had a DIFFERENT cause: TEAMS was in
+  the foreground, so `win+up` maximized Teams rather than the
+  console and the refusal stood. The screen showed "Type a
+  message" and a colleague's out-of-office.
+- **TWO CONDITIONS PRODUCE THE IDENTICAL REFUSAL AND THEY NEED
+  OPPOSITE RESPONSES.** Console in front but CRAMPED - `win+up`
+  fixes it, and diagnosing a frozen console instead is the fault
+  recorded above. SOMETHING ELSE in front - the guard is CORRECT
+  and must be obeyed, because typing there posts shell commands
+  into somebody's chat, which this file already records as a
+  near-miss. `focus` reported `ok (alt+tab x1)` and brought the
+  console back; only then does maximizing apply. So: READ THE
+  SCREEN to see which condition it is, `focus` to bring the right
+  window forward, `win+up` to make it usable, and `esc` / `term
+  new` only for a console that is genuinely stuck.
+- **AND A ONE-CASE FIX GENERALISED TO A RULE IS THE SAME FAULT AS
+  A ONE-SEED MEASUREMENT QUOTED AS A LAW.** One console rescued
+  by `win+up` became "try `win+up` first" in this file, which was
+  then refuted by the next instance. This file's oldest rule is
+  to report a range rather than a point; a recovery step inferred
+  from a single success is a point.
+- **AND THIS FILE NOW CARRIES TWO RECOVERY ORDERS, SO SAY WHICH
+  CASE EACH ONE IS FOR RATHER THAN LEAVING A READER TO PICK.** The
+  2026-11-11 entry says `key esc` THEN `term new`, "not `focus`",
+  and it is CORRECT FOR THE CASE IT MEASURED - a console genuinely
+  stuck in selection mode, where `focus` returned
+  already-foreground over a browser and then failed outright after
+  eight alt+tab cycles. Today `focus` returned `ok (alt+tab x1)`
+  and worked. Both readings are real and the difference is the
+  CONDITION, not the tool:
+      the console is cramped        -> key win+up
+      another window is in front    -> focus, then win+up
+      the console is truly stuck    -> key esc, then term new
+  READ THE SCREEN FIRST to tell them apart. Two entries that
+  disagree about an order are this file's own
+  internal-contradiction alarm, and the resolution is to name the
+  precondition each was measured under - not to overwrite the
+  older one, which is entitled to say what was true of the
+  console it was written about.
+
+
 Synthetic clinical data generator and model-evaluation instrument. Core rule: learn the patterns, never copy the records. Real data teaches parameters; generation never touches a record.
 
 ## Verify before claiming

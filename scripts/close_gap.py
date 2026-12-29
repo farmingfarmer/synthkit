@@ -40,6 +40,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import synthkit.sets as S                             # noqa: E402
+from synthkit import blueprint as _B
 
 WORDS = {"0": "zero", "1": "one", "2": "two", "3": "three",
          "4": "four", "5": "five", "6": "six", "7": "seven",
@@ -490,7 +491,7 @@ def declared(run, src_path):
     g = pd.read_csv(gen_p, dtype=str, keep_default_na=False,
                     encoding="utf-8-sig", low_memory=False)
     gb = bp.get("id_column") or bp.get("group_by") or "person_id"
-    fresh = compare(df, g, bp, gb, bp.get("time_column"),
+    fresh = compare(df, g, bp, gb, _B.time_column(bp),
                     ordinals=bp.get("ordinals") or None)
     acct = ((fresh.get("relationships") or {})
             .get("declared_edges") or {})
@@ -586,7 +587,7 @@ def pair_diff(run, src_path):
     g = pd.read_csv(gen_p, dtype=str, keep_default_na=False,
                     encoding="utf-8-sig", low_memory=False)
     gb = bp.get("id_column") or bp.get("group_by") or "person_id"
-    tc = bp.get("time_column")
+    tc = _B.time_column(bp)
     fresh = compare(df, g, bp, gb, tc,
                     ordinals=bp.get("ordinals") or None)
 

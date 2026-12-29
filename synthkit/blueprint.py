@@ -1189,6 +1189,25 @@ def _same_visit_bend(X, a: str, b: str, gvals, k: int):
     return float((max(ys) - min(ys)) / sd)
 
 
+def time_column(bp: Dict[str, Any]) -> Optional[str]:
+    """The time axis this blueprint was fitted against, or None.
+
+    ONE ACCESSOR, BECAUSE NINE CALLERS WERE SPELLING THIS BY HAND
+    AND FIVE OF THEM SPELLED IT WRONGLY. The axis is written into
+    the `patients` block by `build`; `bp.get("time_column")` at
+    the TOP level has never existed and returns None silently -
+    so `repair_inversions` and `close_gap` re-measured the whole
+    gate with NO axis, which took `dynamics tracked` from a
+    stored 20/21 to 2/3 on the nairy run and read as a fidelity
+    collapse rather than as a wrong key.
+
+    None genuinely means the source had no time axis, so a caller
+    cannot tell a missing axis from a missing KEY by the value -
+    which is why this is a function rather than a convention.
+    """
+    return (bp.get("patients") or {}).get("time_column")
+
+
 def build(df: pd.DataFrame,
           catalogue: Dict[str, Any],
           group_by: Optional[str] = None,

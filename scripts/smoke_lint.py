@@ -497,6 +497,89 @@ def main():
           "design".format(_legit),
           isinstance(_legit, list))
 
+    # THE TIME AXIS IS READ THROUGH ONE ACCESSOR. `build` writes
+    # it into the `patients` block; `bp.get("time_column")` at the
+    # TOP level has never existed and returns None SILENTLY, so a
+    # caller spelling it that way re-measures the gate with no
+    # axis and reads a wrong key as a fidelity collapse. That is
+    # what happened: `repair_inversions` and `close_gap` took
+    # `dynamics tracked` from a stored 20/21 to 2/3 on the nairy
+    # run, and nothing failed.
+    #
+    # None is a LEGITIMATE value - a source with no time axis - so
+    # the fault cannot be caught by looking at the result. It has
+    # to be caught at the spelling.
+    # PARSED, NOT GREPPED. A text window cannot decide this: the
+    # correct form is `(bp.get("patients") or {}).get(...)`, and a
+    # 60-character look-behind both MISSES a real offender whose
+    # neighbourhood happens to contain `n_patients=` and FLAGS the
+    # correct form, whose preceding token is `}`. A string literal
+    # is also not a call, so this file's own probe cannot satisfy
+    # its own scan - the self-match trap, closed at the parser
+    # rather than at the match.
+    import ast as _ast
+
+    def _reads_patients(node):
+        """True if this .get() is applied to a .get("patients")."""
+        recv = node.func.value
+        if isinstance(recv, _ast.BoolOp):      # (x or {})
+            recv = recv.values[0]
+        return (isinstance(recv, _ast.Call)
+                and isinstance(recv.func, _ast.Attribute)
+                and recv.func.attr == "get"
+                and recv.args
+                and isinstance(recv.args[0], _ast.Constant)
+                and recv.args[0].value == "patients")
+
+    _axis_bad = []
+    _axis_ok = []
+    for _f in sorted(list((ROOT / "scripts").glob("*.py"))
+                     + list((ROOT / "synthkit").glob("*.py"))):
+        if _f.name == "blueprint.py":
+            continue            # the accessor itself lives here
+        _src = _f.read_text(encoding="utf-8", errors="replace")
+        _t_lines = _src.splitlines()
+        try:
+            _tree = _ast.parse(_src)
+        except SyntaxError:
+            continue
+        for _n in _ast.walk(_tree):
+            if not (isinstance(_n, _ast.Call)
+                    and isinstance(_n.func, _ast.Attribute)
+                    and _n.func.attr == "get"
+                    and _n.args
+                    and isinstance(_n.args[0], _ast.Constant)
+                    and _n.args[0].value == "time_column"):
+                continue
+            if _reads_patients(_n):
+                continue
+            _win = _t_lines[max(0, _n.lineno - 6):_n.lineno]
+            if any("noqa: axis-key" in _l for _l in _win):
+                _axis_ok.append("%s:%s" % (_f.name, _n.lineno))
+                continue
+            _axis_bad.append("%s:%s" % (_f.name, _n.lineno))
+    check("the time axis is read through blueprint.time_column, "
+          "never off a top-level key that does not exist and "
+          "returns None silently ({})".format(_axis_bad or "none"),
+          not _axis_bad)
+    # And the accessor must actually IGNORE the wrong key, or
+    # pointing every caller at it changes nothing.
+    from synthkit import blueprint as _Bl
+    # AN EXEMPTION LIST THAT MATCHES NOTHING PASSES TRIVIALLY, so
+    # the stated exemptions are asserted to still be reached - a
+    # marker that stopped matching would otherwise look identical
+    # to a tree with nothing to exempt.
+    check("...and the stated by-line exemptions are still reached "
+          "({}), so a marker that stopped matching announces "
+          "itself rather than passing quietly".format(
+              _axis_ok or "none"),
+          bool(_axis_ok))
+    check("...and the accessor reads the patients block and "
+          "ignores a top-level key",
+          _Bl.time_column({"patients": {"time_column": "d"}}) == "d"
+          and _Bl.time_column({"time_column": "WRONG"}) is None
+          and _Bl.time_column({}) is None)
+
     print("\nAll {} checks passed.".format(PASS))
 
 

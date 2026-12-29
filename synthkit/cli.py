@@ -2843,8 +2843,11 @@ def main(argv=None) -> int:
                         "format error`")
     p.add_argument("--fit-arg", action="append", default=[],
                    help="an extra argument for the fit, "
-                        "repeatable - e.g. --fit-arg --seed "
-                        "--fit-arg 11")
+                        "repeatable. USE THE `=` FORM: a bare "
+                        "`--fit-arg --seed` is read by argparse "
+                        "as a flag, not as this option's value, "
+                        "and the command is refused. So: "
+                        "--fit-arg=--seed --fit-arg=11")
     p.add_argument("-o", "--out", default="")
     p.set_defaults(fn=cmd_cloud_task)
 

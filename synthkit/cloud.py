@@ -123,6 +123,15 @@ ALLOWED = (
 # work which needed one. Kept as a constant so the task
 # definition and anything else that tags cannot disagree.
 PROJECT_TAG = "synthkit"
+# THE COST-ALLOCATION TAG KEY, supplied by the account owner on
+# 2026-12-28. This was a REPLACE_ME placeholder until then, and
+# deliberately so: a guessed key produces a tag that looks right
+# and attributes nothing. Naming it is NOT activating it - the
+# key still has to be switched on in Billing > Cost allocation
+# tags before it reports, and an inactive key is
+# indistinguishable from an untagged task. That half is still
+# owed and the notes still say so.
+PROJECT_TAG_KEY = "Project"
 
 MANIFEST = "publish_manifest.json"
 
@@ -158,6 +167,13 @@ STATUS_VERIFIED = (
     "A fit at the extract's scale was MEASURED: 576 s and 961 MB "
     "peak on 55,200 rows and 107 searched columns, which is "
     "where the task's cpu and memory defaults come from.",
+    "The image is IN ECR, pushed by the ecr-push workflow under "
+    "an assumed OIDC role - no long-lived key exists to leak. "
+    "The run built linux/amd64, ran the whole check suite INSIDE "
+    "the image, and only then pushed, so a broken build cannot "
+    "reach a registry other people pull from. That also proves "
+    "the role's ECR write permission BY USE rather than by "
+    "reading a policy.",
 )
 STATUS_OWED = (
     "`synthkit batch` has NOT been run inside the ACCOUNT. It "
@@ -166,8 +182,7 @@ STATUS_OWED = (
     "different thing and the one that matters.",
     "No run has used a TASK ROLE. The credentials so far were a "
     "pasted session, which is not what a deployment will use.",
-    "The container has NOT been pushed to ECR, and no task "
-    "definition exists.",
+    "No task definition exists IN THE ACCOUNT. `cloud-task` generates one with our half filled and theirs marked, which is a template rather than a deployment.",
     "No bucket requiring server-side encryption has been written "
     "to, so the --sse path is code and checks rather than a "
     "measurement.",
@@ -474,7 +489,29 @@ def fetch_source(uri: str, local_dir, client=None) -> str:
             "path to the file".format(uri))
     store = S3Store(bucket, client=client)
     dest = local_dir / Path(key).name
-    return store.get(key, dest)
+    # THE FIRST THING A DEPLOYMENT DOES IS THIS GET, AND IT WAS THE
+    # ONE PATH THAT DID NOT NAME ITS CAUSE. `diagnose` is called at
+    # six sites in this module and the FETCH was none of them - so
+    # a first run against a bucket whose object is absent, or whose
+    # policy refuses, raised a bare provider error that sailed past
+    # `batch`'s `except CloudRefusal` and reached the operator as a
+    # Python traceback. That is the capability-wired-to-nothing
+    # fault in the first thing anybody runs, and it is how this
+    # landed on a real deployment: a CloudWatch log holding
+    # `sys.exit(main())` and no sentence saying what to do.
+    #
+    # A CloudRefusal from the store is already the readable form,
+    # so it passes through rather than being re-wrapped and losing
+    # the specific message the store wrote.
+    try:
+        return store.get(key, dest)
+    except CloudRefusal:
+        raise
+    except Exception as e:  # noqa: BLE001
+        cause = diagnose(e)
+        raise CloudRefusal(
+            "could not read {} - {}: {} [{}]".format(
+                uri, cause, CAUSE_TEXT[cause], e))
 
 
 # WHAT GOES WRONG ON A FIRST DEPLOYMENT, AND WHAT TO DO.
@@ -516,6 +553,12 @@ CAUSES = (
      "the identity was accepted and the action was DENIED. The "
      "role needs the actions this tool performs and no others - "
      "`synthkit cloud-policy` prints exactly that policy."),
+    ("no-object",
+     "the bucket is there and the OBJECT is not. Either nothing "
+     "has been uploaded yet, or --src names the wrong key - check "
+     "the path after the bucket. This is the likeliest first-run "
+     "failure and it is NOT a permissions problem, which is why "
+     "it is named apart from `denied`."),
     ("no-bucket",
      "there is no such bucket from this identity. Either the "
      "name is wrong or it belongs to another account."),
@@ -573,6 +616,9 @@ def diagnose(exc) -> str:
                                     "ExpiredTokenException",
                                     "RequestExpired"):
         return "expired"
+    if code in ("NoSuchKey", "404") or "nosuchkey" in low or \
+            "does not exist" in low and "bucket" not in low:
+        return "no-object"
     if code in ("NoSuchBucket",) or "nosuchbucket" in low:
         return "no-bucket"
     if code in ("PermanentRedirect", "IllegalLocationConstraint"
@@ -852,13 +898,13 @@ def task_definition(image: str, src_uri: str = "",
         # Agreed there: tag VALUES are lowercase, and this
         # project's is `synthkit`.
         #
-        # THE KEY IS A PLACEHOLDER BECAUSE ONLY THE VALUE WAS
-        # AGREED. Cost allocation keys have to be activated in
-        # Billing before they report at all, so guessing one
-        # produces a tag that looks right and attributes nothing.
+        # BOTH HALVES ARE AGREED NOW - the value at the
+        # 2026-11-25 review, the key from the account owner on
+        # 2026-12-28. What is still owed is ACTIVATION: a key
+        # that is not switched on in Billing reports nothing,
+        # which reads exactly like an untagged task.
         "tags": [
-            {"key": "REPLACE_ME_project_tag_key",
-             "value": PROJECT_TAG},
+            {"key": PROJECT_TAG_KEY, "value": PROJECT_TAG},
         ],
     }
 
@@ -866,12 +912,12 @@ def task_definition(image: str, src_uri: str = "",
 def task_definition_notes() -> List[str]:
     """Every placeholder, and every thing this does not set."""
     return [
-        "REPLACE_ME_project_tag_key - the cost-allocation tag "
-        "KEY. The VALUE is already set to `{}`, which is what "
-        "the 2026-11-25 review agreed; only the key is open. It "
-        "must also be ACTIVATED in Billing > Cost allocation "
-        "tags or it reports nothing, which looks identical to "
-        "an untagged task.".format(PROJECT_TAG),
+        "The cost-allocation tag is FILLED IN: `{}` = `{}`, the "
+        "key from the account owner and the value from the "
+        "2026-11-25 review. STILL OWED: it must be ACTIVATED in "
+        "Billing > Cost allocation tags, or it reports nothing "
+        "and an inactive key reads exactly like an untagged "
+        "task.".format(PROJECT_TAG_KEY, PROJECT_TAG),
         "REPLACE_ME_task_role_arn - the role the TASK assumes. "
         "`synthkit cloud-policy` prints exactly the policy it "
         "needs.",

@@ -34,6 +34,12 @@ disagree.
 - A fit at the extract's scale was MEASURED: 576 s and 961 MB peak
   on 55,200 rows and 107 searched columns, which is where the task's
   cpu and memory defaults come from.
+- The image is IN ECR, pushed by the ecr-push workflow under an
+  assumed OIDC role - no long-lived key exists to leak. The run
+  built linux/amd64, ran the whole check suite INSIDE the image,
+  and only then pushed, so a broken build cannot reach a registry
+  other people pull from. That also proves the role's ECR write
+  permission BY USE rather than by reading a policy.
 
 **Still owed.**
 
@@ -43,8 +49,9 @@ disagree.
   the one that matters.
 - No run has used a TASK ROLE. The credentials so far were a pasted
   session, which is not what a deployment will use.
-- The container has NOT been pushed to ECR, and no task definition
-  exists.
+- No task definition exists IN THE ACCOUNT. `cloud-task` generates
+  one with our half filled and theirs marked, which is a template
+  rather than a deployment.
 - No bucket requiring server-side encryption has been written to, so
   the --sse path is code and checks rather than a measurement.
 

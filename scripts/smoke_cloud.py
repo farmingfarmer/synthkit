@@ -126,17 +126,24 @@ def main():
               cloud.PROJECT_TAG == "synthkit"
               and cloud.PROJECT_TAG in _tags.values()
               and cloud.PROJECT_TAG == cloud.PROJECT_TAG.lower())
-        check("...and the tag KEY is a PLACEHOLDER, because only "
-              "the value was agreed - a guessed key produces a "
-              "tag that looks right and attributes nothing, "
-              "since a cost-allocation key reports only after it "
-              "is activated in Billing",
-              any(k.startswith("REPLACE_ME") for k in _tags))
-        check("...and the notes name it first, so somebody "
-              "applying the template cannot miss the one gap "
-              "that decides whether the spend is attributable",
-              any("project_tag_key" in n
-                  for n in cloud.task_definition_notes()))
+        check("...and the tag KEY is the one the account owner "
+              "supplied, not a guess: {}".format(_tags),
+              cloud.PROJECT_TAG_KEY == "Project"
+              and cloud.PROJECT_TAG_KEY in _tags
+              and not any(k.startswith("REPLACE_ME")
+                          for k in _tags))
+        # NAMING A KEY IS NOT ACTIVATING IT. An inactive
+        # cost-allocation key reports nothing and reads exactly
+        # like an untagged task, so that half is still owed and
+        # the notes have to keep saying so - otherwise filling
+        # the key in looks like finishing the job.
+        _notes = " ".join(cloud.task_definition_notes())
+        _notes = " ".join(_notes.split())
+        check("...and the notes still say the key must be "
+              "ACTIVATED in Billing, because naming it is not "
+              "switching it on",
+              "ACTIVATED in Billing" in _notes
+              and "untagged task" in _notes)
 
         check("...and `cipher.json` stays, which was on the "
               "allow-list until today - it is the key in another "
@@ -1057,6 +1064,115 @@ def main():
         check("an unconfigured repo skips loudly rather than "
               "silently", "SKIPPING" in _w)
 
+    # THE FETCH MUST NAME ITS CAUSE, because it is the FIRST
+    # thing a deployment does and it was the one path that did
+    # not. `diagnose` is called at six sites in cloud.py and the
+    # fetch was none of them, so a provider error sailed past
+    # `batch`'s `except CloudRefusal` and reached a real operator
+    # as a Python traceback in CloudWatch - `sys.exit(main())`
+    # and no sentence saying what to do.
+    class _Dead:
+        def __init__(self, code, msg):
+            self._c, self._m = code, msg
+
+        def download_file(self, *a, **k):
+            e = Exception(self._m)
+            e.response = {"Error": {"Code": self._c}}
+            raise e
+
+    def _fetch_with(code, msg):
+        st = cloud.S3Store("b", client=_Dead(code, msg))
+        orig = cloud.S3Store
+        cloud.S3Store = lambda bucket, client=None, **kw: st
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                try:
+                    cloud.fetch_source("s3://b/incoming/x.csv", td)
+                except cloud.CloudRefusal as e:
+                    return "REFUSAL", str(e)
+                except Exception as e:          # noqa: BLE001
+                    return type(e).__name__, str(e)
+            return "NO ERROR", ""
+        finally:
+            cloud.S3Store = orig
+
+    _kind, _txt = _fetch_with(
+        "NoSuchKey", "The specified key does not exist.")
+    check("a provider failure in the FETCH becomes a readable "
+          "refusal, not a traceback ({})".format(_kind),
+          _kind == "REFUSAL")
+    check("...and it NAMES the cause and the remedy rather than "
+          "printing the provider error alone",
+          "no-object" in _txt and "uploaded yet" in _txt
+          and "s3://b/incoming/x.csv" in _txt)
+    # A MISSING OBJECT IS NOT A MISSING BUCKET AND NOT A
+    # PERMISSIONS PROBLEM. Three different remedies, so the
+    # specific test must not be swallowed by the generic one -
+    # the same ordering rule sse-required already needs.
+    _nb = cloud.diagnose(_mk_exc("NoSuchBucket", "no bucket"))
+    _dn = cloud.diagnose(_mk_exc("AccessDenied", "Access Denied"))
+    _no = cloud.diagnose(_mk_exc("NoSuchKey", "key does not exist"))
+    check("...and no-object, no-bucket and denied stay apart, "
+          "because they take three different actions ({}, {}, {})"
+          .format(_no, _nb, _dn),
+          (_no, _nb, _dn) == ("no-object", "no-bucket", "denied"))
+    # A CloudRefusal the store itself raised is already the
+    # readable form, so it must pass through rather than being
+    # re-wrapped and losing the specific message.
+    class _Refuses:
+        def download_file(self, *a, **k):
+            raise cloud.CloudRefusal("the store's own words")
+    _st = cloud.S3Store("b", client=_Refuses())
+    _orig = cloud.S3Store
+    cloud.S3Store = lambda bucket, client=None, **kw: _st
+    try:
+        with tempfile.TemporaryDirectory() as _td:
+            try:
+                cloud.fetch_source("s3://b/k.csv", _td)
+                _pass = "NO ERROR"
+            except cloud.CloudRefusal as e:
+                _pass = str(e)
+    finally:
+        cloud.S3Store = _orig
+    check("...and a refusal the store already wrote passes "
+          "through unwrapped ({})".format(_pass[:40]),
+          _pass == "the store's own words")
+
+    # THE EXAMPLE IN THE HELP MUST BE A COMMAND SOMEBODY RAN. The
+    # `--fit-arg` help once read `--fit-arg --seed --fit-arg 11`,
+    # which argparse REFUSES - a bare `--seed` is read as a flag
+    # rather than as this option's value - so the one line a
+    # deployer would copy could never have worked. This file
+    # already records shipping a `docker run` line argparse
+    # refused; same fault, same remedy.
+    #
+    # The example is PARSED OUT OF THE HELP rather than retyped
+    # here, so a future edit to the wording is exercised rather
+    # than a copy of it going stale beside the real one.
+    _rc_h, _help = _cli(["cloud-task", "--help"])
+    _fa = " ".join(_help.split())
+    check("the cloud-task help renders at all (exit {})"
+          .format(_rc_h), _rc_h == 0 and "--fit-arg" in _fa)
+    if _fa:
+        _ex = re.findall(r"--fit-arg=\S+", _fa)
+        check("and the example uses the = form ({})".format(
+              _ex or "none"), len(_ex) >= 2)
+        with tempfile.TemporaryDirectory() as _td:
+            _base = ["cloud-task", "--image", "example.invalid/i:t",
+                     "-o", str(Path(_td) / "td.json")]
+            _rc, _o = _cli(_base + _ex)
+            check("and the DOCUMENTED example actually runs "
+                  "(exit {})".format(_rc), _rc == 0)
+            # The control: the bare form must be REFUSED, or the
+            # check above would pass on an example that merely
+            # happens to parse for some other reason.
+            _bare = []
+            for _tok in _ex:
+                _bare += ["--fit-arg", _tok.split("=", 1)[1]]
+            _rc2, _o2 = _cli(_base + _bare)
+            check("and the bare form is refused, so the = is "
+                  "load-bearing (exit {})".format(_rc2), _rc2 != 0)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))
@@ -1163,6 +1279,13 @@ def _cli(argv):
     except SystemExit as e:
         rc = e.code if isinstance(e.code, int) else 1
     return rc, buf.getvalue()
+
+
+def _mk_exc(code, msg):
+    """A planted provider error: a type name, a code, a message."""
+    e = Exception(msg)
+    e.response = {"Error": {"Code": code}}
+    return e
 
 
 def _refuses(fn, text):

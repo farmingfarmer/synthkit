@@ -2193,7 +2193,7 @@ def main():
                                seed=1), group_by="person_id")
     _base_declared = len(
         _ca(_dfa, _ga(_bpa, n_patients=_n, seed=3), _bpa,
-            "person_id", _bpa.get("time_column")
+            "person_id", _Ba.time_column(_bpa)
             )["relationships"]["declared_edges"]["examples"]
         or {})
     # A DECLARED EDGE ON A COLUMN NOTHING CARRIES - the skip
@@ -2203,7 +2203,7 @@ def main():
         {"child": "ghost", "parents": ["x"]})
     _ga2 = _ga(_bpa, n_patients=_n, seed=3)
     _acc = _ca(_dfa, _ga2, _bpa, "person_id",
-               _bpa.get("time_column")
+               _Ba.time_column(_bpa)
                )["relationships"]["declared_edges"]
     check("fidelity now reports a DECLARED EDGE account, so a "
           "relationship the contract claims and the run never "

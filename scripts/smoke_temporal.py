@@ -575,6 +575,10 @@ def main():
           "columns ({}), because a rearrangement nobody is told "
           "about is a change made behind the operator's back"
           .format(sorted(_rec.get("columns") or [])),
+          # noqa: axis-key - `_rec` is the GENERATE REPORT, not
+          # a blueprint; temporal.py writes time_column at ITS
+          # own top level on purpose. Only the blueprint nests
+          # it under `patients`.
           _rec.get("time_column") == "visit_start_date"
           and "visit_end_date" in (_rec.get("columns") or []))
 

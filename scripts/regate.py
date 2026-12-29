@@ -45,6 +45,7 @@ from synthkit.measured import measured  # noqa: E402
 warnings.filterwarnings("ignore", message=".*Could not infer format.*")
 
 from synthkit import gate as G                      # noqa: E402
+from synthkit import blueprint as _B
 from synthkit.pipeline import compare               # noqa: E402
 
 
@@ -127,7 +128,7 @@ def regate(run, src_df, src_rows):
                        "wrong file".format(rec, src_rows)}
     bp = json.loads(bpf.read_text(encoding="utf-8"))
     g = pd.read_csv(genf, dtype=str, keep_default_na=False)
-    tc = (bp.get("patients") or {}).get("time_column")
+    tc = _B.time_column(bp)
     gid = (bp.get("patients") or {}).get("id_column") or "person_id"
     fid = compare(src_df, g, bp, gid, tc)
     res = G.assess(fid)

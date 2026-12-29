@@ -37,6 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from synthkit import dates as _dates                # noqa: E402
+from synthkit import blueprint as _B
 from synthkit import gate as G                      # noqa: E402
 
 
@@ -177,7 +178,7 @@ def main():
 
     print()
     print("=== THE TIME AXIS AND THE ORDER THE FILE DECLARES ===")
-    tc = (bp.get("patients") or {}).get("time_column")
+    tc = _B.time_column(bp)
     say("blueprint time_column", repr(tc))
     if gen is not None:
         say("declared visit order column",

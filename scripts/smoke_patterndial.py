@@ -234,7 +234,7 @@ def main():
         _sp = _rd / "src.csv"
         _df.to_csv(_sp, index=False)
         _fid = _cmp2(_df, _g, _bp, "person_id",
-                     _bp.get("time_column"))
+                     _B2.time_column(_bp))
         (_rd / "fidelity.json").write_text(json.dumps(_fid),
                                            encoding="utf-8")
         _rel = _fid["relationships"]
@@ -534,7 +534,7 @@ def main():
         if _c in _bad.columns:
             _bad[_c] = _sgen[_c].to_numpy()[_perm]
     _sfid = _cmp2(_sdf, _bad, _sbp, "person_id",
-                  _sbp.get("time_column"))
+                  _B2.time_column(_sbp))
     _srel = _sfid["relationships"]
     _tokmiss = [r for r in _srel["pairs"]
                 if r.get("kind") == "numeric"
