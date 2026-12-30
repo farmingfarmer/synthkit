@@ -1342,9 +1342,17 @@ def build(df: pd.DataFrame,
             "derived_from": _derived,
             "level": level,
             "coverage": round(float(s.notna().mean()), 6),
+            # A DECLARED CODE IS NOT A SET EITHER, AND THIS HALF HAS
+            # TO AGREE WITH `prepare`. `_list_marginal` re-infers
+            # set-ness from the RAW column, so suppressing the
+            # expansion in `prepare` alone left the frame saying "one
+            # value" and the blueprint saying "a bag of tokens" - the
+            # two-halves-disagree fault this file records more than
+            # any other, between the two halves of one dispatch.
             "marginal": (_numeric_marginal(s, gvals, k) if numeric
                          else (_list_marginal(df[c], gvals, k)
                                if (c in df.columns
+                                   and not (coded and c in coded)
                                    and _list_marginal(df[c], gvals, k))
                                else _categorical_marginal(
                                    s, gvals, k,

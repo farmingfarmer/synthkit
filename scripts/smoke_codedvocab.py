@@ -220,6 +220,55 @@ check("an UNDECLARED column keeps the invented-label behaviour",
       and m_txt_off.get("withheld_codes") is None)
 
 # ---------------------------------------------------------------
+# A DECLARED CODE IS ONE VALUE, NOT A BAG OF TOKENS. `_separator`
+# infers a separator from the cells, and a clinical description is
+# full of commas: on the nairy source `PRIMARY_DIAGNOSIS_DESC` was
+# split into `__has__Sepsis` and `__has__initial encounter`, so one
+# phrase became a set of fragments and generation would reassemble
+# descriptions that never existed. Same fault as reading a code as a
+# quantity, one layer over - a structure the operator never declared.
+# ---------------------------------------------------------------
+r2 = np.random.default_rng(23)
+phrases = ["Sepsis, unspecified organism",
+           "Type 2 diabetes mellitus, without complications",
+           "Acute kidney failure, unspecified",
+           "Pneumonia, unspecified organism",
+           "Atrial fibrillation, persistent"]
+rareph = ["Fracture of %s, initial encounter" % w
+          for w in ("radius", "ulna", "femur", "tibia", "clavicle",
+                    "humerus", "fibula", "patella", "scapula",
+                    "sternum", "rib", "pelvis")]
+pick2 = [(r2.choice(phrases) if r2.random() < 0.6 else r2.choice(rareph))
+         for _ in range(4000)]
+ddesc = pd.DataFrame({
+    "PERSON_ID": ["P%04d" % (i // 8) for i in range(4000)],
+    "DESC": pick2,
+    "AGE": r2.normal(65, 12, 4000).round(1),
+})
+check("fixture: the description cells carry commas",
+      ddesc["DESC"].str.contains(",").mean() > 0.9)
+
+_, _, _, _, sets_off = prepare(ddesc, "PERSON_ID")
+_, _, _, _, sets_on = prepare(ddesc, "PERSON_ID", coded={"DESC"})
+check("undeclared, a comma-rich phrase IS split into tokens",
+      "DESC" in sets_off,
+      "sets={}".format(list(sets_off)))
+check("declared, it is NOT split into tokens",
+      "DESC" not in sets_on,
+      "sets={}".format(list(sets_on)))
+
+m_d_on = marginal(ddesc, "DESC", {"DESC"})
+check("declared, the marginal is levels rather than a token list",
+      m_d_on.get("type") == "levels",
+      "type={}".format(m_d_on.get("type")))
+src_d = set(ddesc["DESC"].astype(str))
+v_d, _ = G.effective_levels(m_d_on)
+check("declared, every drawable phrase is one the source carries",
+      all(str(v) in src_d or str(v) == "" for v in v_d),
+      "strangers={}".format([v for v in v_d if str(v) not in src_d
+                             and str(v) != ""][:2]))
+
+# ---------------------------------------------------------------
 # A DERIVED CODE AGREES WITH WHAT DETERMINES IT.
 # ---------------------------------------------------------------
 table = {"HEART FAILURE AND SHOCK WITH MCC": "291",

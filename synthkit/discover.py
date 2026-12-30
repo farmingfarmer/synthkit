@@ -261,9 +261,21 @@ def prepare(df: pd.DataFrame,
                 # either side of the threshold - so the two frames
                 # were classified DIFFERENTLY and the generated one
                 # got no indicators at all.
-                v = _sets.vocabulary(
+                # AND A DECLARED CODE IS ONE VALUE, NOT A BAG OF
+                # TOKENS. `_separator` infers a separator from the
+                # cells, and a diagnosis DESCRIPTION is full of
+                # commas - on the nairy source
+                # `PRIMARY_DIAGNOSIS_DESC` was split into
+                # `__has__Sepsis` and `__has__initial encounter`,
+                # so a single clinical phrase was modelled as a set
+                # of fragments and generation would reassemble
+                # descriptions that never existed. That is the same
+                # fault as reading a code as a quantity, one layer
+                # over: the engine inferred a structure the operator
+                # never declared. A declared code is atomic.
+                v = (None if _is_coded else _sets.vocabulary(
                     df[c], gv, k=k, cap=0,
-                    declared=bool(vocab and c in vocab))
+                    declared=bool(vocab and c in vocab)))
                 if v is not None:
                     sets[c] = v
                     pending_sets.append(c)
