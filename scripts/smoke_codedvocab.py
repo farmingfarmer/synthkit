@@ -350,6 +350,54 @@ check("the map is screened to parents the release contains",
       "spec={}".format({k: v for k, v in spec_scr.items()
                         if k != "map"}))
 
+# ---------------------------------------------------------------
+# THE QUESTION NOBODY WAS ASKING. `pkgverify` said PACKAGE CLEAN of a
+# file carrying 401 invented diagnosis labels, truthfully, because it
+# asserts no PHI and no real identifier and never asks whether a
+# released code IS a code.
+# ---------------------------------------------------------------
+bp_off = B.build(dtxt, CAT, group_by="PERSON_ID", coded=None)
+bp_on = B.build(dtxt, CAT, group_by="PERSON_ID", coded={"ICD"})
+fake_gen = pd.DataFrame({
+    "PERSON_ID": dtxt["PERSON_ID"],
+    "ICD": ["synthetic_000001"] * 200 + list(dtxt["ICD"][200:]),
+    "AGE": dtxt["AGE"],
+})
+a_bad = CP.audit_values(dtxt, fake_gen, bp_off)
+check("the audit NAMES a column releasing values the source lacks",
+      a_bad["columns_with_strangers"] == 1
+      and a_bad["detail"][0]["column"] == "ICD"
+      and a_bad["detail"][0]["rows_affected"] == 200,
+      "audit={}".format(a_bad))
+check("the audit counts how many strangers look like placeholders",
+      a_bad["detail"][0]["look_like_placeholders"] == 1)
+check("the audit does NOT print the stranger values themselves",
+      "synthetic_000001" not in str(a_bad))
+clean_gen = dtxt.copy()
+a_ok = CP.audit_values(dtxt, clean_gen, bp_on)
+check("a file whose every value occurs in the source audits clean",
+      a_ok["columns_with_strangers"] == 0
+      and "EVERY released value" in a_ok["verdict"],
+      "audit={}".format(a_ok))
+
+# A SET COLUMN'S CELL IS A COMBINATION AND IS NEAR-UNIQUE, so
+# comparing cells reports every set column at zero real whatever its
+# tokens are - a false alarm this file already paid for once.
+set_src = pd.DataFrame({
+    "PERSON_ID": ["P%03d" % (i // 4) for i in range(400)],
+    "DRUGS": ["a;b" if i % 2 else "b;c" for i in range(400)],
+})
+set_gen = pd.DataFrame({
+    "PERSON_ID": set_src["PERSON_ID"],
+    "DRUGS": ["a;c"] * 400,
+})
+bp_set = {"columns": {"DRUGS": {"kind": "categorical",
+                                "marginal": {"type": "list"}}}}
+a_set = CP.audit_values(set_src, set_gen, bp_set)
+check("a set column is not judged by its combination strings",
+      a_set["columns_with_strangers"] == 0,
+      "audit={}".format(a_set))
+
 print("")
 if FAIL:
     print("{} of {} checks failed.".format(FAIL, OK + FAIL))

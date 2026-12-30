@@ -142,3 +142,66 @@ def verify(src, gen, child: str, parent: str) -> Dict[str, Any]:
             "verdict": ("COHERENT" if bad == 0
                         else "INCOHERENT - %d of %d pairings do not "
                              "occur in the source" % (bad, n))}
+
+
+def audit_values(src, gen, blueprint=None,
+                 skip=()) -> Dict[str, Any]:
+    """Does every released categorical value occur in the SOURCE?
+
+    THE QUESTION NOBODY WAS ASKING. The package verifier asserts no
+    PHI, no real identifier and no out-of-bounds value; the gate
+    grades distributions. Neither asks whether a released code IS a
+    code, so a file carrying 401 invented diagnosis labels and 352
+    interpolated DRG identifiers verified CLEAN - truthfully, because
+    a clean verdict from a check that does not ask the question is
+    not a statement about the thing.
+
+    Reported per column and never gated, because a SET column's cells
+    are token combinations and a legitimately-invented identifier is a
+    different matter. What it names is the thing a recipient's
+    validator will reject.
+    """
+    import pandas as pd  # noqa: F401
+    cols = (blueprint or {}).get("columns") or {}
+    out = []
+    for c in gen.columns:
+        if c in skip or c not in src.columns:
+            continue
+        spec = cols.get(c) or {}
+        if spec and spec.get("kind") == "numeric":
+            continue
+        m = spec.get("marginal") or {}
+        # A SET column's CELL is a combination of tokens and is
+        # near-unique by construction, so comparing cells reports
+        # every set column at zero real whatever the tokens are. This
+        # file already records that false alarm; sets are compared by
+        # TOKEN or not at all.
+        if m.get("type") == "list":
+            continue
+        g = _vals(gen, c)
+        sv = set(v for v in _vals(src, c) if v)
+        gv = [v for v in g if v]
+        if not gv:
+            continue
+        strangers = sorted(set(v for v in gv if v not in sv))
+        if not strangers:
+            continue
+        rows = sum(1 for v in gv if v not in sv)
+        out.append({
+            "column": c,
+            "distinct_not_in_source": len(strangers),
+            "rows_affected": int(rows),
+            "share_of_populated_rows": round(rows / float(len(gv)), 6),
+            # THE VALUES THEMSELVES ARE NOT REPORTED. A placeholder is
+            # harmless to print and a real-looking stranger is not
+            # necessarily, so the shape is reported and the value is
+            # not - the rule `scrub` already follows.
+            "look_like_placeholders": sum(
+                1 for v in strangers if v.startswith("synthetic_")),
+        })
+    out.sort(key=lambda d: -d["rows_affected"])
+    return {"columns_with_strangers": len(out), "detail": out,
+            "verdict": ("EVERY released value occurs in the source"
+                        if not out else
+                        "%d column(s) release a value the source does "
+                        "not contain" % len(out))}

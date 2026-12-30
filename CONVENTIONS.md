@@ -1,6 +1,113 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **THE RELEASE CARRIED FAKE DIAGNOSIS CODES, AND ALL THREE CAUSES
+  ARE THE ENGINE INFERRING A STRUCTURE NOBODY DECLARED
+  (2026-12-30).** The operator read the release notes and asked what
+  good a record with a fake ICD-10 code is. The honest answer is none
+  for the one thing the recipient asked for, and chasing it found
+  THREE faults rather than one, in the two columns a DRG tool reads:
+      PRIMARY_DIAGNOSIS_CODE   627 distinct, 40 clear k, 587 INVENTED
+      MS_DRG_SOURCE_STRING     186 distinct, 18 clear k, 168 INVENTED
+      MS_DRG_SOURCE_IDENTIFIER modelled as `type=quantiles`
+      PRIMARY_DIAGNOSIS_DESC   split on COMMAS into `__has__Sepsis`
+  **28.4% of released rows carried a diagnosis code that does not
+  exist in ICD-10**, and 352 DRG identifiers were neither a real code
+  nor a placeholder.
+- **THE WORST ONE IS A TYPE, AND IT IS THE FIFTH INSTANCE OF A FAULT
+  THIS FILE ALREADY RECORDS FOUR TIMES.** An MS-DRG is 001-999 and
+  reads as a perfectly good quantity, so it published QUANTILES and
+  generation INTERPOLATED BETWEEN CODES - emitting `859.0`, `264.0`,
+  `331.0`. Those are arithmetic artifacts wearing the shape of a code:
+  some land on a real DRG by coincidence, none of them MEANS anything,
+  and the `.0` alone breaks the column for a grouper even where the
+  number is real. It also explains the incoherence - **ZERO of the 25
+  rows carrying both an identifier and a description held a pairing
+  the source contains**, one reading `962` beside `SEPTICEMIA OR
+  SEVERE SEPSIS WITHOUT MV >96 HOURS WITH MCC` - because one was drawn
+  from a curve and the other from a vocabulary. They could not have
+  agreed.
+- **AND THE INVENTION WAS NEVER REQUIRED BY PRIVACY, WHICH IS THE PART
+  THAT SHOULD HAVE BEEN CAUGHT BY READING THE CODE.**
+  `out["levels"]` already held the 40 real k-screened codes and
+  `invented_labels` added 401 MORE on top, purely to reproduce the
+  distinct-count. The 40 are exactly what cleared the floor. The shape
+  path is RIGHT for order ids and free text, where no label is
+  publishable and the only thing worth carrying is cardinality and
+  skew; an ICD-10 code is the opposite - the label IS the content, it
+  is public reference data that names nobody, and a consumer feeds it
+  to a grouper. Cardinality is worth nothing to either. Padding a
+  column that already publishes real levels is pure harm.
+- **AND A CLINICAL DESCRIPTION IS FULL OF COMMAS, SO `_separator`
+  SHREDDED IT.** Caught in the regeneration's own narration before it
+  could reach a file - `PRIMARY_DIAGNOSIS_DESC__has__Sepsis`,
+  `__has__initial encounter` - so one clinical phrase was modelled as
+  a SET of fragments and generation would reassemble descriptions that
+  never existed. The run was killed three minutes in rather than left
+  to finish.
+- **ONE CURE FOR ALL THREE: THE OPERATOR DECLARES IT.** Nothing in the
+  engine can tell a code from a quantity - and the declaration is what
+  SAVES `AGE_AT_VISIT`, `LENGTH_OF_STAY` and three count columns,
+  which are whole numbers too and which a heuristic would have
+  wrecked. `--coded COL` is the `--ordinal` precedent exactly: no test
+  on the strings is entitled to a second opinion. A declared code is
+  modelled as LEVELS, is never tokenised, publishes every value the k
+  rule permits, publishes no `__other__` (not a code either - the same
+  failure with better manners), and REPORTS the withheld tail rather
+  than filling it in.
+- **AND `--pair CHILD=PARENT` DERIVES A CODE RATHER THAN DRAWING IT,
+  so the two cannot disagree by construction** - the same reason an
+  `==` constraint is enforced by COPYING. The DIRECTION is measured
+  rather than assumed: on this source every description maps to
+  exactly one identifier while three identifiers map to two
+  descriptions, so `learn` REFUSES the direction that is not a
+  function. The map is screened to parent values the RELEASED file
+  contains, which is `codemap`'s rule for `codemap`'s reason.
+- **MEASURED END TO END THROUGH THE REAL CLI, ONE FLAG APART:**
+      DRG_ID  not a real code    652 of 652  ->  0
+              rows affected     3200 of 3200 ->  0 of 3200
+              rendering               101.0  ->  100
+      ICD     placeholder labels        327  ->  0
+              rows affected       1315/3200  ->  0/3200
+              FAKE SHARE OF DRAW MASS   45.4% -> 0.0%
+      pairing unsupported       2745 of 3200 ->  0, COHERENT
+- **AND SEVEN MUTATIONS BITE, OF WHICH THE FIRST FOUND NOTHING AND WAS
+  REPORTED AS A NON-RESULT.** `elif _is_coded: pass` was DEAD - the
+  category branch overwrote the numeric result anyway - so the dispatch
+  was collapsed back to one mechanism rather than left as a guard no
+  mutation can break. The others: the invention gate (6 red),
+  `__other__` kept (3), the cardinality cap restored (1), the direction
+  check removed (1), the expansion allowed (2), and the dispatch
+  re-inferring set-ness (1).
+- **AND SUPPRESSING THE EXPANSION IN ONE HALF LEFT THE TWO HALVES
+  DISAGREEING, INSIDE ONE DISPATCH.** Stopping it in `prepare` alone
+  left the frame saying "one value" while `_list_marginal`, which
+  re-infers set-ness from the RAW column, still handed the blueprint a
+  token list. The check said so in as many words - `declared, the
+  marginal is levels rather than a token list  type=list` - which is
+  the two-halves fault this file records more than any other, found by
+  a check for once rather than by a real run.
+- **AND THE PACKAGE VERIFIER SAID CLEAN, TRUTHFULLY, BECAUSE IT DOES
+  NOT ASK THIS QUESTION.** `pkgverify` asserts no PHI, no real
+  identifier, no out-of-bounds value; the gate grades distributions.
+  **Neither asks whether a released code IS a code.** A clean verdict
+  from a check that does not ask the question is the same shape as a
+  clean verdict from a check with an empty needle, which this file
+  records for the same tool three days ago.
+- **AND `coherence.py` WAS BUILT FOR EXACTLY THIS AND NEVER RUN ON THE
+  RELEASE.** Its own docstring states the stake - a grouper disagrees
+  with our key on most rows and the disagreement is OURS, which reads
+  as THEIR failure - and `scripts/answer_key_check.py` exists to run
+  it. The capability-wired-to-nothing fault, on the one measurement
+  that would have caught the worst of the three.
+- **THE HONEST COST IS VOCABULARY, AND IT IS STATED RATHER THAN
+  FILLED IN.** 40 of 627 diagnosis codes clear a 10-patient floor on a
+  500-patient cohort, and those 40 cover 61.7% of populated rows; the
+  withheld tail's mass redistributes over them, so the column stays
+  dense, every value is real, and the file UNDER-represents rare
+  diagnoses. That is a real limit for a comorbidity study and not one
+  for plumbing - and a limit named in the release notes costs nothing,
+  where the same limit found by the recipient costs the engagement.
 - **AND THE SAME VERIFIER THEN RAISED A PHI LEAK THAT WAS A DIGIT
   COINCIDENCE (2026-12-29).** With the needle fixed it reported
   `blueprint.json carries no real MRN -> FAIL` and
