@@ -200,6 +200,47 @@ def main():
               and all(f in rc.stdout for f in
                       ("--membership", "--attribute", "--linkage")))
 
+    # THE PAGE MUST READ THE BATTERIES' OWN FIELD NAMES.
+    # `_atk_result` looked for `excess` and
+    # `attribute_disclosure.py` writes `excess_mean`, so a run
+    # that HAD the measurement rendered "no headline field this
+    # page recognises" - and `_atk_control` preferred
+    # `positive_control`, which in that battery is the PER-SEED
+    # list, so a table cell got three dicts where a reader needs
+    # one number. Both on the page somebody signs. This file
+    # already records the identical wrong-key fault for the
+    # determination package, and the prescribed fix is to assert
+    # the names against the thing that writes them.
+    from signoff import _atk_result, _atk_control
+    shaped = {"control_fired": True, "control_bar": 0.03,
+              "control_mean_excess": 0.3344,
+              "excess_mean": 0.0074,
+              "positive_control": [{}, {}, {}]}
+    r, c = _atk_result(shaped), _atk_control(shaped)
+    check("the page renders an attribute result rather than "
+          "'no headline field' ({})".format(r),
+          "0.0074" in r and "no headline field" not in r)
+    check("the control renders ONE number and whether it fired, "
+          "not a per-seed list ({})".format(c),
+          "0.3344" in c and "FIRED" in c and "{}" not in c)
+    # AND THE FAILING CONTROL MUST SAY SO ON THE PAGE. A clean
+    # number from an attack that could not fail is the worst kind
+    # of clean, and the battery refuses its own result in that
+    # case - the page has to agree with it.
+    dead = dict(shaped, control_fired=False,
+                control_mean_excess=0.0259)
+    c2 = _atk_control(dead)
+    check("a control that did not fire is named as such",
+          "DID NOT FIRE" in c2 and "not evidence" in c2)
+    # Coupled to the writer: if the battery renames its field,
+    # this fires here rather than on somebody's signature page.
+    ad = (ROOT / "scripts" / "attribute_disclosure.py").read_text(
+        encoding="utf-8")
+    for key in ("excess_mean", "control_mean_excess",
+                "control_fired", "control_bar"):
+        check("attribute_disclosure still writes {!r}".format(key),
+              '"{}"'.format(key) in ad)
+
     print()
     if FAIL:
         print("{} FAILED".format(FAIL))

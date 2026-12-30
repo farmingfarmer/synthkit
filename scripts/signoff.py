@@ -73,9 +73,21 @@ def _read_json(path):
 
 def _atk_result(d):
     """The headline an attack battery writes, in its own words."""
-    for k in ("worst_auc_max", "worst_auc", "excess", "share_of_control"):
+    # THE NAMES ARE THE BATTERIES' OWN, READ FROM THEM RATHER
+    # THAN REMEMBERED. `attribute_disclosure.py` writes
+    # `excess_mean`, not `excess` - so this page rendered "no
+    # headline field this page recognises" on a run that HAD the
+    # measurement, which is the wrong-key fault this file records
+    # for the determination package reading `fidelity.nn_ratio`
+    # when a real run writes `fidelity.reconstruction`. A page
+    # somebody signs is the worst place for it.
+    for k in ("worst_auc_max", "worst_auc", "excess_mean",
+              "excess", "share_of_control"):
         if isinstance(d, dict) and d.get(k) is not None:
-            return "{} {}".format(k.replace("_", " "), d[k])
+            v = d[k]
+            return "{} {}".format(
+                k.replace("_", " "),
+                "{:+.4f}".format(v) if isinstance(v, float) else v)
     return "no headline field this page recognises"
 
 
@@ -84,9 +96,31 @@ def _atk_control(d):
     recorded no control did not prove its attack can fail."""
     if not isinstance(d, dict):
         return "not recorded"
-    for k in ("positive_control", "control_caught", "control"):
+    # AND A LIST IS NOT A CONTROL. `positive_control` in the
+    # attribute battery is the PER-SEED detail, so naming it
+    # first dumped three dicts into a table cell where a reader
+    # needs one number and whether it cleared its bar. The
+    # battery already decides that at its own site and travels
+    # the flag as `control_fired`; it is READ here, never
+    # re-derived, because two halves computing one privacy
+    # threshold is a fault this project has already paid for.
+    if d.get("control_mean_excess") is not None:
+        fired = d.get("control_fired")
+        bar = d.get("control_bar")
+        return "excess {:+.4f}{}{}".format(
+            float(d["control_mean_excess"]),
+            "" if bar is None else " against a bar of "
+            "{:+.4f}".format(float(bar)),
+            "" if fired is None else
+            (" - FIRED" if fired else
+             " - DID NOT FIRE, so the result is not evidence"))
+    for k in ("control_caught", "control", "positive_control"):
         if d.get(k) is not None:
-            return "{} {}".format(k.replace("_", " "), d[k])
+            v = d[k]
+            if isinstance(v, list):
+                return "{} recorded over {} seed(s)".format(
+                    k.replace("_", " "), len(v))
+            return "{} {}".format(k.replace("_", " "), v)
     return "NOT RECORDED - so this result is not evidence"
 
 
