@@ -1,6 +1,79 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **THE ECS FAILURE IS OURS AND THE TASK DEFINITION WE GENERATE
+  ALREADY FIXES IT, SO THE PREDICTION IS ON RECORD BEFORE THE NEXT
+  ATTEMPT (2026-12-30).** The 2026-12-28 run reached the Python
+  application and died on `OSError: [Errno 30] Read-only file
+  system: '/work/run'` - so ECR auth, the image pull, the container
+  start and the entrypoint all worked, and the failure is
+  application/runtime rather than infrastructure. `cloud.task_def`
+  emits `readonlyRootFilesystem: False`, an EPHEMERAL volume named
+  `work`, a mount of it at `/work`, and `workingDirectory: /work`.
+  **Errno 30 is EROFS, which is a filesystem mounted read-only - not
+  a permissions refusal** - so the definition that actually ran had
+  no writable volume at `/work`, and the fix is to use the generated
+  one rather than to change the image.
+- **WHAT IS PREDICTED: the EROFS does not recur.** What is NOT
+  predicted is that the run succeeds.
+- **AND THE NEXT FAILURE, IF THERE IS ONE, IS NAMED IN ADVANCE WITH
+  THE EVIDENCE THAT SEPARATES IT.** An ephemeral volume mounts EMPTY
+  and ROOT-OWNED over `/work`, which HIDES the Dockerfile's
+  `chown synth /work`, and the container runs as uid 10001. So the
+  plausible next error is `[Errno 13] Permission denied` on the same
+  path. **The errno distinguishes them in one line of a CloudWatch
+  log: 30 says the volume is absent, 13 says the volume is there and
+  the ownership is wrong** - and 13 would still be OURS, fixed in the
+  image or the entrypoint rather than by any grant somebody else has
+  to make. Writing that down costs nothing and saves a round trip to
+  an account this machine cannot reach.
+- **AND IT CANNOT BE REPRODUCED FROM THE DEVELOPMENT MACHINE, WHICH
+  IS SAID RATHER THAN GLOSSED.** There is no Docker here, so the
+  EROFS was not reproduced and the fix was not watched going red to
+  green - which is this project's own standard and is NOT met. What
+  IS measured is the generated artifact: the volume, the mount, the
+  writable root and the working directory are asserted present in
+  the filled definition. That is a statement about the file, not
+  about the container.
+- **AND A SUCCESSFUL MANUAL UPLOAD IS NOT EVIDENCE THE TASK ROLE CAN
+  WRITE.** An interactive identity and `Synthkit-Dev-ECS-Task-Role`
+  are different IAM principals, so "I uploaded it by hand" proves
+  nothing about what the container can do. That is a test to RUN,
+  not a permission to request - and asking for a grant first would
+  be the proxy-for-measurement fault this file already records.
+- **THE DELIVERABLE WAS UNREACHABLE BECAUSE IT CROSSED AN ACCOUNT AND
+  A KMS BOUNDARY, NOT BECAUSE ANYBODY TYPED THE WRONG BUCKET NAME
+  (2026-12-30).** This file already records me answering "which
+  bucket" three times in two days and getting it wrong twice. Asked
+  again this week I said plainly that I had no record of why the
+  vendor transfer team could not read the files - and then offered a
+  reconstruction anyway, flagged as one: a dev/non-dev bucket mix-up.
+  **The reconstruction was wrong.** The files uploaded fine; they
+  landed in a DIFFERENT ACCOUNT from the one the transfer service was
+  configured against, and we lacked the CROSS-ACCOUNT KMS permissions
+  to move them ourselves, so a colleague copied them into the
+  account the transfer service reads from.
+- **A PLAUSIBLE RECONSTRUCTION THAT EXPLAINS EVERYTHING WITH ONE
+  STORY IS THE DANGEROUS KIND.** Mine was coherent, fitted every fact
+  I held, and put the cause conveniently inside my own recorded
+  mistake. What it did not do is survive contact with the actual
+  record. Flagging it as a guess was necessary and was not
+  sufficient - the operator asked a second time, which is exactly
+  when a flagged guess gets quietly promoted to memory, and the only
+  reason it was not is that the answer arrived from somewhere else.
+- **AND IT MOVES A QUESTION FROM THE MARGIN TO THE CRITICAL PATH.**
+  "Does the bucket require server-side encryption, and if it is KMS
+  what is the key" was the fourth of nine asks and read as a
+  likeliest-first-failure footnote. With the real history known it is
+  structural: a cross-account READER needs a grant on the key, and
+  that grant is invisible from the writing side. **Writable by us and
+  readable by the party that collects it are different permissions,
+  and only the first one can be checked from here.**
+- **THE OPERATIONAL RULE: CONFIRM THE DESTINATION IS REACHABLE BY THE
+  COLLECTOR, NOT MERELY WRITABLE BY US.** A successful PUT proves
+  nothing about whether the recipient can GET - which is why the
+  upload looked clean on our side for three weeks while the transfer
+  team was blocked.
 - **THE RELEASE CARRIED FAKE DIAGNOSIS CODES, AND ALL THREE CAUSES
   ARE THE ENGINE INFERRING A STRUCTURE NOBODY DECLARED
   (2026-12-30).** The operator read the release notes and asked what
