@@ -1,6 +1,33 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **AND THE SAME VERIFIER THEN RAISED A PHI LEAK THAT WAS A DIGIT
+  COINCIDENCE (2026-12-29).** With the needle fixed it reported
+  `blueprint.json carries no real MRN -> FAIL` and
+  `catalogue.json -> FAIL`, which reads as real patient
+  identifiers in two artifacts that TRAVEL. It is not. An MRN
+  here is five to seven digits, all numeric, and the blueprint is
+  2.2 MB of quantiles and correlations - so a 7-digit identifier
+  sits inside `0.1234567890` by arithmetic accident. Measured
+  rather than argued: 5 distinct MRNs appear as a substring and
+  **ZERO** appear BOUNDED, every hit flanked by a digit on at
+  least one side.
+- **THIS FILE ALREADY RECORDS THE FAULT AND THE FIX, FOR AN ARXIV
+  ID.** `505.01524` matched as a three-digit suffix inside
+  `2505.01524` and the remedy was to anchor the pattern. An
+  unanchored substring test over short NUMERIC needles is the
+  same predicate-does-not-match-the-thing fault, and it is worse
+  in a privacy check than anywhere else: a false PHI alarm either
+  stops a correct release or, once dismissed, teaches the next
+  reader to dismiss the real one.
+- **SO THE CHECK REQUIRES A BOUNDED MATCH, and it prints NO
+  identifier.** A PHI detector whose own output carries what it
+  found has moved the leak rather than closed it, so the probe
+  reports lengths, counts and the characters either side and
+  never the value. Final reading on the assembled package, with
+  500 person ids / 504 MRNs / 490 birth dates as the needle and
+  every match anchored: **PACKAGE CLEAN**.
+
 - **A REAL CLINICAL EXTRACT SAT IN THE REPO DIRECTORY UNDER A NAME
   THE IGNORE RULES DO NOT MATCH, AND THE REMOTE IS PUBLIC
   (2026-12-29).** `data/nairy_data/` holds five raw CSVs on the
