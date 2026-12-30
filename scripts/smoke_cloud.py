@@ -20,6 +20,7 @@ only against a mock is tested against the mock.
 """
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -1172,6 +1173,72 @@ def main():
             _rc2, _o2 = _cli(_base + _bare)
             check("and the bare form is refused, so the = is "
                   "load-bearing (exit {})".format(_rc2), _rc2 != 0)
+
+    # A PREVIEW MUST NOT NEED A WRITABLE WORKING DIRECTORY, AND A
+    # REFUSAL MUST NAME THE ERRNO.
+    #
+    # `batch` used to create `--out` at the top of the function,
+    # so a container whose work path is not writable died on the
+    # mkdir before it could say anything - which is how a real
+    # ECS run came back as a bare `OSError: [Errno 30] Read-only
+    # file system: '/work/run'`. It also broke `--dry-run`, which
+    # writes nothing and is the safe way to test a task role, for
+    # a reason unrelated to what it was asked to check.
+    #
+    # Checked on the OUTCOME through the real CLI rather than on
+    # the source, because the fault is an ORDERING and a text
+    # check cannot see one.
+    with tempfile.TemporaryDirectory() as _td:
+        _ro = Path(_td) / "ro"
+        _ro.mkdir()
+        _src = Path(_td) / "src.csv"
+        _src.write_text("pid,age,val\n1,40,3\n1,41,4\n"
+                        "2,50,5\n2,51,6\n")
+        os.chmod(_ro, 0o555)
+        try:
+            _unwritable = not os.access(_ro, os.W_OK)
+            # The fixture must contain the thing the check is
+            # about; running as root would make it writable and
+            # both checks below would pass on nothing.
+            check("the unwritable-output fixture is genuinely "
+                  "unwritable", _unwritable)
+            if _unwritable:
+                _out = str(_ro / "run")
+
+                def _try(argv):
+                    """A RAISE IS A FAILED CHECK, NOT A DEAD
+                    SUITE. The fault being guarded against is an
+                    uncaught OSError, so letting it propagate
+                    here would take the whole suite down and
+                    emit no FAIL line for the net to find -
+                    which reads exactly like a check that
+                    cannot fail."""
+                    try:
+                        return _cli(argv)
+                    except BaseException as exc:
+                        return None, "RAISED {}".format(
+                            type(exc).__name__)
+
+                _rc, _o = _try(["batch", "--src", str(_src),
+                                "--out", _out, "--group-by",
+                                "pid", "--dry-run"])
+                check("a DRY RUN completes on an unwritable "
+                      "--out, because it writes nothing "
+                      "(exit {})".format(_rc),
+                      _rc == 0 and "DRY RUN" in _o)
+                _rc2, _o2 = _try(["batch", "--src", str(_src),
+                                  "--out", _out,
+                                  "--group-by", "pid"])
+                check("...and a REAL run refuses readably rather "
+                      "than raising (exit {})".format(_rc2),
+                      _rc2 == 2 and "STOPPED" in _o2)
+                check("...naming the errno, because EROFS and "
+                      "EACCES take different fixes",
+                      "errno 13" in _o2)
+                check("...and saying nothing was published",
+                      "nothing was published" in _o2.lower())
+        finally:
+            os.chmod(_ro, 0o755)
 
     print()
     if FAIL:

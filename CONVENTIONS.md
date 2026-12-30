@@ -1,6 +1,60 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **CORRECTION: "THE DEFINITION THAT ACTUALLY RAN HAD NO WRITABLE
+  VOLUME" IS NOT SUPPORTED, AND THE REAL FAULT IS BETTER THAN THE
+  ONE I GUESSED (2026-12-30).** The entry below reasoned from the
+  errno that the failing task definition must have lacked a `/work`
+  volume. Both task definitions on the data machine were then read,
+  and BOTH carry `readonlyRootFilesystem False`, `volumes [{name:
+  work}]` and a mount of it at `/work` with `readOnly False`. So
+  the premise is unsupported. **Which REVISION the failing task
+  used is still unknown and is a console lookup, not something
+  this machine can answer** - and saying so is the whole point,
+  because the first version of this entry was an inference wearing
+  a measurement's clothes.
+- **AND I CHECKED FOR THE KEY NAMES BEFORE THE VALUES, WHICH IS THE
+  PREDICATE-DOES-NOT-MATCH-THE-THING FAULT IN ONE LINE.** The first
+  probe asked whether the strings `volumes`, `mountPoints` and
+  `readonlyRootFilesystem` APPEAR in each file. Both said YES, which
+  says nothing: `readonlyRootFilesystem` appearing is consistent
+  with it being `true`. Only reading the VALUES answered it.
+- **WHAT THE READ FOUND INSTEAD IS A REAL DEFECT AND IT IS OURS:
+  `batch` CREATED ITS WORKING DIRECTORY BEFORE THE DRY-RUN BRANCH.**
+  `work.mkdir(...)` sat seven lines above `if args.dry_run:`, so a
+  container whose `--out` path is not writable died on the mkdir
+  with a bare `OSError` before printing anything - **and
+  `--dry-run`, the one arm that writes NOTHING and is the safe way
+  to test a task role against a real bucket, failed for a reason
+  that has nothing to do with what it was asked to check.** A
+  preview that cannot run on a read-only filesystem is a preview
+  that cannot diagnose one, which is exactly the situation the
+  deployment was in.
+- **MEASURED, THROUGH THE REAL CLI, ON A GENUINELY UNWRITABLE
+  PATH:**
+      arm                         before            after
+      --dry-run                PermissionError    exit 0, preview
+                               exit 1, traceback
+      real run                 PermissionError    exit 2, STOPPED
+                               exit 1, traceback  naming errno 13
+  Nothing is fitted and nothing is published on the refusal, and it
+  says so.
+- **AND THE ERRNO IS PRINTED RATHER THAN SUMMARISED, because EROFS
+  and EACCES take different fixes** - 30 says no writable volume is
+  mounted there, 13 says one is and an ECS volume mounts EMPTY and
+  ROOT-OWNED over a non-root container, hiding the image's own
+  `chown`. That distinction was already on this file as a
+  prediction; it is in the PRODUCT now, where the person reading a
+  CloudWatch log will actually meet it.
+- **AND THE MUTATION CRASHED THE SUITE BEFORE IT FAILED IT.**
+  Reverting the fix made `_cli` raise, so `smoke_cloud` died with a
+  traceback, exit 1 and NO `FAIL:` line - indistinguishable from a
+  check that cannot fail, which this file records repeatedly. The
+  two calls are wrapped so a raise becomes a RED CHECK naming the
+  exception; the same mutation now gives FOUR red checks and a
+  verdict line. And the fixture asserts it is GENUINELY unwritable
+  first, because running as root would make both checks pass on
+  nothing.
 - **THE ECS FAILURE IS OURS AND THE TASK DEFINITION WE GENERATE
   ALREADY FIXES IT, SO THE PREDICTION IS ON RECORD BEFORE THE NEXT
   ATTEMPT (2026-12-30).** The 2026-12-28 run reached the Python

@@ -561,7 +561,6 @@ def cmd_batch(args) -> int:
         print("  {}".format(line))
     print("")
     work = Path(args.out)
-    work.mkdir(parents=True, exist_ok=True)
     try:
         with tempfile.TemporaryDirectory() as _tmp:
             local_src = cloud.fetch_source(args.src, _tmp)
@@ -583,6 +582,56 @@ def cmd_batch(args) -> int:
                       "What WOULD be published from {}: {}"
                       .format(work, ", ".join(cloud.ALLOWED)))
                 return 0
+            # THE WORKING DIRECTORY IS CREATED HERE, AFTER THE
+            # DRY RUN HAS RETURNED, AND NOT BEFORE IT.
+            #
+            # It used to be made at the top of this function, so
+            # a container whose `--out` path is not writable died
+            # on the mkdir BEFORE it could say anything - which
+            # is how a 2026-12-28 ECS run came back as a bare
+            # `OSError: [Errno 30] Read-only file system:
+            # '/work/run'` with no indication of what to change.
+            # Worse, it made `--dry-run` - the one arm that
+            # writes nothing and is the safe way to test a task
+            # role - fail for a reason that has nothing to do
+            # with what it was asked to check. A preview that
+            # cannot run on a read-only filesystem is a preview
+            # that cannot diagnose one.
+            try:
+                work.mkdir(parents=True, exist_ok=True)
+                _probe = work / ".synthkit-write-probe"
+                _probe.write_text("x")
+                _probe.unlink()
+            except OSError as exc:
+                # NAME THE CAUSE AND THE REMEDY IN ONE SENTENCE.
+                # EROFS and EACCES are different faults with
+                # different fixes and they are told apart by the
+                # errno, so the errno is printed rather than
+                # summarised away.
+                import errno as _errno
+                why = {
+                    _errno.EROFS: "that filesystem is mounted "
+                                  "READ-ONLY, so the task "
+                                  "definition needs a writable "
+                                  "volume mounted at this path "
+                                  "(or readonlyRootFilesystem "
+                                  "turned off)",
+                    _errno.EACCES: "the directory exists and this "
+                                   "user cannot write to it - an "
+                                   "ECS volume mounts EMPTY and "
+                                   "ROOT-OWNED, which hides the "
+                                   "image's own chown, and this "
+                                   "container runs as a non-root "
+                                   "user",
+                }.get(getattr(exc, "errno", None),
+                      "the path could not be created or written")
+                print("STOPPED: cannot write the working "
+                      "directory {} - {} [errno {}]. Nothing was "
+                      "fitted and nothing was published."
+                      .format(work, why,
+                              getattr(exc, "errno", "?")),
+                      file=sys.stderr)
+                return 2
             from .pipeline import main as _fit
             argv = ["--src", str(local_src),
                     "--out", str(work),
