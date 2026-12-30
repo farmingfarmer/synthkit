@@ -192,6 +192,32 @@ def build_parser(prog=None, add_help=True):
                          "entirely - bookkeeping the wrangler "
                          "computed rather than anything the clinic "
                          "recorded")
+    ap.add_argument("--pair", action="append", default=[],
+                    metavar="CHILD=PARENT",
+                    help="DERIVE a coded column from the one that "
+                         "determines it, instead of drawing it. A DRG "
+                         "code and its description are one fact in two "
+                         "columns; drawn independently they agree only "
+                         "by coincidence - measured on the nairy "
+                         "release, ZERO of the rows carrying both held "
+                         "a pairing the source contains. The direction "
+                         "is CHECKED: a parent that carries more than "
+                         "one child in the source is REFUSED rather "
+                         "than silently resolved. Repeat per pair.")
+    ap.add_argument("--coded", action="append", default=[],
+                    metavar="COL",
+                    help="declare a column as a CODED VOCABULARY - a "
+                         "label that happens to look like a number. "
+                         "An MS-DRG (001-999) or an ICD-10 code read "
+                         "as a quantity publishes quantiles, and "
+                         "generation then interpolates BETWEEN codes "
+                         "and emits arithmetic artifacts like 859.0. "
+                         "A declared code is modelled as levels, is "
+                         "screened to the values at least k PATIENTS "
+                         "carry, and is NEVER replaced by an invented "
+                         "label: every released value is a real code, "
+                         "with the withheld share reported. Repeat "
+                         "the flag per column.")
     ap.add_argument("--ordinal", action="append", default=[],
                     metavar="COL=a,b,c",
                     help="declare an ORDER on a categorical, lowest "
@@ -641,6 +667,8 @@ def main(argv=None, args=None):
         " --enforce-constraints" if a.enforce_constraints else "",
         "" if a.refine_sweeps == 2
         else " --refine-sweeps " + str(a.refine_sweeps),
+        "".join(" --pair " + o for o in a.pair),
+        "".join(" --coded " + o for o in a.coded),
         "".join(" --ordinal " + o for o in a.ordinal),
         " --emit-spec" if a.emit_spec else "",
         " --exclude " + a.exclude if a.exclude else ""))
@@ -654,6 +682,14 @@ def main(argv=None, args=None):
         die("a required package is missing ({}). Install them with:\n"
             "    python -m pip install -r requirements.txt".format(e))
 
+    coded = set(c.strip() for c in a.coded if c.strip())
+    from synthkit import codepair as _CP
+    pairs = []
+    for item in a.pair:
+        try:
+            pairs.append(_CP.parse(item))
+        except ValueError as e:
+            die(str(e))
     ordinals = {}
     for item in a.ordinal:
         if "=" not in item:
@@ -701,6 +737,22 @@ def main(argv=None, args=None):
     # does not - a run over somebody's notes tab should not be
     # silent about which tab it read.
     say("  read {}".format(_how))
+    unknown_pair = sorted({c for pr in pairs for c in pr
+                           if c not in df.columns})
+    if unknown_pair:
+        die("--pair names {} which {} not a column in {}".format(
+            ", ".join(unknown_pair),
+            "is" if len(unknown_pair) == 1 else "are", a.src))
+    unknown_cod = [c for c in coded if c not in df.columns]
+    if unknown_cod:
+        die("--coded names {} which {} not a column in {}".format(
+            ", ".join(sorted(unknown_cod)),
+            "is" if len(unknown_cod) == 1 else "are", a.src))
+    both = sorted(set(coded) & set(ordinals))
+    if both:
+        die("--coded and --ordinal both name {} - a coded vocabulary "
+            "has no order to declare, so one of the two is a "
+            "mistake".format(", ".join(both)))
     unknown_ord = [c for c in ordinals if c not in df.columns]
     if unknown_ord:
         die("--ordinal names {} which {} not a column in {}"
@@ -781,7 +833,8 @@ def main(argv=None, args=None):
         say("typing columns - no discovery, this is the quick look")
         bp = B.build(df, {"claims": [], "unexplained": [],
                           "skipped": []},
-                     group_by=a.group_by, ordinals=ordinals)
+                     group_by=a.group_by, ordinals=ordinals,
+                     coded=coded)
         _report_types(bp, df, say)
         say("")
         say("that is the typing only. Nothing was discovered and "
@@ -858,7 +911,7 @@ def main(argv=None, args=None):
 
     cat = discover(df, group_by=a.group_by, seed=a.seed,
                    holdout_frac=a.holdout, progress=progress,
-                   ordinals=ordinals,
+                   ordinals=ordinals, coded=coded,
                    expand_by=getattr(a, "expand_by", None))
     # SAY WHICH RULE CHOSE THE SEARCH COLUMNS, and say it whichever
     # rule ran. A flag that is read and not reported is the
@@ -937,7 +990,7 @@ def main(argv=None, args=None):
             .format(_xk))
     say("building the blueprint")
     bp = B.build(df, cat, group_by=a.group_by, time_col=time_col,
-                 ordinals=ordinals)
+                 ordinals=ordinals, coded=coded)
     # WHICH COLUMNS WERE READ AS DATES, AND WHAT IT COST.
     #
     # A date that does not parse becomes missing, and missing is
@@ -1308,6 +1361,31 @@ def main(argv=None, args=None):
     # provenance was written and is splatted in here, so a keyword
     # the engine receives cannot be one the run failed to record.
     g = generate(bp, seed=a.seed, report=rep, **_gen_args)
+    # A DERIVED CODE IS LOOKED UP, NOT DRAWN, so the pair cannot
+    # disagree. This runs AFTER generation and BEFORE the write,
+    # because the map is screened by what the released file actually
+    # contains - a parent value the output never emitted has no
+    # business carrying a child into it.
+    if pairs:
+        rep["code_pairs"] = []
+        for child, parent in pairs:
+            spec = _CP.learn(df, child, parent, released=g)
+            did = _CP.apply(g, spec)
+            did["pairs_known"] = spec["pairs_known"]
+            ver = _CP.verify(df, g, child, parent)
+            did["verify"] = ver
+            rep["code_pairs"].append(did)
+            say("derived {} from {} - {} pairing(s) read from the "
+                "source, {} row(s) set, {} left empty because the "
+                "parent was not in the map: {}".format(
+                    child, parent, spec["pairs_known"],
+                    did.get("rows_set"),
+                    did.get("rows_parent_unmapped_so_child_left_empty"),
+                    ver.get("verdict")))
+            if str(ver.get("verdict", "")).startswith("INCOHERENT"):
+                die("the derived pairing is still incoherent, which "
+                    "means the derivation did not take: {}".format(
+                        ver.get("verdict")))
     g.to_csv(out / "generated.csv", index=False, encoding="utf-8")
     say("{} rows for {} patients -> generated.csv".format(
         rep["rows"], rep["patients"]))
@@ -1364,7 +1442,7 @@ def main(argv=None, args=None):
 
     say("comparing source against generated")
     fid = compare(df, g, bp, a.group_by, time_col,
-                  ordinals=ordinals, gen_report=rep)
+                  ordinals=ordinals, gen_report=rep, coded=coded)
     fid["dials"] = fid_dials
     fid["generation"] = rep
     # THE REPORT CHECKED AGAINST ITSELF, before anybody reads it.
@@ -2790,7 +2868,7 @@ def dyn_gradeable(sv, gv, floor=None):
 
 
 def compare(df, g, bp, group_by, time_col, ordinals=None,
-            gen_report=None):
+            gen_report=None, coded=None):
     """Source against generated, column by column."""
     import numpy as np
     import pandas as pd
@@ -2811,8 +2889,10 @@ def compare(df, g, bp, group_by, time_col, ordinals=None,
     # blueprint names that could not be rebuilt at all.
     _vocab = blueprint_vocab(bp)
     Xs, _, _, _, _ = prepare(df, group_by, ordinals=ordinals,
+                             coded=coded,
                              vocab=_vocab)
     Xg, _, _, _, _ = prepare(g, group_by, ordinals=ordinals,
+                             coded=coded,
                              vocab=_vocab)
     gt = "visit_number" if "visit_number" in g.columns else None
     ds = measure(df, Xs, group_by, time_col)

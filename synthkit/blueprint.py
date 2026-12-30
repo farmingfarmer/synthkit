@@ -626,7 +626,8 @@ def _numeric_marginal(s: pd.Series, groups=None,
 
 def _categorical_marginal(s: pd.Series, groups=None,
                           k: int = 10,
-                          raw: Optional[pd.Series] = None
+                          raw: Optional[pd.Series] = None,
+                          coded: bool = False
                           ) -> Dict[str, Any]:
     counts = s.dropna().astype(str).value_counts()
     counts_all = counts
@@ -651,7 +652,33 @@ def _categorical_marginal(s: pd.Series, groups=None,
         # cries wolf every time teaches everyone to ignore warnings.
         rare_share = float(counts.reindex(rare).fillna(0).sum()) / total
         counts = counts.drop(index=rare, errors="ignore")
-    kept = counts.iloc[:MAX_LEVELS_KEPT]
+    if coded:
+        # `__other__` IS NOT A CODE. It is the honest placeholder for
+        # everything the level cap folded away, and on an ordinary
+        # categorical it belongs in the output - it says "a value we
+        # could not publish" rather than inventing one. In a column
+        # a grouper reads it is the same failure as a fake code with
+        # better manners: the row carries no usable diagnosis and the
+        # recipient's tool still cannot process it.
+        #
+        # Dropping it here renormalises its mass over the codes that
+        # DID clear the floor, so every released value is a real code
+        # and the column stays dense. The cost is that the rare tail's
+        # mass lands on commoner codes, which is what `withheld_codes`
+        # below states.
+        from .discover import OTHER as _OTHER
+        counts = counts.drop(index=[_OTHER], errors="ignore")
+    # A DECLARED CODE PUBLISHES EVERY VALUE THE k RULE PERMITS.
+    # `MAX_LEVELS_KEPT` bounds an ordinary categorical so a 1,436-value
+    # column does not explode the artifact, and a level outside it is
+    # a real limit the `tail` record states. For a coded vocabulary
+    # that cap is the wrong instrument twice over: the k screen has
+    # ALREADY removed everything unpublishable, so what the cap cuts
+    # is real codes that were cleared for release - and a recipient
+    # asked for "full fidelity minus the privacy floor" gets the floor
+    # plus an arbitrary cardinality limit. Measured on a 205-code
+    # fixture: 115 codes cleared k and 60 were published.
+    kept = counts if coded else counts.iloc[:MAX_LEVELS_KEPT]
     out = {
         "type": "levels",
         "levels": [{"value": str(k2), "p": round(float(v) / total, 6)}
@@ -717,7 +744,42 @@ def _categorical_marginal(s: pd.Series, groups=None,
             unpub_counts = allc[[v not in pub for v in allc.index]]
     if unpub_counts is None:
         unpub_counts = counts_all.reindex(rare).dropna()
-    if len(unpub_counts) >= k:
+    # A DECLARED CODE IS NEVER INVENTED, AND THE REASON IS THAT
+    # SOMEBODY LOOKS IT UP. The shape path below exists for a column
+    # of order ids or free text, where no label is publishable and the
+    # only thing worth carrying is the cardinality and the skew. An
+    # ICD-10 code is the opposite: the label IS the content, it is
+    # public reference data that names nobody, and a consumer feeds it
+    # to a grouper or a validator. Cardinality is worth nothing to
+    # either.
+    #
+    # Measured on the nairy release, which published 40 real
+    # diagnosis codes AND INVENTED 401 MORE to reproduce the
+    # distinct-count: 28.4% of released rows carried a code that does
+    # not exist in ICD-10, on a file whose recipient had asked for DRG
+    # work. Privacy never asked for that - the 40 are exactly what
+    # cleared the floor, and the padding was pure harm.
+    #
+    # So a declared code publishes the levels the k rule permits and
+    # NOTHING ELSE. The withheld share is reported rather than filled
+    # in, because a stated limit costs nothing and a filled-in one
+    # costs the recipient their evaluation.
+    if coded:
+        if len(rare):
+            out["withheld_codes"] = {
+                "distinct": int(len(rare)),
+                "share": round(rare_share, 6),
+                "min_patients": k,
+                "note": "these are REAL codes held by fewer than {} "
+                        "patients, so they are withheld rather than "
+                        "published. They are NOT replaced by invented "
+                        "labels: every code in this column is a real "
+                        "code. Their share of rows is redistributed "
+                        "over the codes that cleared the floor, so "
+                        "the column stays dense and the rare tail is "
+                        "absent rather than faked.".format(k),
+            }
+    elif len(unpub_counts) >= k:
         rare_counts = unpub_counts
         if True:
             arr = np.sort(rare_counts.to_numpy(dtype=float))
@@ -1214,7 +1276,8 @@ def build(df: pd.DataFrame,
           max_predictors: int = 3,
           time_col: Optional[str] = None,
           k: int = 10,
-          ordinals: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+          ordinals: Optional[Dict[str, Any]] = None,
+          coded: Optional[Any] = None) -> Dict[str, Any]:
     """A spec from a frame and the catalogue discovered on it."""
     from .discover import _source, prepare
     from .dynamics import measure as measure_dynamics
@@ -1228,7 +1291,7 @@ def build(df: pd.DataFrame,
     # thing to want to do.
     df = df.reset_index(drop=True)
     X, identifiers, dates, quantities, setspecs = prepare(
-        df, group_by, ordinals=ordinals, k=k)
+        df, group_by, ordinals=ordinals, k=k, coded=coded)
     n_rows = len(df)
     gvals = (df[group_by].astype(str).to_numpy()
              if group_by and group_by in df.columns else None)
@@ -1286,7 +1349,8 @@ def build(df: pd.DataFrame,
                                else _categorical_marginal(
                                    s, gvals, k,
                                    raw=(df[c] if c in df.columns
-                                        else None)))),
+                                        else None),
+                                   coded=bool(coded) and c in coded))),
             "dials": {
                 "coverage": None,
                 "shift": None if numeric else "n/a",

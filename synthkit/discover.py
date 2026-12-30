@@ -118,7 +118,8 @@ def prepare(df: pd.DataFrame,
             ordinals: Optional[Dict[str, Any]] = None,
             k: int = 10,
             expand_by: Optional[str] = None,
-            vocab: Optional[Dict[str, Any]] = None):
+            vocab: Optional[Dict[str, Any]] = None,
+            coded: Optional[Any] = None):
     """Typed frame: numerics as float with NaN, DATES as days since
     DATE_ORIGIN, everything else as a capped category. Blanks become
     NaN rather than a level, so `missing` is one concept and not three
@@ -185,7 +186,8 @@ def prepare(df: pd.DataFrame,
                 del cols[c]
                 del dates[c]
             continue
-        if s.dtype == object:
+        _is_coded = bool(coded) and c in coded
+        if _is_coded or s.dtype == object:
             s = s.astype(str).str.strip()
             s = s.mask(s.str.lower().isin(
                 ["", "nan", "none", "null", "na", "n/a"]))
@@ -196,11 +198,31 @@ def prepare(df: pd.DataFrame,
             q = ordinal_spec(ordinals[c], s)
             cols[c] = to_number(s, q)
             quantities[c] = q
-        elif _is_numeric(s):
+        elif _is_numeric(s) and not _is_coded:
             cols[c] = pd.to_numeric(s, errors="coerce").astype(float)
         else:
-            d = date_kind(s)
-            q = quantity_kind(s) if d is None else None
+            # A DECLARED CODE IS A LABEL THAT HAPPENS TO LOOK LIKE A
+            # NUMBER, AND NOTHING HERE CAN TELL THE TWO APART. An
+            # MS-DRG is 001-999 and reads as a perfectly good
+            # quantity; modelled as one it publishes QUANTILES, and
+            # generation then interpolates BETWEEN codes and emits
+            # values like `859.0` - arithmetic artifacts wearing the
+            # shape of a code. Measured on the nairy release: 352 of
+            # its DRG identifiers were neither a real code nor an
+            # obvious placeholder, and the identifier could not agree
+            # with its own description on a single row, because one
+            # was drawn from a curve and the other from a vocabulary.
+            #
+            # So the operator DECLARES it, exactly as `--ordinal`
+            # declares an order: no test on the strings is entitled to
+            # a second opinion and the engine has no way to form one.
+            # `not _is_coded` on the numeric branch, and the two
+            # suppressions below, are the whole mechanism - a code
+            # falls through to the category branch, because a code is
+            # a level.
+            d = None if _is_coded else date_kind(s)
+            q = (None if _is_coded
+                 else (quantity_kind(s) if d is None else None))
             if d is not None:
                 cols[c] = to_ordinal(s, d["parsed_format"])
                 dates[c] = d
@@ -580,6 +602,7 @@ def discover(df: pd.DataFrame,
              interaction_ratio: float = 1.5,
              progress=None,
              ordinals: Optional[Dict[str, Any]] = None,
+             coded: Optional[Any] = None,
              expand_by: Optional[str] = None
              ) -> Dict[str, Any]:
     """A catalogue of what explains each column, confirmed out of
@@ -587,7 +610,8 @@ def discover(df: pd.DataFrame,
     'these predict that'."""
     rng = np.random.RandomState(seed)
     X_all, identifiers, dates, _q, _sets_found = prepare(
-        df, group_by, ordinals=ordinals, expand_by=expand_by)
+        df, group_by, ordinals=ordinals, expand_by=expand_by,
+        coded=coded)
 
     # Split BY PATIENT. Visits from one person are not independent, so
     # a row-wise holdout leaks the same patient into both halves and
