@@ -12,6 +12,25 @@
 # ---------------------------------------------------------------
 data/phase2_run/
 data/real*/
+
+# AND A REAL EXTRACT ARRIVED UNDER A NAME NONE OF THOSE MATCH.
+# `data/nairy_data/` holds five raw clinical CSVs on the data
+# machine - "Synth Visits-Demographics.csv" and four siblings -
+# and not one of `data/real*/`, `*_real*.csv` or
+# `tidy_visits*.csv` covers them. This remote is PUBLIC, so one
+# `git add -A` on that machine would have published real patient
+# records. The directory name says SYNTH and the contents are
+# not; the same shape as the IAM policy that sat in the repo
+# directory under a chat-export name. Ignore the whole directory
+# by name, and ignore the FILE names too so a copy landing
+# anywhere else is covered - the path-anchored rules above were
+# defeated by placement once already.
+data/nairy_data/
+Synth Visits-Demographics*.csv
+Synth Labs*.csv
+Synth Meds*.csv
+Synth Problem*.csv
+Synth Vitals*.csv
 *_real*.csv
 *_real*profile.json
 tidy_visits*.csv

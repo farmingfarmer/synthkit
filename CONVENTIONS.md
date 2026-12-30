@@ -1,6 +1,201 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **A REAL CLINICAL EXTRACT SAT IN THE REPO DIRECTORY UNDER A NAME
+  THE IGNORE RULES DO NOT MATCH, AND THE REMOTE IS PUBLIC
+  (2026-12-29).** `data/nairy_data/` holds five raw CSVs on the
+  data machine - `Synth Visits-Demographics.csv` and four
+  siblings - and `git check-ignore` answered **NOT IGNORED**.
+  None of `data/phase2_run/`, `data/real*/`, `*_real*.csv` or
+  `tidy_visits*.csv` covers them: the tidy OUTPUT was protected
+  and the INPUT it was built from was not. One `git add -A` on
+  that machine would have staged real patient records to a public
+  repository.
+- **THE DIRECTORY NAME SAYS SYNTH AND THE CONTENTS ARE NOT, which
+  is why reading the name was not enough.** This file already
+  records the identical shape for an IAM policy sitting in the
+  repo directory under a chat-export name, and records that the
+  personal scan cannot help - it hunts a handle, a username and a
+  laptop model, none of which a clinical row resembles. A tracked
+  -data inventory and a row-count ceiling exist for the case where
+  a FIXTURE is overwritten by the real thing; neither fires on a
+  NEW directory nobody listed.
+- **IGNORED BY DIRECTORY AND BY FILE NAME, because placement has
+  already defeated a path-anchored rule once.** This file records
+  a `--window` run whose `%USERPROFILE%` failed to expand writing
+  15 MB of real-derived output to a stray folder in the repo root,
+  where no `data/...` pattern matched it. So the five names are
+  ignored wherever they land as well as the directory. Verified
+  both ways, and verified that the mimic fixtures are NOT
+  over-ignored - an ignore rule that also hides the tracked
+  synthetic fixtures would break the suites that read them.
+- **AND IT WAS FOUND BY A CHECK OF MINE THAT COULD NOT FAIL.** The
+  package verifier asserts that no artifact carries a real
+  PERSON_ID, MRN or date of birth - and it printed `source
+  identifiers to look for: 0 person, 0 mrn, 0 dob`, so all
+  eighteen of those assertions passed by having NOTHING to look
+  for. The path it read was wrong. A clean verdict from a check
+  with an empty needle is the worst kind of pass, and the only
+  reason the exposure surfaced is that the vacuous line was
+  printed BESIDE the verdict rather than hidden behind it.
+
+- **A LOCKED REDIRECT TARGET FAILS SILENTLY AND LEAVES A ZERO-BYTE
+  LOG, WHICH READS EXACTLY LIKE A JOB THAT NEVER LAUNCHED
+  (2026-12-29).** Six attempts to relaunch a detached arm all came
+  back with no python running and `attr.log` at 0 bytes - through
+  `start BAT`, `start cmd /c BAT`, an inline command, and a bat
+  instrumented to echo its own first step. Every diagnosis was
+  wrong: the PATH, the quoting, the line length, the Store python
+  stub. The answer arrived only when the command was run in the
+  FOREGROUND, where cmd prints what it had been swallowing:
+  **"The process cannot access the file because it is being used
+  by another process."** An earlier `start`-spawned console was
+  still holding that log open with its own redirect, so every
+  later redirect failed before the command ran - and a failed
+  redirect produces NO output anywhere, including no error.
+- **SO A ZERO-BYTE LOG HAS A THIRD CAUSE, and this file already
+  records the other two.** It records that an 8-byte log is a
+  failed launch and that a healthy block-buffered run also sits
+  at 8 bytes; the third is a redirect that could not open its
+  target at all. The three are told apart by RUNNING THE COMMAND
+  IN THE FOREGROUND ONCE - the console prints the refusal that a
+  redirect swallows - and the cheap fix is a FRESH log name,
+  which sidesteps the lock without hunting the window holding it.
+- **AND THE INSTRUMENTED BAT COULD NOT SEE IT EITHER, which is
+  what made it expensive.** Echoing `BATSTART` as the bat's first
+  action was supposed to separate "the bat never ran" from "the
+  bat ran and the command failed" - and that echo was ITSELF
+  redirected to the locked file, so it vanished too and the
+  evidence pointed at the wrong half. A diagnostic that writes
+  through the same channel it is diagnosing cannot separate
+  anything, which is the probe-has-the-fault-it-is-diagnosing
+  shape this file already records for a hand-rolled token split.
+- **AND I DROVE TWO SESSIONS AT ONCE WHILE DIAGNOSING IT.** The
+  foreground run was launched with `nohup ... &` and a liveness
+  probe was sent 50 seconds later, so two commands were typed
+  into one console - the one-driver rule this file states
+  plainly, broken in the middle of an entry about careful
+  diagnosis. The probe returned "no refusal", which I read as
+  "the job is not running" when it may equally have been the
+  probe racing the launch.
+
+- **A PHI DETECTOR REPORT ABOUT THE INPUT IS NOT A STATEMENT
+  ABOUT THE OUTPUT, AND I ACTED ON TWO OF SIX FINDINGS AND CALLED
+  IT SCRUBBED (2026-12-29, the nairy release).** `scrub
+  --group-by PERSON_ID` named SIX findings including
+  `BIRTH_DATE | birthdate | drop`. I acted on two, left the birth
+  date in the fitted frame, and then spent hours measuring the
+  DRIFT of a column that should never have been generated at all.
+  A date of birth is a direct identifier under Safe Harbor and the
+  only thing a release needs is the AGE AT THE ENCOUNTER, which
+  the extract already carries. The operator's correction was
+  blunt and it was right.
+- **THE CHECK THAT WOULD HAVE CAUGHT IT IS RUNNING THE DETECTOR ON
+  THE FILE THAT SHIPS.** Every scrub reading that night was taken
+  on the INPUT, and the output was never asked the same question -
+  so a column surviving into `generated.csv` was invisible to the
+  one tool built to find it. The release is now verified on the
+  released file: 2 findings, both service dates, and `BIRTH_DATE
+  in output: no`, `ENCOUNTER_ID: no`, `ENCOUNTER_MRN: no`,
+  `AGE max 90.0 over 90: 0` asserted DIRECTLY rather than inferred
+  from a count, because the detector naming a column and somebody
+  acting on it turned out to be two different things.
+- **AND THE REMEDY LIST IS NOT A MENU.** `scrub` already carries
+  `drop` against a birth date and `generalise` against a service
+  date precisely so the two are not confused; the fault was
+  reading the report and choosing. Act on every finding or record
+  why not, in the artifact, where the next person reads it.
+
+- **MOST OF THE CODE VALUES IN A HIGH-CARDINALITY COLUMN ARE
+  INVENTED, AND NOTHING TOLD THE RECIPIENT (2026-12-29).** A level
+  held by fewer than k patients cannot be published and publishing
+  NOTHING destroys the column, so this engine publishes the
+  column's SHAPE and INVENTS the labels - which is the privacy rule
+  working and is a trap for anybody who runs a code validator.
+  Measured on the nairy release, every figure spelled by the
+  machine:
+      column                   in file  real  invented  rows inv
+      PRIMARY_DIAGNOSIS_CODE       441    40       401     1,306
+      MS_DRG_SOURCE_STRING         141    18       123       367
+      DISCHARGE_TYPE                26    12        14        61
+      FACILITY_DISPLAY              18     7        11        44
+  **Forty of four hundred and forty-one diagnosis codes are real,
+  and 28.4% of rows carry a code that does not exist in ICD-10.**
+  The recipient asked for DRG work; eighteen of a hundred and
+  forty-one DRG strings are real codes. That belongs at the TOP of
+  the release notes rather than in a footnote, and it is now
+  generated from the artifacts so it cannot drift.
+- **AND IT IS NARROWER THAN MY FIRST READING SAID, BECAUSE A SET
+  IS NOT A CATEGORY OF ITS COMBINATION STRINGS.** The first run of
+  that probe compared the joined CELL and reported `active_drugs`
+  at **0.0% real** - every combination of any width is
+  near-unique, so the overlap reads zero whatever the tokens are,
+  and it would have been a false alarm about the most carefully
+  screened columns in the file. Compared by TOKEN, every set
+  column is **100% real**: active_drugs 822 of 822, problems 82 of
+  82, the diagnosis description list 52 of 52, surgical_procedures
+  15 of 15, lab_nonnumeric 10 of 10. A token clears the floor on
+  its own; a combination never does. This file already records
+  that distinction and the probe committed it anyway.
+- **AND THE SPELLING RULE EARNED ITS PLACE BY A FACTOR OF TEN.** I
+  read `441     40    9.1%` off that screen as **89.1% real** - the
+  "40" and the "9.1%" had merged - and nearly wrote it into the
+  release notes. Spelled by the machine it is **9.1%**, so the
+  misread flattered by an order of magnitude in the one direction
+  that matters. Anything that decides something crosses in words.
+
+- **A DECLARED SIZE IDENTITY WAS SHORT BY EXACTLY ONE ON 330 ROWS,
+  AND FOUR HYPOTHESES DIED BEFORE THE SHAPE WAS EVEN READ
+  (2026-12-29).** `data_dictionary` reported
+  `active_drugs_count agrees with len(active_drugs) on 92.8%` -
+  and a constraint is declared only where the SOURCE satisfies it
+  exactly, with generation enforcing one by COPYING, so a declared
+  identity that disagrees has a mechanism. Refuted in order: the
+  published VOCABULARY (0 of the bad rows sit at its ceiling and
+  no count asks beyond it), the bound PIN's ceiling (0 rows at it),
+  the published FLOOR (it is 0.0, so nothing is raised to 1), and
+  the presence MASK (the count is absent on no row). The READER
+  was refuted too - `read_frame` uses `keep_default_na=False`, so
+  blanks genuinely stay blank.
+- **WHAT THE SEPARATING PROBE FOUND IS THAT THE GAP IS ALWAYS
+  EXACTLY ONE AND ONLY EVER AT THE SMALLEST SIZES.** 9.79% of rows
+  asking 0-5 and **ZERO** at every larger band, with `len(set)`
+  never above the count. Read raw with no na folding there is ONE
+  shape and no other: the cell is `''` and the count is `'1.0'`.
+  An empty set with a count of one. Asking the facts that
+  SEPARATE the candidates answered in one probe what four rounds
+  of reasoning had got wrong.
+- **THE REPAIR IS THE SIDE THE CONSTRAINT NAMES, AND IT COSTS
+  NOTHING.** The set is the richer object and its empty SHARE is
+  already right (0.469 generated against a published 0.474), so
+  the count is what is wrong - and writing `len(set)` moves the
+  count's zero mass TOWARD the source rather than away, which
+  makes it a correction rather than a trade. 330 rows on
+  `active_drugs_count`, 18 on `problems_count`, 0 on
+  `surgical_procedure_count`, with the 65 untouched columns
+  asserted byte-identical. All three identities now read
+  **100.0%**, confirmed by `data_dictionary` - a different tool
+  from the one that made the change.
+- **AND THE WHOLE GATE WAS RE-READ ON ONE RULER, because a repair
+  judged only on the criterion it aims at is how a regression
+  ships as a fix.** Both runs through `regate` together: direction
+  64/77, close 51/77, **inverted 0**, token shares 97/97, empty
+  rate 5/5, shapes 11/18, surfaces 5/14, dynamics 13/21 - IDENTICAL
+  on every criterion, and 94 close on the 174 shared pairs both
+  ways. The two files demonstrably differ by 348 verified cells,
+  so this is not two readings of one arm: **no gate criterion
+  grades a set-size identity**, which is the same blindness this
+  file already records for visit spacing.
+- **AND THE RE-READ'S OWN COVERAGE NUMBER WAS THE WRONG ALARM.**
+  `regate` reported `coverage FAIL 43/65` on BOTH runs while the
+  run`s own record reads `coverage_ok 65` and an independent probe
+  on the written files finds ZERO columns off by more than 0.05.
+  Two measurements agree and the third carries its own printed
+  caveat - "a rendered date comes back as text and is parsed
+  again". Three numbers, and the alarming one was the one with a
+  stated reason to differ. Read the caveat before acting on the
+  verdict.
+
 - **THE AXIS WAS READ OFF A KEY THAT HAS NEVER EXISTED, AND IT
   TURNED A WRONG KEY INTO WHAT LOOKED LIKE A FIDELITY COLLAPSE
   (2026-12-28).** `build` writes the time axis into the `patients`
