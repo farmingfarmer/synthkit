@@ -98,8 +98,18 @@ RUN python -m pip install --no-cache-dir --upgrade pip setuptools wheel \
 # RUN AS NOBODY. A process that cannot write outside its work
 # directory cannot leave anything behind in a shared account.
 RUN useradd -m -u 10001 synth && mkdir -p /work && chown synth /work
-USER synth
+COPY docker-entrypoint.py /usr/local/bin/synthkit-entrypoint
+RUN chmod 0755 /usr/local/bin/synthkit-entrypoint
 WORKDIR /work
+
+# NO `USER synth` HERE, AND THAT IS THE POINT. The entrypoint starts
+# as root, chowns whatever writable volume the task definition gave
+# us - an ECS volume mounts EMPTY and ROOT-OWNED, hiding the chown
+# above - and THEN drops to uid 10001 before exec'ing the CLI. So
+# the fit still runs unprivileged; root exists for a few
+# milliseconds of setup. Running the whole application as root
+# (`"user": "0"` in the task definition) is the alternative and is
+# strictly worse.
 
 # THE NET IS PART OF THE IMAGE, so a deployment can prove the
 # tool works before it is pointed at an extract:
@@ -137,5 +147,5 @@ ENV PYTHONUNBUFFERED=1
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD synthkit version > /dev/null 2>&1 || exit 1
 
-ENTRYPOINT ["synthkit"]
+ENTRYPOINT ["/usr/local/bin/synthkit-entrypoint"]
 CMD ["batch", "--help"]

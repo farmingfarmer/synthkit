@@ -174,15 +174,36 @@ STATUS_VERIFIED = (
     "reach a registry other people pull from. That also proves "
     "the role's ECR write permission BY USE rather than by "
     "reading a policy.",
+    "A TASK HAS RUN ON FARGATE IN THE ACCOUNT, from the task "
+    "definition family `synthkit-batch`, on the `synthkit-cluster` "
+    "cluster. The image PULLED in 13 seconds into a PRIVATE subnet "
+    "with NO public IP and no NAT gateway in the account, and "
+    "CloudWatch Logs received the container's output. So ECR "
+    "reachability, the execution role, the log configuration and "
+    "the network are measured rather than argued - and the VPC "
+    "interface endpoints this module once asked for are NOT "
+    "needed.",
+    "The container starts and reaches our own code there: the run "
+    "printed SYNTHKIT BATCH and failed afterwards, inside "
+    "`cmd_batch`, which is an application fault rather than an "
+    "infrastructure one.",
 )
 STATUS_OWED = (
     "`synthkit batch` has NOT been run inside the ACCOUNT. It "
     "runs end to end in the container locally; what is owed is "
     "the same run against an s3:// source and prefix, which is a "
     "different thing and the one that matters.",
-    "No run has used a TASK ROLE. The credentials so far were a "
-    "pasted session, which is not what a deployment will use.",
-    "No task definition exists IN THE ACCOUNT. `cloud-task` generates one with our half filled and theirs marked, which is a template rather than a deployment.",
+    "The TASK ROLE has not been shown to READ the source. A "
+    "Fargate run reached `cmd_batch` and died at the temporary "
+    "directory, which is BEFORE `fetch_source`, so "
+    "`Synthkit-Dev-ECS-Task-Role`'s s3:GetObject is still "
+    "untested. An interactive identity reading the object in the "
+    "console proves nothing about it - they are different "
+    "principals.",
+    "Nothing has been PUBLISHED from a task. The write half of "
+    "the task role - s3:PutObject into the output prefix - is "
+    "untested, and it fails at the END of a fit rather than the "
+    "start, so it is the expensive one to discover late.",
     "No bucket requiring server-side encryption has been written "
     "to, so the --sse path is code and checks rather than a "
     "measurement.",

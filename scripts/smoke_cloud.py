@@ -466,10 +466,41 @@ def main():
     # The check is on the SHAPE rather than on the text, so a
     # future command that runs python in this image has to
     # override the entrypoint too.
-    ep = "synthkit" in dockerfile.split("ENTRYPOINT")[-1][:40]
-    check("the image's ENTRYPOINT is the console script, which is "
+    # THE ENTRYPOINT IS A WRAPPER NOW, AND THE OLD TEST PASSED ON
+    # IT BY COINCIDENCE. It asked whether "synthkit" appears in the
+    # ENTRYPOINT line, and `/usr/local/bin/synthkit-entrypoint`
+    # contains that substring - so the check stayed green while no
+    # longer testing what it says. What makes a bare `python`
+    # argument a SUBCOMMAND is that the entrypoint ends up exec'ing
+    # the console script, so that is what is asserted, in both
+    # halves.
+    ep_line = dockerfile.split("ENTRYPOINT")[-1][:60]
+    entry_src = (ROOT / "docker-entrypoint.py").read_text(
+        encoding="utf-8")
+    check("the image's ENTRYPOINT is the privilege-dropping "
+          "wrapper", "synthkit-entrypoint" in ep_line)
+    check("and the wrapper EXECS the console script, which is "
           "what makes a bare `python ...` argument a subcommand "
-          "rather than an interpreter", ep)
+          "rather than an interpreter",
+          'execvp("synthkit"' in entry_src)
+
+    # THE WRAPPER EXISTS TO DROP PRIVILEGES, AND A WRAPPER THAT
+    # FORGOT TO WOULD RUN THE WHOLE FIT AS ROOT WHILE EVERY OTHER
+    # CHECK STAYED GREEN. Measured in a container on 2026-12-31:
+    # with the drop, `entrypoint: running as uid 10001`; the fit
+    # is unprivileged and only the chown is not.
+    check("the entrypoint drops privileges before exec",
+          "os.setuid(" in entry_src and "os.setgid(" in entry_src)
+    check("and it chowns the mounted volume first, because an ECS "
+          "volume mounts EMPTY and ROOT-OWNED over the image's "
+          "own chown", "os.chown(" in entry_src)
+    # AND THE DOCKERFILE MUST NOT SET `USER synth`, or the
+    # entrypoint never runs as root and the chown cannot happen -
+    # which is exactly the live Fargate failure this fixes.
+    check("the Dockerfile does NOT pin USER before the entrypoint, "
+          "so the wrapper can chown and then drop",
+          not any(ln.strip().startswith("USER ")
+                  for ln in dockerfile.splitlines()))
     doc_aws = (ROOT / "docs" / "AWS.md").read_text(
         encoding="utf-8")
     for where, text in (("docs/AWS.md", doc_aws),

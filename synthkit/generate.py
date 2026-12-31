@@ -441,6 +441,26 @@ COPY_PRESENCE_FROM_SOURCE = False
 # written down before the arm runs.
 COPY_PRESENCE_MODEL = False
 
+# CHOOSE THE COPY'S PRESENT ROWS WHERE ITS PARENT VARIES.
+#
+# A partially-covered column is not present on a RANDOM subset. The
+# extract records `procedure_quantity` on the admissions that HAD
+# procedures, and those are the longer stays - so its rows carry a
+# `span_days` that varies, on a column that is 98.38% zero overall.
+# Measured: the source's present rows are enriched 4.58x in the
+# parent's own variability and the engine's mask is enriched 1.01x,
+# which is 76% of that pair's whole gap. The other 24% is the dense
+# count's own loss, and fixing THAT alone leaves the pair at about
+# +0.208 against a published +0.459 - still a miss. This is the
+# larger half.
+#
+# A THIRD MECHANISM, and the two before it are refuted rather than
+# forgotten: `--copy-presence-model` aims at the source's own
+# presence RULE and was measured worse than flat on three seeds,
+# and the child-residual solve selects on the CHILD. This selects
+# on the PARENT, which is what bounds the rank correlation.
+COPY_PRESENCE_PARENT = False
+
 # CONSUME THE PUBLISHED MASS AT A NON-ZERO FLOOR.
 #
 # `zero_share` puts a count's point mass back at ZERO, by rank, and
@@ -456,6 +476,65 @@ COPY_PRESENCE_MODEL = False
 # - and the whole-column band gap against the SOURCE from 0.0295
 # to 0.0252.
 FLOOR_SHARE = False
+# Carry a published point mass into the POOL the cyclic refinement
+# sweep re-ranks onto, as well as into the relationship draw.
+#
+# OFF, and the reason is a measured TRADE rather than caution. On a
+# fixture at the extract's own coordinates it lands the marginal
+# EXACTLY - span's zero share 0.95092 -> 0.98375 against a published
+# 0.98375 - and that opens the presence-enrichment band from 1.50x to
+# 4.43x against a source 4.57x. It also costs the pair: qty~span
+# drift -0.2565 -> -0.3643 and cnt~span -0.0773 -> -0.1790.
+#
+# WHY THE FIXTURE MAY NOT TRANSFER, said rather than assumed: there
+# `span` is oriented as a CHILD of cnt and qty, so its partial curve
+# from cnt is flattened by the `qty == cnt` collinearity and the
+# sweep's ordering carries almost no cnt signal. On the real extract
+# span_days is the PARENT of both. So the marginal half of this
+# measurement is orientation-independent and the PAIR half is not.
+POINT_MASS_IN_POOL = False
+
+
+def _point_mass(base, m):
+    """Put a published point mass back into a drawn multiset.
+
+    ONE implementation, called from two places, because two halves
+    each deciding what a published point mass means is how they come
+    to disagree - and they did: `_apply_numeric` applied this and the
+    MARGINAL POOL the cyclic refinement sweep re-ranks onto did not,
+    so the correction was made and then overwritten. Measured on a
+    fixture at the extract's own coordinates, span's zero share read
+    0.95092 against a published 0.98375 with the sweep on and
+    0.98375 exactly with it off.
+
+    The zeros go to the LOWEST values, so a caller that has already
+    arranged the column by a relationship keeps that arrangement and
+    a caller holding a bare marginal pool gets the right MULTISET -
+    which is all the sweep needs, since it re-ranks onto a sort.
+    """
+    if not m.get("integral"):
+        return base
+    zs = m.get("zero_share")
+    floor = 0.0
+    if zs is None and FLOOR_SHARE:
+        fs = m.get("floor_share")
+        if fs is not None and m.get("v"):
+            zs, floor = fs, float(m["v"][0])
+    if zs is None:
+        return base
+    b = np.asarray(base, dtype=float).copy()
+    fin = np.isfinite(b)
+    nf = int(fin.sum())
+    if not nf:
+        return b
+    want = int(round(float(zs) * nf))
+    idx = np.where(fin)[0]
+    rank = idx[np.argsort(b[idx], kind="stable")]
+    b[rank[:want]] = floor
+    if want < nf:
+        rest = rank[want:]
+        b[rest] = np.maximum(b[rest], floor + 1.0)
+    return b
 # How far the two coverages may differ before the copy is refused.
 COPY_COVERAGE_TOL = 0.05
 
@@ -3718,6 +3797,7 @@ def generate(blueprint: Dict[str, Any],
     # copy-presence tier chose rows for, so the sign question can
     # be asked AFTER every later pass has moved the values.
     cp_pending: Dict[str, Any] = {}
+    pp_pending: Dict[str, Any] = {}
     # Patient-level draws, kept so the collapse can be RE-RUN after
     # the refinement sweeps - see below.
     pat_draws: Dict[str, Any] = {}
@@ -3965,6 +4045,28 @@ def generate(blueprint: Dict[str, Any],
                                             {"column": c,
                                              "from": _cp,
                                              "may_invert": _bad})
+                # THE PARENT-VARYING TIER IS DEFERRED, because
+                # the parent may not exist yet.
+                #
+                # The first cut decided here and silently did
+                # nothing: on a fixture at the extract's own
+                # coordinates the generation order came out
+                # `cnt, qty, span`, so the parent `span` was drawn
+                # AFTER the copy and `_pn not in out` skipped
+                # every time. Both arms then produced byte-identical
+                # output, which is this file's own two-arms-are-one
+                # alarm. The pair is CYCLIC - the contract carries
+                # `qty <- span` and `span <- qty` - so the order is
+                # decided by the trim and cannot be relied on.
+                #
+                # Recording the request and resolving it where the
+                # masks are already re-examined is the same shape
+                # the density-ratio tier uses, and for the same
+                # reason: the decision needs final values.
+                if keep is None and COPY_PRESENCE_PARENT:
+                    _enr = (spec.get("presence_enrichment") or {})
+                    if _enr:
+                        pp_pending[c] = (float(cov), _enr, _cp)
                 if keep is not None:
                     pass
                 elif clus <= 0.0:
@@ -4121,6 +4223,13 @@ def generate(blueprint: Dict[str, Any],
             # column's own previous output - iterating on your own
             # output is how a sweep runs away.
             marg_draw[c] = np.asarray(base, dtype=float).copy()
+            # AND THE POOL CARRIES THE POINT MASS TOO. Without
+            # this the correction above is made and then thrown
+            # away: the cyclic sweep re-ranks onto this pool,
+            # and a bare inverse-CDF draw interpolates straight
+            # across a published zero mass.
+            if POINT_MASS_IN_POOL:
+                marg_draw[c] = _point_mass(marg_draw[c], m)
         if rels and len(base):
             if numeric:
                 _pre = np.asarray(base, dtype=float).copy()
@@ -4282,32 +4391,8 @@ def generate(blueprint: Dict[str, Any],
                 # bound happens to be 0; a count whose mode is its
                 # own minimum needs the same device aimed at that
                 # value instead.
-                _zs = m.get("zero_share")
-                _floor = 0.0
-                if _zs is None and FLOOR_SHARE:
-                    _fs = m.get("floor_share")
-                    if _fs is not None and m.get("v"):
-                        _zs, _floor = _fs, float(m["v"][0])
-                if _zs is not None and len(base):
-                    _b = np.asarray(base, dtype=float)
-                    _fin = np.isfinite(_b)
-                    _nf = int(_fin.sum())
-                    if _nf:
-                        _want = int(round(float(_zs) * _nf))
-                        _idx = np.where(_fin)[0]
-                        # NOT `_order` - that is the module-level
-                        # function this file uses to sequence the
-                        # graph, and binding it here makes it local
-                        # for the whole of `generate`.
-                        _zrank = _idx[np.argsort(_b[_idx],
-                                                 kind="stable")]
-                        _b = _b.copy()
-                        _b[_zrank[:_want]] = _floor
-                        if _want < _nf:
-                            _rest = _zrank[_want:]
-                            _b[_rest] = np.maximum(_b[_rest],
-                                                   _floor + 1.0)
-                        base = _b
+                if len(base):
+                    base = _point_mass(base, m)
 
         cov = spec.get("target_coverage")
         if cov is not None and float(cov) < 1.0:
@@ -4981,6 +5066,71 @@ def generate(blueprint: Dict[str, Any],
     # Said here because a guard whose premise quietly stops
     # holding under a flag is the read-but-not-used fault wearing
     # a different hat.
+    # RESOLVE THE PARENT-VARYING MASKS, now that every column
+    # exists. Closed form: with f the share of rows whose parent
+    # varies, t the published share on present rows and `cov` the
+    # coverage, keeping a varying row with probability t*cov/f and
+    # any other with cov*(1-t)/(1-f) delivers BOTH the coverage and
+    # the enrichment. Either can leave [0,1] when the generated
+    # frame has too few varying rows to carry the ask, which is an
+    # unreachable band rather than a miss - so it is clamped and
+    # REPORTED with both numbers beside each other.
+    for _c, (_cov, _enr, _cpn) in sorted(pp_pending.items()):
+        if _c not in out:
+            continue
+        _pick = None
+        for _pn, _pr in _enr.items():
+            if _pn not in out or _pn == _c:
+                continue
+            if (_pick is None
+                    or abs(float(_pr.get("enrichment", 1.0)) - 1.0)
+                    > abs(float(_pick[1].get("enrichment", 1.0)) - 1.0)):
+                _pick = (_pn, _pr)
+        if _pick is None:
+            # ABSENT IS NOT ZERO: say the parent never arrived
+            # rather than leaving a tier that reports nothing
+            # indistinguishable from one nobody switched on.
+            if report is not None:
+                report.setdefault("copy_presence_parent", []).append(
+                    {"column": _c, "from": _cpn,
+                     "parent": None,
+                     "note": "no published enrichment parent was "
+                             "generated, so the flat mask stands"})
+            continue
+        _pn, _pr = _pick
+        _pv = np.asarray(out[_pn], dtype=float)
+        _fin = np.isfinite(_pv)
+        if not _fin.any():
+            continue
+        _vals_u, _cnt_u = np.unique(_pv[_fin], return_counts=True)
+        _mode = _vals_u[int(np.argmax(_cnt_u))]
+        _var = _fin & (_pv != _mode)
+        _f = float(_var.mean())
+        _t = float(_pr.get("share_present", 0.0))
+        if not (0.0 < _f < 1.0):
+            continue
+        _a = _t * _cov / _f
+        _b = _cov * (1.0 - _t) / (1.0 - _f)
+        _clamped = (_a > 1.0) or (_b > 1.0)
+        _a = min(1.0, max(0.0, _a))
+        _b = min(1.0, max(0.0, _b))
+        _pp = np.where(_var, _a, _b)
+        _keep2 = rng.random_sample(len(_pp)) < _pp
+        masks[_c] = np.asarray(_keep2, dtype=bool)
+        if report is not None:
+            _got = float(_var[_keep2].mean()) if _keep2.any() else None
+            report.setdefault("copy_presence_parent", []).append({
+                "column": _c, "from": _cpn, "parent": _pn,
+                "asked_share": round(_t, 6),
+                "achieved_share": (round(_got, 6)
+                                   if _got is not None else None),
+                "source_enrichment": _pr.get("enrichment"),
+                "varying_rows_available": round(_f, 6),
+                "coverage_asked": round(float(_cov), 6),
+                "coverage_got": round(float(_keep2.mean()), 6),
+                "ask_outside_band": bool(_clamped),
+            })
+
     for _c, (_kb, _kf, _cpn) in sorted(cp_pending.items()):
         if _c not in out:
             continue

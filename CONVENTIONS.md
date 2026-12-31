@@ -1,6 +1,220 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **I ASKED FOR VPC ENDPOINTS THAT WERE NOT NEEDED, AND A LIVE TASK
+  REFUTED ME IN THIRTEEN SECONDS (2026-12-31).** The account has
+  PRIVATE subnets, no public IP and NO NAT GATEWAY, so I argued at
+  length that ECR, S3 and CloudWatch Logs were unreachable without
+  interface endpoints and asked for three to be created. The
+  infrastructure owner said same-account access would be fine. She
+  was right. The task's own lifecycle, read off the console:
+      Pull started    14:58
+      Pull completed  14:58   (13 seconds)
+      Public IP       none
+      Subnet          a private one, us-west-2a
+  The image pulled and the logs arrived. **The mechanism I reasoned
+  from is real and the conclusion was still wrong, because I never
+  CHECKED WHETHER THE ENDPOINTS ALREADY EXISTED** - and "an endpoint
+  can be created if needed" was her telling me the capability was
+  there. Reasoning from a mechanism to a conclusion without the
+  measurement is the proxy-for-measurement fault this file already
+  records, committed against a person who was telling me the answer.
+- **AND THE COUNT THAT LOOKED LIKE EVIDENCE WAS A DENIAL AGAIN, FOR
+  THE SECOND TIME ON THIS ACCOUNT.** The task-definitions page read
+  **"Task definitions (0)"** while `ecs:ListTaskDefinitionFamilies`
+  was denied; with the permission added it reads **(1)**, family
+  `synthkit-batch`, revisions 1-7, all Active. This file already
+  records `Clusters (0)` being a consequence of a refused
+  ListClusters. A count returned by a call that was refused is not a
+  measurement, and it has now cost two wrong readings.
+- **THE REAL FAULT WAS OURS AND THE ERROR MESSAGE SEPARATED THE TWO
+  CANDIDATES IN ONE LINE.** A Fargate run died with
+      FileNotFoundError: [Errno 2] No usable temporary directory
+      found in ['/work/run', '/tmp', '/var/tmp', '/usr/tmp', '/work']
+  **`/work/run` appears FIRST, which proves `TMPDIR` was honoured**
+  - so the environment variable reached the container and the mount
+  simply is not writable by uid 10001. Had TMPDIR not been applied,
+  the list would have been the standard three plus the working
+  directory and nothing else. One list, two very different fixes,
+  told apart by reading it rather than by guessing.
+- **THE CAUSE IS THE ERRNO-13 CLASS THIS FILE PREDICTED IN ADVANCE:
+  an ECS volume mounts EMPTY and ROOT-OWNED over its container path,
+  which HIDES the Dockerfile's own `chown synth /work`.** The
+  prediction was recorded on 2026-12-30 - "13 says the volume is
+  there and the ownership is wrong... and 13 would still be OURS,
+  fixed in the image or the entrypoint rather than by any grant
+  somebody else has to make". It arrived exactly so.
+- **AND THE FIX IS AN ENTRYPOINT THAT DROPS PRIVILEGES, NOT
+  `"user": "0"`.** Running the whole application as root is the
+  task-definition-only alternative and is strictly worse. The
+  wrapper starts as root, chowns whatever writable volume it was
+  given, and drops to uid 10001 before exec - so the FIT runs
+  unprivileged and root exists for a few milliseconds of setup.
+  `readonlyRootFilesystem: true` is a deliberate guardrail and is
+  KEPT.
+- **AND DOCKER EXISTS ON THIS MACHINE NOW, SO THE RED-TO-GREEN THIS
+  FILE SAID WAS IMPOSSIBLE WAS FINALLY RUN.** The EROFS entry
+  records "there is no Docker here, so the EROFS was not reproduced
+  and the fix was not watched going red to green - which is this
+  project's own standard and is NOT met". It is met now. Both arms,
+  `--read-only` with a ROOT-OWNED tmpfs at `/work/run`, which is the
+  ECS mount condition:
+      arm                              exit   outcome
+      uid 10001, chown skipped            2   STOPPED: no writable
+                                              directory. Tried [...]
+      root -> chown -> drop to synth      0   DRY RUN completed
+  And the drop is OBSERVED rather than inferred: the container
+  prints `entrypoint: running as uid 10001 gid 10001, writable
+  directory /work/run`. A reader of a CloudWatch log should not have
+  to deduce whether privileges were dropped - that question has
+  already cost a debugging cycle here.
+- **AND THE OLD ENTRYPOINT CHECK PASSED ON THE NEW ENTRYPOINT BY
+  COINCIDENCE.** It asked whether `"synthkit"` appears in the
+  ENTRYPOINT line, and `/usr/local/bin/synthkit-entrypoint` contains
+  that substring - so it stayed green while no longer testing what
+  its own label claimed. The property that matters is that the
+  wrapper EXECS the console script, and that is asserted in both
+  halves now. A check whose label and predicate have drifted apart
+  is the fault this file records for a `dispatches on sys.argv`
+  label and for a `_num` that was a type test.
+- **AND THE STATUS LISTS WENT STALE THE MOMENT THE RUN SUCCEEDED,
+  WHICH THE GUARD CAUGHT.** `cloud.STATUS_OWED` still said "No task
+  definition exists IN THE ACCOUNT" and "No run has used a TASK
+  ROLE" while seven revisions existed and a task had run. Correcting
+  the module turned FOUR checks red, because `smoke_cloud` requires
+  `docs/AWS.md` to carry every status line - the module and the
+  document cannot disagree about a deployment's state. The document
+  is REGENERATED from the module now rather than hand-edited beside
+  it. And the honest correction is narrower than it looks: the task
+  role still has NOT been shown to read S3, because the run died at
+  the temporary directory which is BEFORE `fetch_source`.
+
+- **THE CYCLIC REFINEMENT SWEEP DESTROYS A PUBLISHED POINT MASS, AND
+  THE SAME SWEEP IS WHAT RECOVERS THE RELATIONSHIP - SO IT CANNOT
+  SIMPLY BE TURNED OFF (2026-12-31).** `_apply_numeric` puts a count's
+  zeros back by rank from the published `zero_share`, and that works.
+  The sweep then re-ranks a CYCLIC column onto the multiset the
+  MARGINAL draw produced - and that multiset comes from the inverse
+  CDF over the quantile grid, which interpolates across the point
+  mass. So the correction is applied and then overwritten. Measured on
+  a fixture at the extract's own coordinates, one flag apart:
+      arm                  span zero   cnt~span   qty~span
+      SOURCE                 0.98375    +0.1747    +0.3687
+      sweeps=2 (shipping)    0.95092    +0.0974    +0.0608
+      sweeps=0               0.98375    +0.0158    +0.0154
+      published zero_share   0.98375
+  **With the sweep off the point mass is EXACT to five decimals**, and
+  the relationship collapses from +0.0974 to +0.0158. One mechanism,
+  two opposite effects.
+- **AND THE SIZE OF THE LOSS IS PREDICTED BY ARITHMETIC BEFORE IT IS
+  MEASURED, WHICH IS WHAT MAKES IT A MECHANISM RATHER THAN A
+  READING.** The published grid is zeros to q=0.95 and then 17.0 at
+  q=0.99, so a drawn uniform reaches a value that rounds to 1 at
+  `u = 0.95 + 0.04*(0.5/17) = 0.9512`. That predicts a nonzero share
+  of **0.0488**; the generated column reads **0.0491**. Two
+  independent routes to one number.
+- **AND IT CAPS AN UNRELATED FIX, WHICH IS HOW IT WAS FOUND.** The
+  presence-enrichment tier chooses which rows a copied column is
+  present on, aiming at the source's own enrichment of 4.57x. The most
+  ANY mask can reach is `P(varies|present) / P(varies)`, and with the
+  parent varying on 4.91% of generated rows instead of 1.63% that
+  ceiling is **1.51x**. The tier delivered **1.50x** - it landed its
+  reachable band exactly and the band was the wrong size. A tier
+  measured against a ceiling nobody computed would have read as a
+  weak fix.
+- **THE FIX IS NAMED AND NOT YET MEASURED: the pool the sweep
+  re-ranks onto must carry the same zero correction the draw does.**
+  Not disabling the sweep, which costs the relationship it exists to
+  recover; not re-applying `zero_share` after the sweep, which would
+  move values the sweep has just arranged. A design with a reason is
+  not a measurement, and this file has a rule about the difference.
+
+- **A SCREENSHOT OF THE UI YOU ARE LOOKING FOR, SITTING INSIDE A CHAT
+  WINDOW, SATISFIES EVERY TEXT CHECK YOU WOULD RUN (2026-12-31).**
+  Driving the ECS console over the bridge, a click was followed by an
+  OCR read that returned `Create Express compatible revision` - the
+  exact menu item being hunted - and it was reported as "the dropdown
+  is OPEN". The foreground was TEAMS, and what the OCR had read was
+  the colleague's own SCREENSHOT of that menu, pasted into the chat.
+  The read was not stale and the window was not frozen: the text was
+  genuinely on the screen, in a picture, in a different application.
+- **THIS DEFEATS THE RECORDED MARKER DISCIPLINE, WHICH IS WHY IT IS ITS
+  OWN ENTRY.** A fresh marker proves a read is LIVE; it says nothing
+  about WHICH WINDOW produced the text, and this file already records
+  that an absent marker says the read is not live without saying why.
+  Here the read WAS live and the window was wrong - so the guard that
+  catches a stale console cannot catch this at all.
+- **AND THE FOCUS GUARD DID NOT FIRE, BECAUSE A CLICK IS NOT A
+  KEYSTROKE.** `hands run` refuses when a console is not in front;
+  `hands click` takes coordinates and sends them wherever the
+  foreground happens to be. The click landed on empty chat background
+  beside the screenshot and did no harm, and that was luck rather than
+  a guarantee - the same coordinates a few hundred pixels over are a
+  reaction, a send button, or somebody else's message.
+- **THE RULE: READ THE WINDOW TITLE BEFORE ACTING ON WHAT IS UNDER
+  IT.** The frame carried `DSAI - AWS infra team ad-hoc sync` and a
+  Teams sidebar at the top of every read that was being sliced away.
+  A grep aimed at the content cannot see the chrome around it, which
+  is the slice-away-the-refusal fault this file already records for
+  `HANDS refused` - and the fix is the same one: look at what is ABOVE
+  the region you care about before trusting the region.
+- **AND IT WAS CAUGHT BY READING THE FRAME AS AN IMAGE, which is the
+  second time that has corrected an OCR conclusion in one session.**
+  The first confirmed a single digit (`Clusters (1)` against `(0)`)
+  that this file already says the channel cannot carry. This one
+  showed an entire application nobody had checked for.
+
+- **A MARKER THAT COMES BACK DOES NOT PROVE A SHELL RAN - TYPED TEXT
+  AND PRINTED OUTPUT ARE INDISTINGUISHABLE ON A SCREEN READ, AND I
+  LOST A CHUNK OF A TRANSFER TO IT (2026-12-30).** Sending a file to
+  the data machine in six base64 chunks, each command ended
+  `print('CHUNKn-KEPT')` and each was confirmed by grepping the
+  output for that word. All six reported OK. The payload then
+  measured **2,460 characters against 3,060 sent - exactly ONE chunk
+  missing** - and the md5 read `4ad6e7611d` against an expected
+  `b131b57d4e`. **The per-chunk check was wrong for precisely the
+  chunk that failed**, because the bridge ECHOES the command above
+  the output, so the marker was present in the echo whether or not
+  anything executed it. The keystrokes for that chunk went into an
+  EDITOR that had come to the foreground.
+- **AND THE FIX WAS ALREADY ON THIS FILE AND I DID NOT APPLY IT.**
+  The recorded rule is to build the answer word with `chr()` so the
+  COMMAND TEXT CANNOT CONTAIN IT - "the self-match trap, fixed at
+  the SOURCE rather than at the match". I used that trick for the
+  *diagnosis* an hour later and not for the *transfer*, which is the
+  knowing-a-rule-is-not-having-the-habit fault this file records for
+  the anchor rule and for `git checkout`.
+- **AND THE STRONGER FORM IS TO VERIFY A QUANTITY THE SHELL
+  COMPUTES, NOT A WORD IT PRINTS.** A word can be echoed; a
+  cumulative LENGTH cannot. Each chunk now writes, re-reads the
+  file, and prints a chr()-built KEPT only if `len(s)` equals the
+  expected running total - so the check is a measurement the far end
+  makes rather than a string I hope to see. Six of six confirmed
+  that way, then the digest compared MACHINE-SIDE answering MATCH,
+  and only then was the payload decoded.
+- **AND VERIFYING THE PAYLOAD BEFORE DECODING IT IS WHAT CAUGHT
+  THIS.** This file already records a decode that ran before its
+  last chunk landed, and the rule drawn from it: a digest of the
+  DECODED file cannot tell a corrupt transfer from a premature read.
+  Here the digest of the ENCODED payload caught a silent one-chunk
+  loss that six green checks had missed.
+- **AND A TASKBAR CLICK IS NOT A FOCUSED CONSOLE.** The same click
+  earlier in the session brought an EDITOR forward with the console
+  behind it, and the console only became foreground after a click on
+  its TITLE BAR. I repeated the click without the title-bar step,
+  read my own typed text back as confirmation, and typed five
+  hundred characters of base64 into whatever had focus. **The guard
+  refuses when a browser is in front and did not refuse here**, so
+  the only instrument that would have caught it is a marker the
+  foreground cannot fake.
+- **WHAT IT COST, said plainly: nothing, and that was luck rather
+  than a guard.** The two copies of the operator's document were
+  checked afterwards and are byte-intact - 8,021 and 7,726 bytes,
+  no marker text, both ending on the author's own sign-off - because
+  the editor was closed without saving. A transfer that silently
+  types into an open document is one keystroke from destroying work
+  nobody backed up, and the only reason to write this down is that
+  the next one might.
 - **CORRECTION: "THE DEFINITION THAT ACTUALLY RAN HAD NO WRITABLE
   VOLUME" IS NOT SUPPORTED, AND THE REAL FAULT IS BETTER THAN THE
   ONE I GUESSED (2026-12-30).** The entry below reasoned from the

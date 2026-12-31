@@ -11,49 +11,63 @@ disagree.
 
 **Verified.**
 
-- A real upload into a real bucket in the dev account has happened:
-  the 800-patient deliverable's dataset and data dictionary, from
-  the data machine, under the account's own credentials.
+- A real upload into a real bucket in the dev account has happened: the
+  800-patient deliverable's dataset and data dictionary, from the data
+  machine, under the account's own credentials.
 - It needed AWS_CA_BUNDLE, because the network intercepts TLS.
   Verification was never disabled.
 - The allow-list, the all-or-nothing refusal and the rename rule are
-  exercised by `smoke_cloud` against a second store implementation,
-  with no network and no credentials.
-- The image builds, runs as non-root, carries the net, and holds no
-  csv, no data/ and no run_* directory.
-- A full `batch` fit runs end to end INSIDE THE CONTAINER: source
-  in, six allow-listed artifacts out, the source not among them,
-  with a forwarded --seed reaching the fit. What that does NOT
-  establish is the account - see the owed list.
+  exercised by `smoke_cloud` against a second store implementation, with
+  no network and no credentials.
+- The image builds, runs as non-root, carries the net, and holds no csv,
+  no data/ and no run_* directory.
+- A full `batch` fit runs end to end INSIDE THE CONTAINER: source in,
+  six allow-listed artifacts out, the source not among them, with a
+  forwarded --seed reaching the fit. What that does NOT establish is the
+  account - see the owed list.
 - Both architectures build and run: linux/amd64 and linux/arm64. An
-  unpinned build gives the BUILDER's, and Fargate defaults to
-  X86_64, so the task definition names it rather than inheriting it.
+  unpinned build gives the BUILDER's, and Fargate defaults to X86_64, so
+  the task definition names it rather than inheriting it.
 - The build context excludes csv and data at ANY depth, verified by
-  scanning the built image rather than by reading .dockerignore - a
-  csv was found inside it until today.
-- A fit at the extract's scale was MEASURED: 576 s and 961 MB peak
-  on 55,200 rows and 107 searched columns, which is where the task's
-  cpu and memory defaults come from.
-- The image is IN ECR, pushed by the ecr-push workflow under an
-  assumed OIDC role - no long-lived key exists to leak. The run
-  built linux/amd64, ran the whole check suite INSIDE the image,
-  and only then pushed, so a broken build cannot reach a registry
-  other people pull from. That also proves the role's ECR write
-  permission BY USE rather than by reading a policy.
+  scanning the built image rather than by reading .dockerignore - a csv
+  was found inside it until today.
+- A fit at the extract's scale was MEASURED: 576 s and 961 MB peak on
+  55,200 rows and 107 searched columns, which is where the task's cpu
+  and memory defaults come from.
+- The image is IN ECR, pushed by the ecr-push workflow under an assumed
+  OIDC role - no long-lived key exists to leak. The run built
+  linux/amd64, ran the whole check suite INSIDE the image, and only then
+  pushed, so a broken build cannot reach a registry other people pull
+  from. That also proves the role's ECR write permission BY USE rather
+  than by reading a policy.
+- A TASK HAS RUN ON FARGATE IN THE ACCOUNT, from the task definition
+  family `synthkit-batch`, on the `synthkit-cluster` cluster. The image
+  PULLED in 13 seconds into a PRIVATE subnet with NO public IP and no
+  NAT gateway in the account, and CloudWatch Logs received the
+  container's output. So ECR reachability, the execution role, the log
+  configuration and the network are measured rather than argued - and
+  the VPC interface endpoints this module once asked for are NOT needed.
+- The container starts and reaches our own code there: the run printed
+  SYNTHKIT BATCH and failed afterwards, inside `cmd_batch`, which is an
+  application fault rather than an infrastructure one.
 
 **Still owed.**
 
-- `synthkit batch` has NOT been run inside the ACCOUNT. It runs end
-  to end in the container locally; what is owed is the same run
-  against an s3:// source and prefix, which is a different thing and
-  the one that matters.
-- No run has used a TASK ROLE. The credentials so far were a pasted
-  session, which is not what a deployment will use.
-- No task definition exists IN THE ACCOUNT. `cloud-task` generates
-  one with our half filled and theirs marked, which is a template
-  rather than a deployment.
-- No bucket requiring server-side encryption has been written to, so
-  the --sse path is code and checks rather than a measurement.
+- `synthkit batch` has NOT been run inside the ACCOUNT. It runs end to
+  end in the container locally; what is owed is the same run against an
+  s3:// source and prefix, which is a different thing and the one that
+  matters.
+- The TASK ROLE has not been shown to READ the source. A Fargate run
+  reached `cmd_batch` and died at the temporary directory, which is
+  BEFORE `fetch_source`, so `Synthkit-Dev-ECS-Task-Role`'s s3:GetObject
+  is still untested. An interactive identity reading the object in the
+  console proves nothing about it - they are different principals.
+- Nothing has been PUBLISHED from a task. The write half of the task
+  role - s3:PutObject into the output prefix - is untested, and it fails
+  at the END of a fit rather than the start, so it is the expensive one
+  to discover late.
+- No bucket requiring server-side encryption has been written to, so the
+  --sse path is code and checks rather than a measurement.
 
 ---
 

@@ -344,6 +344,22 @@ def build_parser(prog=None, add_help=True):
                           "default - it changes which values a "
                           "shipped column carries and the paired "
                           "real arm decides it."))
+    ap.add_argument("--copy-presence-parent",
+                    action="store_true",
+                    help=("choose a copied column's present rows "
+                          "where its PARENT varies, reproducing "
+                          "the enrichment the source has. On the "
+                          "real extract the source's present rows "
+                          "are enriched 4.58x in the parent's own "
+                          "variability and ours are enriched "
+                          "1.01x, which is 76%% of that pair's "
+                          "gap. A THIRD mechanism: "
+                          "--copy-presence-model selects on the "
+                          "source's presence rule and was measured "
+                          "worse than flat, and the child-residual "
+                          "solve selects on the CHILD. OFF by "
+                          "default - the paired real arm decides "
+                          "it."))
     ap.add_argument("--copy-presence-from-source",
                     action="store_true",
                     help=("turn the copy-presence tier ON. It "
@@ -1286,6 +1302,15 @@ def main(argv=None, args=None):
         say("a copied column may use its OWN published presence "
             "model - the source's measured rule - rather than a "
             "flat mask")
+    if getattr(a, "copy_presence_parent", False):
+        import synthkit.generate as _gen
+        _gen.COPY_PRESENCE_PARENT = True
+        say("choosing a copied column's present rows where its "
+            "PARENT varies, to reproduce the source's own "
+            "enrichment. The run REPORTS the share it asked for "
+            "beside the share it achieved, and says when the ask "
+            "sat outside what the generated frame's varying rows "
+            "can reach")
     if getattr(a, "copy_presence_from_source", False):
         import synthkit.generate as _gen
         _gen.COPY_PRESENCE_FROM_SOURCE = True

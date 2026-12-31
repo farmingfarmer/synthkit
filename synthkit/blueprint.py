@@ -828,6 +828,85 @@ def _categorical_marginal(s: pd.Series, groups=None,
     return out
 
 
+# How far a parent's enrichment must sit from 1.0 before it is
+# worth publishing. At a ratio near one the present rows are an
+# ordinary sample of the parent and there is nothing for a mask to
+# reproduce, so a field would be noise rather than a finding.
+ENRICH_MIN = 0.25
+
+
+def _presence_enrichment(X: pd.DataFrame, col: str, parents, groups,
+                         k: int = 10):
+    """How much MORE VARIABLE a parent is on the rows where this
+    column was actually recorded.
+
+    A column present on a fifth of rows is not present on a RANDOM
+    fifth. On the real extract `procedure_quantity` is recorded on
+    the admissions that had procedures, and those are the longer
+    stays - so its rows carry a `span_days` that VARIES, where
+    `span_days` is 98.38% zero overall. Measured there: 7.41% of
+    the copy's present rows carry a nonzero span against 1.62% of
+    all rows, an enrichment of 4.58x, and the engine's own mask is
+    enriched 1.01x. That difference is 76% of the copied column's
+    whole pair gap - the arithmetic is in the notebook - so a mask
+    that reproduces it is the larger half of the fix and improving
+    the dense column is the smaller one.
+
+    VARIES means "not the parent's modal value", which is the
+    quantity that bounds a rank correlation. On a continuous parent
+    nearly every row varies, the ratio sits at one and nothing is
+    published - the mechanism is inert exactly where the gap does
+    not exist.
+
+    Published as two SHARES rather than as the ratio, because the
+    draw needs the target share and a ratio would have to be
+    multiplied back out against a generated frame whose own
+    variability differs. k screens on PATIENTS behind the
+    present-and-varying rows, the same floor as everything else
+    here."""
+    if col not in X.columns:
+        return None
+    present = X[col].notna()
+    cov = float(present.mean())
+    if not (0.0 < cov < 0.999):
+        return None
+    g = pd.Series(np.asarray(groups)[X.index], index=X.index)
+    out = {}
+    for pcol in parents:
+        if pcol == col or pcol not in X.columns:
+            continue
+        v = pd.to_numeric(X[pcol], errors="coerce")
+        if int(v.notna().sum()) < 2:
+            continue
+        md = v.mode()
+        if md.empty:
+            continue
+        varies = v.notna() & (v != md.iloc[0])
+        share_all = float(varies.mean())
+        if not (0.0 < share_all < 1.0):
+            continue
+        share_present = float(varies[present].mean())
+        if share_all <= 0.0:
+            continue
+        if abs(share_present / share_all - 1.0) < ENRICH_MIN:
+            continue
+        pats = int(g[varies & present].nunique())
+        if pats < k:
+            continue
+        out[pcol] = {
+            "share_all": round(share_all, 6),
+            "share_present": round(share_present, 6),
+            "enrichment": round(share_present / share_all, 4),
+            "patients": pats,
+            "note": "share of rows whose {} differs from its most "
+                    "common value, over ALL rows and over the rows "
+                    "where {} was recorded. Published only where at "
+                    "least {} patients stand behind the "
+                    "present-and-varying rows.".format(pcol, col, k),
+        }
+    return out or None
+
+
 def _presence_model(X: pd.DataFrame, col: str, groups,
                     k: int = 10) -> Optional[Dict[str, Any]]:
     """What makes this column get MEASURED at all.
@@ -1866,6 +1945,20 @@ def build(df: pd.DataFrame,
                 .get("type") == "list"]
     _cooc = _sets.cooccurrence(df, _setcols, gvals, k=k) \
         if _setcols else []
+    # THE ENRICHMENT IS ATTACHED HERE, because it is a fact about a
+    # (child, parent) PAIR and the parents are not known until the
+    # relationships are assembled. A column with no published
+    # relationship has no parent to be enriched in, so it gets
+    # nothing rather than an empty dict.
+    for _r in rels or []:
+        _ch = _r.get("child")
+        if not _ch or _ch not in columns:
+            continue
+        _enr = _presence_enrichment(
+            X, _ch, list(_r.get("parents") or []), gvals, k)
+        if _enr:
+            columns[_ch]["presence_enrichment"] = _enr
+
     return {
         "blueprint_version": BLUEPRINT_VERSION,
         "token_cooccurrence": _cooc,
