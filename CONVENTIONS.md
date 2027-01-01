@@ -1,6 +1,78 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **THE WHOLE ECS CHAIN RAN IN THE ACCOUNT, AND `"user": "0"`
+  UNBLOCKED IT WITHOUT A REBUILD (2026-12-31).** The proper fix -
+  a privilege-dropping entrypoint - is committed and blocked on a
+  mirror push that needs a human credential. The task definition's
+  `user` field OVERRIDES the image's `USER`, so the EXISTING image
+  was run as root and the chain moved three failures forward in one
+  revision. Revision 7 read in full off its own `Download AWS CLI
+  input` rather than OCR'd:
+      readonlyRootFilesystem   true
+      the only writable mount  /work/run
+      TMPDIR                   /work/run
+      user                     ABSENT
+  Those four facts ARE the recorded `No usable temporary directory
+  found in ['/work/run', '/tmp', '/var/tmp', '/usr/tmp', '/work']`:
+  every candidate unwritable, `/work/run` first because TMPDIR WAS
+  honoured and root-owned because an ECS volume mounts that way.
+  The diagnosis this file recorded from the error message alone is
+  confirmed from the task definition itself.
+- **AND THE REVISION WAS PROVEN ONE KEY APART BY THE MACHINE, NOT
+  ASSERTED.** `ADDED ['user'] / REMOVED [] / CHANGED []` against
+  revision 7, and the next revision `CKEYDIFF ['command'] / ARGDIFF
+  [2, 8]`. This project's one-flag-apart rule applied to a
+  deployment artifact: an arm whose two sides differ in more than
+  one thing is not an arm, and a task definition retyped by hand
+  differs in ways nobody can enumerate.
+- **A 404 IS A PERMISSION RESULT, AND IT IS THE GOOD ONE.** The
+  first corrected run died on `botocore ClientError (404) HeadObject
+  Not Found`. S3 returns 404 for a missing key only when the caller
+  HAS `s3:ListBucket`; without it the answer is 403. So the failure
+  that looked like the end of the road is the evidence that the TASK
+  ROLE CAN READ THE BUCKET - the one thing this file has carried as
+  untested for weeks - and the remaining fault was a wrong key.
+  Reading the errno told EROFS from EACCES; reading the HTTP status
+  tells a missing object from a missing grant.
+- **AND THE WRONG KEY WAS FOUND BY LOOKING, NOT GUESSING.** The
+  bucket holds ONE prefix. `synthkit/` carries the source, both data
+  dictionaries, an EMPTY `inputs/` and an `outputs/`; there is no
+  `incoming/` at all, which is what revisions 1-8 asked for. One
+  listing settled what a second guessed revision would have cost
+  another launch.
+- **AND THE TRACEBACK APPEARED BEFORE OUTPUT THAT HAPPENED EARLIER,
+  WHICH IS THE BUFFERING TRAP THIS FILE ALREADY RECORDS.** stderr is
+  unbuffered and a container's stdout is block-buffered, so the
+  CloudWatch stream showed the exception ABOVE `describe()`'s
+  posture lines that print at startup. Reading the log top-down
+  suggests the run failed before it began. The same shape cost a
+  `receipts` command its write once; here it nearly cost the
+  diagnosis.
+- **AND CLOUDSHELL IS DENIED TO THIS PERMISSION SET, MEASURED IN ONE
+  CLICK.** `Unable to create the environment ... insufficient
+  permissions`. Worth a cheap test before building around it: it
+  would have turned every remaining step from pixels into text.
+- **AND IT RAN TO COMPLETION: EXIT 0, SEVEN ARTIFACTS, VERIFIED IN
+  S3 RATHER THAN IN THE LOG.** Pull 13 seconds on a private subnet
+  with no public IP and no NAT - which is the VPC-endpoint argument
+  refuted a second time - then 672.3s end to end: 62 claims
+  discovered with 0 identifiers dropped, the blueprint built, the
+  frame generated, and `blueprint.json`, `catalogue.json`,
+  `fidelity.json`, `findings.txt`, `generated.csv`,
+  `provenance.json` and `publish_manifest.json` put into the
+  bucket. The SOURCE is not among them, which is the allow-list
+  holding on a real transfer rather than on a fixture - and
+  `publish_manifest.json` is written LAST by design, so its
+  presence in the listing IS the completeness marker this project
+  built for exactly this moment.
+- **THE LISTING IS THE EVIDENCE, NOT THE RUN'S OWN SENTENCE.** The
+  container printed `published 7 artifact(s)` and that is the run
+  marking its own homework; the S3 console showing seven objects at
+  one timestamp is the independent reading. This file's own rule -
+  a successful PUT proves nothing about what the recipient can GET,
+  and a run's claim proves nothing about what is in the bucket.
+
 - **THE ENTERPRISE MIRROR HAS NO CACHED CREDENTIAL, MEASURED RATHER
   THAN INFERRED, AND THE PROBE THAT ESTABLISHES IT MUST NOT BE ABLE
   TO PROMPT (2026-12-31).** A fresh `git init` staging repo could not
