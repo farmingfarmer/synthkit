@@ -496,7 +496,7 @@ def main():
     # older run cannot be judged on a field it predates.
     with tempfile.TemporaryDirectory() as td:
         run = _plant(Path(td), 6)
-        f = json.loads((run / "fidelity.json").read_text())
+        f = json.loads((run / "fidelity.json").read_text(encoding="utf-8"))
         f.pop("summary")
         (run / "fidelity.json").write_text(json.dumps(f),
                                            encoding="utf-8")

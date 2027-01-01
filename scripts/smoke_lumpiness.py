@@ -376,7 +376,7 @@ check("the seed count lives in ONE place, so the caveat cannot "
       "name a count the run did not use",
       len(LL.SEEDS) == 3
       and "seeds=SEEDS" in (ROOT / "scripts"
-                            / "latent_lumpiness.py").read_text())
+                            / "latent_lumpiness.py").read_text(encoding="utf-8"))
 import subprocess as _sp                               # noqa: E402
 _cv = _sp.run([sys.executable,
                str(ROOT / "scripts" / "latent_lumpiness.py"),

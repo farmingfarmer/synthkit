@@ -1,6 +1,49 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **THE VERIFY CLONE FOUND TWO WINDOWS DEFECTS, WHICH IS FOUR REAL
+  FINDINGS FROM FOUR RUNS OF IT (2026-12-31).** The runbook's
+  verify-from-a-fresh-clone step has never once come back empty. This
+  time the mirror's net read `2 suite(s) FAILED: smoke_cloud.py,
+  smoke_couple_values.py` and they were two DIFFERENT faults, told
+  apart by the shape of the output rather than by reading the code:
+  `smoke_cloud` printed a `FAIL:` line and `smoke_couple_values`
+  printed NONE, which is the crashed-suite signature this file
+  records repeatedly.
+- **A BARE `read_text()` CRASHES ON WINDOWS, AND THERE WERE
+  TWENTY-FIVE OF THEM.** The crash is
+  `File "...\encodings\cp1252.py", line 23, in decode` - Windows
+  does not default to UTF-8, so any suite reading a source file
+  containing a non-ASCII character dies rather than failing. Fixed at
+  the CLASS rather than the instance, which is this file's own rule:
+  6 calls in the crashing suite and 19 more across eight others, all
+  given an explicit `encoding="utf-8"`, leaving ZERO bare reads in
+  `scripts/` and `synthkit/`. The package had none.
+- **AND `chmod 555` DOES NOT MAKE A DIRECTORY UNWRITABLE ON WINDOWS,
+  SO A FIXTURE I WROTE THE SAME DAY COULD NOT BE BUILT THERE.** The
+  unwritable-output arm asserts its own precondition first -
+  deliberately, because running as root would make both checks below
+  it pass on nothing - and that precondition correctly went RED on
+  the data machine. The honest fix is NOT to assert harder: **a check
+  that cannot pass on the machine holding the extract is worse than
+  no check, because it teaches people to ignore a red suite**, which
+  this file already records for a provenance fixture that wrote LF
+  through `write_text` and got CRLF back. It SKIPS with the reason in
+  its label and still emits a LINE, so the check count stays one
+  number on both platforms and a delta still has to decompose.
+- **AND MY OWN POLLER REPRODUCED A REGEX BUG THIS FILE ALREADY
+  RECORDS, VERBATIM.** Waiting on that net I matched
+  `([0-9]+) suite..s.. FAILED` - two characters between `suite` and
+  `s` - against a line reading `2 suite(s) FAILED`, which has ONE.
+  So the poller reported BUSY for twenty minutes over a net that had
+  finished and FAILED. The recorded instance is
+  "a `suite..s..FAILED` regex that could not match `1 suite(s)
+  FAILED`"; I wrote the entry and then wrote the bug. **Knowing a
+  fault class is not the same as not committing it** - and what
+  separated a slow run from a dead one was asking the MACHINE
+  (`tasklist /nh` showed three live python processes and a growing
+  log) rather than trusting my own predicate.
+
 - **I ASKED FOR VPC ENDPOINTS THAT WERE NOT NEEDED, AND A LIVE TASK
   REFUTED ME IN THIRTEEN SECONDS (2026-12-31).** The account has
   PRIVATE subnets, no public IP and NO NAT GATEWAY, so I argued at

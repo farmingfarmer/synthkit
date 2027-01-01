@@ -182,7 +182,7 @@ def main():
                 timeout=1800)
             _pf = _o / "provenance.json"
             _got[_tag] = (
-                (_json.loads(_pf.read_text()).get("dials") or {})
+                (_json.loads(_pf.read_text(encoding="utf-8")).get("dials") or {})
                 .get("generate") or {}) if _pf.exists() else None
     check("both arms produced a provenance record with generate "
           "dials in it - without that this arm cannot fail",

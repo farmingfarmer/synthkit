@@ -71,7 +71,7 @@ def main():
                       ("blueprint", "catalogue", "generated")))
 
         # ---- A PATH. The source is recorded by NAME on purpose.
-        prov = json.loads((d / "provenance.json").read_text())
+        prov = json.loads((d / "provenance.json").read_text(encoding="utf-8"))
         # INVENTED, not transcribed. The first version of this line
         # carried the real work login from the data machine, and this
         # file is tracked - which is the exact thing smoke_no_personal
@@ -94,7 +94,7 @@ def main():
 
         # ---- A ROW. Everything here is per-column or per-pair.
         clean_run(d, n_cols=8)          # 8 columns -> 64 pairs
-        fid = json.loads((d / "fidelity.json").read_text())
+        fid = json.loads((d / "fidelity.json").read_text(encoding="utf-8"))
         fid["per_row_residual"] = [0.1] * 5000
         (d / "fidelity.json").write_text(json.dumps(fid),
                                          encoding="utf-8")
@@ -114,7 +114,7 @@ def main():
         # 83-column run; a cap that refused that would be turned off
         # within a day.
         clean_run(d, n_cols=83)
-        fid = json.loads((d / "fidelity.json").read_text())
+        fid = json.loads((d / "fidelity.json").read_text(encoding="utf-8"))
         fid["constraints"] = [{"lhs": "a", "rhs": "b"}] * 241
         (d / "fidelity.json").write_text(json.dumps(fid),
                                          encoding="utf-8")
@@ -131,7 +131,7 @@ def main():
         # missing build id makes the file harder to READ; it does not
         # make it unsafe to SEND, and those are different severities.
         clean_run(d)
-        prov = json.loads((d / "provenance.json").read_text())
+        prov = json.loads((d / "provenance.json").read_text(encoding="utf-8"))
         prov["build"] = {"source": "unknown", "id": None}
         (d / "provenance.json").write_text(json.dumps(prov),
                                            encoding="utf-8")

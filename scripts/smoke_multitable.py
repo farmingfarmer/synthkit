@@ -858,7 +858,7 @@ def main():
               "output",
               "0 cross-table coupling(s)" in _out2)
 
-        _rec = json.loads((_o1 / "relate.json").read_text())
+        _rec = json.loads((_o1 / "relate.json").read_text(encoding="utf-8"))
         check("the record carries BOTH integrity readings, "
               "because reporting the generated share without "
               "the source's is flattering the generator with "

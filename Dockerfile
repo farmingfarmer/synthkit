@@ -54,6 +54,15 @@ COPY docs ./docs
 # image because neither file was here. A net that cannot read the
 # thing it is checking is not a check.
 COPY requirements.txt Dockerfile .dockerignore .gitignore ./
+# AND THE ENTRYPOINT SOURCE, because `smoke_cloud` READS it to
+# assert the wrapper drops privileges and execs the console
+# script. It is also installed to /usr/local/bin below; this
+# copy is the one the NET reads. A suite that reads a path the
+# image does not carry crashes rather than fails, which is the
+# missing-COPY fault this project has already paid a container
+# cycle for - found again here by running the suite INSIDE the
+# image rather than by reading the Dockerfile.
+COPY docker-entrypoint.py ./
 # `readmit_demo.json` is a generator SPEC - columns, rules and
 # outcomes, no records - and `smoke_hybrid` reads it by name.
 COPY readmit_demo.json ./

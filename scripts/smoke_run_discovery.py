@@ -155,7 +155,7 @@ def main():
           sorted(p.name for p in tmp.iterdir())
           == ["b", "run", "tidy.csv"])
 
-    bp = json.loads((out / "blueprint.json").read_text())
+    bp = json.loads((out / "blueprint.json").read_text(encoding="utf-8"))
     check("the blueprint validates - it was just built, so a problem "
           "here is a bug and not an edit",
           bp.get("blueprint_version") is not None)
@@ -168,7 +168,7 @@ def main():
     # WHAT MADE THIS. A synthetic file that circulates without its
     # provenance is one somebody eventually analyses believing it is
     # real, or compares against a run it has nothing to do with.
-    prov = json.loads((out / "provenance.json").read_text())
+    prov = json.loads((out / "provenance.json").read_text(encoding="utf-8"))
     check("the run records what produced it - source, settings, seed "
           "and the code fingerprint",
           prov["source"]["name"] == src.name
@@ -274,7 +274,7 @@ def main():
           "Nothing was discovered" in rt.stdout
           or "nothing was generated" in rt.stdout)
 
-    txt = (out / "findings.txt").read_text()
+    txt = (out / "findings.txt").read_text(encoding="utf-8")
     # THE COUNTS DO NOT NAME THE COLUMNS. Five different subsets of
     # columns fail five different checks, and answering "can I use
     # this one" meant cross-referencing fidelity.json by hand.
@@ -311,7 +311,7 @@ def main():
     # carrying no structure between columns - the classic way a
     # synthetic generator looks right and is useless. Worse still is
     # an INVERTED relationship, which reads as a finding.
-    fidall = json.loads((out / "fidelity.json").read_text())
+    fidall = json.loads((out / "fidelity.json").read_text(encoding="utf-8"))
     rel = fidall.get("relationships") or {}
     check("the run measures whether RELATIONSHIPS survived, not only "
           "whether each column looks right on its own",
@@ -378,7 +378,7 @@ def main():
               and sum(parts) == int(tot.group(1)))
 
     rep_d = json.loads(
-        (out / "fidelity.json").read_text())["generation"]
+        (out / "fidelity.json").read_text(encoding="utf-8"))["generation"]
 
     # WHAT THE REFINEMENT SWEEP DID MUST REACH THE RUN DIRECTORY.
     # It reported a COUNT and nothing else, so a cyclic column it
@@ -404,7 +404,7 @@ def main():
     # is about PRESENCE, CENTRE or SPREAD, and the pair criteria
     # are rank correlations, so a column could put most of its rows
     # on one value and no number would move.
-    _fidall = json.loads((out / "fidelity.json").read_text())
+    _fidall = json.loads((out / "fidelity.json").read_text(encoding="utf-8"))
     _mg = _fidall.get("marginals") or {}
     check("the run carries a `marginals` block, so marginal shape "
           "is readable from the artifacts rather than from a "
@@ -615,7 +615,7 @@ def main():
     r3 = run(["--src", str(src2), "--out", str(out3)])
     check("a run with an arithmetic column completes",
           r3.returncode == 0)
-    t3 = (out3 / "findings.txt").read_text()
+    t3 = (out3 / "findings.txt").read_text(encoding="utf-8")
     check("a column that is another one doubled is filed as "
           "NEAR-DETERMINISTIC rather than reported as a discovery",
           "NEAR-DETERMINISTIC" in t3)
@@ -664,7 +664,7 @@ def main():
     check("--exclude actually removes the column from everything "
           "downstream", r5.returncode == 0
           and "lab" not in json.loads(
-              (out5 / "blueprint.json").read_text())["columns"])
+              (out5 / "blueprint.json").read_text(encoding="utf-8"))["columns"])
 
     # ---- the quick first pass ------------------------------------
     out2 = tmp / "quick"

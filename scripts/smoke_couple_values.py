@@ -292,15 +292,15 @@ check("the dials ROUTE through the shared band rather than "
 check("and restoring it restores the real reading",
       _PD.reachable_band(_bfr, "c", "p") == _bbefore)
 
-_pd_txt = (ROOT / "scripts" / "pattern_dials.py").read_text()
+_pd_txt = (ROOT / "scripts" / "pattern_dials.py").read_text(encoding="utf-8")
 check("and the dials do not still hold the old inline expression",
       'pd.Series(bv[::-1])' not in _pd_txt)
-_lc_txt = (ROOT / "scripts" / "latent_challenger.py").read_text()
+_lc_txt = (ROOT / "scripts" / "latent_challenger.py").read_text(encoding="utf-8")
 check("the poison dial calls the same one",
       "_RA.partner_band(" in _lc_txt)
 check("and it does not still hold its own inline copy",
       "np.sort(_cv)[::-1]" not in _lc_txt)
-src_txt = (ROOT / "scripts" / "repair_inversions.py").read_text()
+src_txt = (ROOT / "scripts" / "repair_inversions.py").read_text(encoding="utf-8")
 check("the inversion repair CALLS the shared solve rather than "
       "carrying its own copy - two halves that each decide what "
       "landing a set of rank correlations means is how they come "
@@ -308,7 +308,7 @@ check("the inversion repair CALLS the shared solve rather than "
       "_RA.arrange(" in src_txt)
 check("and it does not still hold the old inline solve",
       "np.linalg.solve(R + 1e-3" not in src_txt)
-mt_txt = (ROOT / "synthkit" / "multitable.py").read_text()
+mt_txt = (ROOT / "synthkit" / "multitable.py").read_text(encoding="utf-8")
 check("the cross-table pass calls the same one",
       "_RA.arrange(" in mt_txt)
 
@@ -623,7 +623,7 @@ check("reachability is reported either way, so a field that "
       "appears only on failure cannot be mistaken for one "
       "nobody wrote",
       "reachable" in _ok and "reachable" in _bad)
-_rtxt = (ROOT / "scripts" / "repair_inversions.py").read_text()
+_rtxt = (ROOT / "scripts" / "repair_inversions.py").read_text(encoding="utf-8")
 check("and the inversion repair surfaces it too - the recorded "
       "dial that asked -0.40 and landed -0.176 was not a "
       "shortfall, it needed 3.31 units of variance",
@@ -780,7 +780,7 @@ with tempfile.TemporaryDirectory() as td:
     check("relate.json is written", rj.exists())
     if rj.exists():
         import json as _json
-        rec = _json.loads(rj.read_text())
+        rec = _json.loads(rj.read_text(encoding="utf-8"))
         check("the value coupling TRAVELS with the set rather "
               "than only printing to a terminal - a diagnostic "
               "nobody can read off the artifact is not readable "

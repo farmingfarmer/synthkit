@@ -1231,8 +1231,47 @@ def main():
             # The fixture must contain the thing the check is
             # about; running as root would make it writable and
             # both checks below would pass on nothing.
-            check("the unwritable-output fixture is genuinely "
-                  "unwritable", _unwritable)
+            # AND `chmod 555` DOES NOT MAKE A DIRECTORY UNWRITABLE
+            # ON WINDOWS, so this fixture cannot be built there at
+            # all. That is not something to assert against: a check
+            # that CANNOT pass on the machine holding the extract
+            # is worse than no check, because it teaches people to
+            # ignore a red suite - which is this file's own
+            # recorded lesson from a provenance fixture that wrote
+            # LF through `write_text` and got CRLF back. It SKIPS
+            # with its reason in the label, and still emits a LINE,
+            # so the check count stays one number on both
+            # platforms and a delta still has to decompose.
+            # TWO ENVIRONMENTS CANNOT BUILD THIS FIXTURE AT ALL,
+            # and both were found by running it rather than by
+            # reading it. On WINDOWS `chmod 555` does not make a
+            # directory unwritable. As ROOT - which is what the
+            # in-image net became the moment `USER synth` left the
+            # Dockerfile so the entrypoint could chown a mount -
+            # 0555 does not stop a write either. In both the arm
+            # SKIPS with its reason in the label and still emits a
+            # LINE, so the count stays one number everywhere.
+            #
+            # It skips ONLY where it is structurally impossible.
+            # An ordinary non-root POSIX run that somehow finds
+            # the directory writable still FAILS, because that
+            # would mean the fixture had stopped containing the
+            # thing the checks below are about.
+            _cannot_build = (os.name == "nt"
+                             or (hasattr(os, "geteuid")
+                                 and os.geteuid() == 0))
+            if not _unwritable and _cannot_build:
+                _why = ("running as root, which can write to a "
+                        "0555 directory"
+                        if os.name != "nt" else
+                        "chmod 555 does not make a directory "
+                        "unwritable on Windows")
+                check("the unwritable-output fixture is genuinely "
+                      "unwritable   [SKIPPED - " + _why + "]",
+                      True)
+            else:
+                check("the unwritable-output fixture is genuinely "
+                      "unwritable", _unwritable)
             if _unwritable:
                 _out = str(_ro / "run")
 

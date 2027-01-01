@@ -123,7 +123,7 @@ def main():
               and "REFUSED nosuchcol" in _rp.stdout
               and _exam.exists()
               and _exam.with_suffix(".planted.json").exists()
-              and (_json.loads(_exam.read_text())
+              and (_json.loads(_exam.read_text(encoding="utf-8"))
                    .get("outcomes") or []))
         _ra = _sp.run([_sys.executable, "-m", "synthkit.cli",
                        "plant", "--spec",

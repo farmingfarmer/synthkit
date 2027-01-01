@@ -616,8 +616,8 @@ def main():
         run("scripts/make_tidy_fixture.py", "-o", str(_dm),
             "--patients", "250", "--max-visits", "40", "--seed", "5",
             "--set-vocab", "120")
-        _tp = json.loads((_dd / "ground_truth.json").read_text())
-        _tm = json.loads((_dm / "ground_truth.json").read_text())
+        _tp = json.loads((_dd / "ground_truth.json").read_text(encoding="utf-8"))
+        _tm = json.loads((_dm / "ground_truth.json").read_text(encoding="utf-8"))
         _kp = {r["kind"] for r in _tp["relationships"]}
         _km = {r["kind"] for r in _tm["relationships"]}
 
