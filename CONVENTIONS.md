@@ -1,6 +1,48 @@
 # synthkit — working conventions
 
 ## Verify before claiming
+- **THE ENTERPRISE MIRROR HAS NO CACHED CREDENTIAL, MEASURED RATHER
+  THAN INFERRED, AND THE PROBE THAT ESTABLISHES IT MUST NOT BE ABLE
+  TO PROMPT (2026-12-31).** A fresh `git init` staging repo could not
+  `git fetch` the mirror: Git Credential Manager opened a `Connect to
+  GitHub / Sign in` dialog, and cancelling it dropped git to a
+  terminal `Username for ...` prompt. Neither is a thing this bridge
+  may answer - typing into a credential prompt is the one keystroke
+  that must stay human. The decisive reading came from making the
+  probe UNABLE to prompt: `GIT_TERMINAL_PROMPT=0` plus
+  `git -c credential.interactive=false ls-remote`, whose output file
+  reads **`fatal: unable to get password from user`**. That is a
+  measurement; "the dialog keeps appearing" is an inference.
+- **AND `GCM_INTERACTIVE=never` DID NOT STOP IT - the git config form
+  did.** The environment variable was set and the GUI dialog opened
+  anyway; `-c credential.interactive=false` is honoured by git itself
+  rather than by the helper, so it cannot be ignored by whichever
+  helper happens to be installed. Prefer the switch the tool you are
+  driving owns over the one its plugin is supposed to read.
+- **AND THE ECS OWNERSHIP FAULT HAS A FIX THAT NEEDS NO NEW IMAGE:
+  `"user": "0"` IN THE CONTAINER DEFINITION.** The recorded cause of
+  the failing run is that an ephemeral volume mounts EMPTY and
+  ROOT-OWNED over `/work`, hiding the image's own `chown`, while the
+  container runs as uid 10001 - so the proper fix is the
+  privilege-dropping entrypoint, and that needs a rebuild, which
+  needs a mirror push, which needs the human auth above. The task
+  definition's `user` field OVERRIDES the image's `USER`, so running
+  the EXISTING image as root makes `/work` writable and tests the two
+  things that have never been tested at all - the task role's S3 READ
+  (`fetch_source` runs BEFORE the `--dry-run` return, so a dry run
+  exercises it) and the PUBLISH. A blocked proper fix is not a
+  blocked outcome, and saying so is different from shipping the
+  workaround as the fix.
+- **AND A ZERO READ AS `8` AND THEN AS `@` IN THE SAME MINUTE, WHICH
+  IS THE THIRD AND FOURTH SPELLING OF THAT DIGIT ON THIS FILE.** A
+  `git status --porcelain` count came back `DIRTY-8` - eight modified
+  files in a bundle about to be pushed, which is a reason to stop -
+  and printing the LINES instead read `N-@` followed by nothing at
+  all. The tree was clean. This file already prescribes the fix and I
+  used the count first anyway: **print the ITEMS between two markers,
+  never the count**, because an empty list cannot be misread where a
+  digit can.
+
 - **THE VERIFY CLONE FOUND TWO WINDOWS DEFECTS, WHICH IS FOUR REAL
   FINDINGS FROM FOUR RUNS OF IT (2026-12-31).** The runbook's
   verify-from-a-fresh-clone step has never once come back empty. This
